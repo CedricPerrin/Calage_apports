@@ -18,7 +18,7 @@ nombre ; 0 signifie « tous les cœurs disponibles » ; son texte recommande « 
 rendements decroissants au-dela de 8. La suggestion est donc le nombre de cœurs
 utiles du poste, plafonne a 8.
 
-MESURE SUR UN CALAGE REEL (22/09/2026, SUHI_ARAN, 127 341 cellules, poste a
+MESURE SUR UN CALAGE REEL (22/09/2026, un modele reel, 127 341 cellules, poste a
 4 cœurs P) : le plan demandait « tous » et un maillage a 8 ; HEC-RAS a employe
 4 cœurs (« Maximum number of cores = 4 », 2 h 46 pour 20 h 30 simulees). Sur un
 tel poste la suggestion ne change rien a la duree — et l'etiquette le dit,

@@ -3662,7 +3662,7 @@ class PiloteHecRas(Modele):
             # « Write Detailed= 1 » : compute_plan le pose TOUJOURS avant de
             # lancer HEC-RAS (0.99.2, RasCmdr.py l. 954), en relisant le plan
             # en UTF-8 errors="ignore" : un accent cp1252 y disparaissait du
-            # plan que HEC-RAS lit (mesure du 08/11/2026, copie d'Aberou). Pose
+            # plan que HEC-RAS lit (mesure du 08/11/2026, copie d'un modele reel). Pose
             # ici, accents rendus ; compute_plan n'a plus rien a ecrire.
             self._par_ras_commander(
                 lambda: BcoMonitor.enable_detailed_logging(plan), plan)

@@ -99,6 +99,15 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   `src/test_installation_qgis.py::test_dechargement_detruit_la_fenetre` (rouge avant) ; le
   test du déchargement pendant une installation ne détruit plus lui-même une fenêtre déjà
   détruite.
+- **CAL-07, plus de nom de modèle d'affaire dans le code livré.** Trois commentaires
+  (`calage_apports/materiel.py`, `calage_apports/noyau.py`, `src/pilote_hecras.py`) disent
+  « un modèle réel », avec date, cellules, cœurs et version d'origine. La liste locale
+  `.affaires` (non suivie) reçoit les deux formes de la sonde `noms_affaires.py` et la forme
+  longue relevée dans le dépôt de Contrôle HEC-RAS (`674cb97`) ; la forme de trois lettres
+  n'y entre pas : la recherche porte sur le texte, et elle est contenue dans des mots
+  ordinaires. Ainsi complétée, la liste trouve 3 occurrences dans l'archive 0.9.40 commitée
+  (0 avant) ; l'archive n'est pas refaite. Contrôles de `faire_zip.py` joués sur `main` dans
+  un dossier jetable, sans toucher à l'archive du dépôt.
 
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 

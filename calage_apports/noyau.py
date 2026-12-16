@@ -3028,7 +3028,7 @@ def lister_projet_hecras(projet):
             "unsteady": flot.group(1) if flot else None,
             "fenetre": fenetre,
             # Cœurs demandes au solveur 2D, une ligne par bloc (plan a trois
-            # sur SUHI_ARAN : 0, 0, 8). 0 = « tous ». Lus ici pour que l'etape
+            # sur un modele reel : 0, 0, 8). 0 = « tous ». Lus ici pour que l'etape
             # Lancer dise ce que le plan demande avant de proposer autre chose.
             "coeurs_2d": [int(v) for v in re.findall(
                 r"^UNET D2 Cores=\s*(\d+)", texte_plan, re.M)],
