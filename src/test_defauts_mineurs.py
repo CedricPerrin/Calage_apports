@@ -615,3 +615,64 @@ def test_une_source_sans_formule_s_importe_comme_avant(tmp_path):
 
     assert noyau.importer_hydrogrammes(source, cible)["importees"] == [
         "Cible_S1"]
+
+
+# --- elaguer_projet.derives_orphelins : un listage du dossier -----------------
+#
+# Transposition C, point 18 (16/12/2026) : un listage du dossier par gabarit
+# (treize) et un « exists » par fichier derive. Sur un partage, chaque appel
+# coute quelques millisecondes. La reponse doit rester celle de l'ancien code,
+# recopie ci-dessous.
+
+import re  # noqa: E402
+
+import elaguer_projet  # noqa: E402
+
+
+def _orphelins_avant(dossier, projet):
+    """L'ancien elaguer_projet.derives_orphelins (jusqu'a 71366c6)."""
+    orphelins = []
+    for gabarit in elaguer_projet.DERIVES_PLAN:
+        if gabarit == ".p{n}":
+            continue
+        motif = re.escape(gabarit).replace(r"\{n\}", r"(\d\d)")
+        for chemin in sorted(dossier.glob(f"{projet}.*")):
+            trouve = re.fullmatch(re.escape(projet) + motif, chemin.name)
+            if trouve and not (dossier / f"{projet}.p{trouve.group(1)}").exists():
+                orphelins.append(chemin)
+    for chemin in sorted(dossier.glob("_compute_p[0-9][0-9].log")):
+        numero = chemin.stem[len("_compute_p"):]
+        if not (dossier / f"{projet}.p{numero}").exists():
+            orphelins.append(chemin)
+    return sorted(set(orphelins))
+
+
+def test_derives_orphelins_liste_le_dossier_une_fois(tmp_path, monkeypatch):
+    for n in range(1, 13):
+        for suffixe in (".p{n}", ".p{n}.hdf", ".b{n}", ".x{n}", ".O{n}",
+                        ".ic.o{n}", ".p{n}.computeMsgs.txt"):
+            (tmp_path / f"Essai{suffixe.format(n=f'{n:02d}')}").write_text("")
+        (tmp_path / f"_compute_p{n:02d}.log").write_text("")
+    for n in (2, 5, 11):                       # plans retires
+        (tmp_path / f"Essai.p{n:02d}").unlink()
+    (tmp_path / "Essai.p20.snapshot.hdf").write_text("")   # plan jamais vu
+    (tmp_path / "Autre.p05.hdf").write_text("")            # autre projet
+    (tmp_path / "Essai.p07.hdf.bak").write_text("")        # hors gabarit
+    attendu = _orphelins_avant(tmp_path, "Essai")
+    assert len(attendu) == 3 * 6 + 1 + 3
+
+    appels = {"glob": 0, "exists": 0}
+    glob, exists = Path.glob, Path.exists
+
+    def compter(nom, vrai):
+        def appel(self, *a, **k):
+            appels[nom] += 1
+            return vrai(self, *a, **k)
+        return appel
+    monkeypatch.setattr(Path, "glob", compter("glob", glob))
+    monkeypatch.setattr(Path, "exists", compter("exists", exists))
+    obtenu = elaguer_projet.derives_orphelins(tmp_path, "Essai")
+    monkeypatch.undo()
+
+    assert obtenu == attendu
+    assert appels == {"glob": 2, "exists": 0}

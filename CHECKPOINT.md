@@ -71,6 +71,19 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   le repli quand l'API ne répond pas (hors de Windows : `None`, comme avant). Pas
   `os.kill(pid, 0)`, qui tue le processus sous Windows. Tests : `src/test_lancement_noyau.py`
   (comparaison à l'ancien code sur un PID vivant, mort, repris par un autre processus, refusé).
+- **CAL-A2, pas de changement.** Le recalcul de `_degrader_objectif` ne part que si l'essai
+  retenu n'est pas le dernier calculé. Or les trois arrêts qui y mènent (essais qui
+  s'éloignent, essais épuisés, correction sans effet) suivent tous un calcul accepté et
+  compté : les résultats en place sont alors toujours ceux du dernier essai, jamais ceux de
+  l'essai retenu. Les éviter demanderait de garder une copie du `.pNN.hdf` de chaque essai
+  (CAL-01 peut reprendre n'importe lequel), à éprouver sur un calcul HEC-RAS réel.
+- **CAL-A3, pas de changement.** Réunir les quatre appels du pont en une commande touche le
+  pont, la fenêtre et leurs réponses d'erreur, pour environ 2,5 s par clic : pas une petite
+  correction.
+- **`elaguer_projet.derives_orphelins` : un listage du dossier** (transposition C, point 18).
+  14 listages et 85 `exists` → 2 listages et aucun `exists` sur le dossier d'essai, même
+  réponse que l'ancien code (`os.path.normcase` : sous Windows, « .P01 » est le plan
+  « .p01 », comme pour `exists`). Test : `src/test_defauts_mineurs.py`.
 
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 

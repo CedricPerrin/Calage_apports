@@ -27,6 +27,7 @@ ouvrable, et ils pesent quelques centaines de ko.
 """
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -300,21 +301,30 @@ def derives_orphelins(dossier, projet):
     16 Mo survivant a son plan. On les rattrape en remontant du fichier vers
     le numero de plan.
     """
+    # UN SEUL LISTAGE DU DOSSIER (16/12/2026) : un par gabarit et un « exists »
+    # par fichier coutaient des centaines d'appels sur un partage. normcase :
+    # sous Windows, « .P01 » est le plan « .p01 », comme pour exists().
+    fichiers = sorted(dossier.glob(f"{projet}.*"))
+    presents = {os.path.normcase(f.name) for f in fichiers}
+
+    def plan_existe(numero):
+        return os.path.normcase(f"{projet}.p{numero}") in presents
+
     orphelins = []
     for gabarit in DERIVES_PLAN:
         if gabarit == ".p{n}":                 # le plan lui-meme, jamais ici
             continue
         motif = re.escape(gabarit).replace(r"\{n\}", r"(\d\d)")
-        for chemin in sorted(dossier.glob(f"{projet}.*")):
+        for chemin in fichiers:
             trouve = re.fullmatch(re.escape(projet) + motif, chemin.name)
-            if trouve and not (dossier / f"{projet}.p{trouve.group(1)}").exists():
+            if trouve and not plan_existe(trouve.group(1)):
                 orphelins.append(chemin)
     # Le journal de calcul de la chaine ne porte pas le nom du projet : la
     # boucle ci-dessus ne peut pas le voir. Cinq d'entre eux ont survecu a
     # leurs plans.
     for chemin in sorted(dossier.glob("_compute_p[0-9][0-9].log")):
         numero = chemin.stem[len("_compute_p"):]
-        if not (dossier / f"{projet}.p{numero}").exists():
+        if not plan_existe(numero):
             orphelins.append(chemin)
     return sorted(set(orphelins))
 
