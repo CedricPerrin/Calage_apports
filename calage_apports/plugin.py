@@ -5765,8 +5765,12 @@ class PluginCalage:
         fenetre = getattr(self, "fenetre", None)
         if fenetre is not None:
             fenetre._detacher_installation()
+            # DETRUITE, PAS SEULEMENT CACHEE (CAL-06, 16/12/2026) : close()
+            # cache un QDialog, ses listes de couches restaient branchees au
+            # projet et appelaient le code decharge a chaque couche retiree.
             try:
                 fenetre.close()
+                fenetre.deleteLater()
             except RuntimeError:
                 pass                     # objet Qt deja detruit cote C++
             self.fenetre = None

@@ -139,7 +139,10 @@ def test_fermeture_reouverture_et_dechargement_pendant_installation(
             assert not second.isVisible()
             assert not hasattr(second, "_erreur_installation")
             second.deleteLater()
-        premier.deleteLater()
+        # unload() detruit deja la fenetre du greffon (CAL-06, 16/12/2026).
+        from qgis.PyQt import sip
+        if not sip.isdeleted(premier):
+            premier.deleteLater()
         principale.deleteLater()
         qgis_app.processEvents()
 
@@ -272,3 +275,40 @@ def test_l_ouverture_relit_ce_que_l_installation_a_memorise(
         reglages.remove(plugin.PluginCalage.CLE_CHAINE)
 
     assert retablis == {"chaine": str(chaine), "interpreteur": str(python)}
+
+
+def test_dechargement_detruit_la_fenetre(qgis_app, monkeypatch):
+    """CAL-06 (16/12/2026) : apres unload, la fenetre fermee survivait, cachee,
+    et ses listes de couches appelaient encore son code a chaque couche retiree
+    du projet — celui d'un module decharge apres une mise a jour."""
+    from qgis.core import QgsProject, QgsVectorLayer
+    from qgis.PyQt import sip
+    from qgis.PyQt.QtCore import QCoreApplication, QEvent
+
+    appels = []
+    monkeypatch.setattr(plugin.DialogueParametrage, "_maj_resume",
+                        lambda self, *_: appels.append(self))
+    principale = QMainWindow()
+    iface = SimpleNamespace(mainWindow=lambda: principale)
+    greffon = plugin.PluginCalage(iface)
+    greffon.fenetre = fenetre = plugin.DialogueParametrage(iface)
+    fenetre.show()
+    axe = QgsVectorLayer("LineString?crs=EPSG:2154", "axe essai", "memory")
+    QgsProject.instance().addMapLayer(axe)
+    ident = axe.id()
+    try:
+        fenetre.combo_axe.setLayer(axe)
+        assert appels, "la liste de l'axe doit appeler _maj_resume"
+        greffon.unload()
+        detruire = QEvent.Type.DeferredDelete      # entier sous Qt 5, enum sous Qt 6
+        QCoreApplication.sendPostedEvents(None, getattr(detruire, "value", detruire))
+        qgis_app.processEvents()
+        appels.clear()
+        QgsProject.instance().removeMapLayer(ident)
+        qgis_app.processEvents()
+        assert appels == []
+        assert sip.isdeleted(fenetre)
+    finally:
+        if ident in QgsProject.instance().mapLayers():
+            QgsProject.instance().removeMapLayer(ident)
+        principale.deleteLater()

@@ -93,6 +93,12 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   place : un échec en cours d'écriture le laissait tronqué. Il écrit `<classeur>.json.tmp`
   puis `os.replace`, comme `suivi.py` ; le provisoire est effacé en cas d'échec. Tests :
   `src/test_classeur_perdu.py` (échec à mi-écriture, réécriture d'une clé).
+- **CAL-06, `unload` détruit la fenêtre.** Reproduit sous QGIS hors écran : après `unload`,
+  retirer une couche du projet appelait encore `_maj_resume` de l'ancienne fenêtre, cachée
+  mais vivante. `unload` appelle maintenant `deleteLater()` après `close()`. Test :
+  `src/test_installation_qgis.py::test_dechargement_detruit_la_fenetre` (rouge avant) ; le
+  test du déchargement pendant une installation ne détruit plus lui-même une fenêtre déjà
+  détruite.
 
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 
