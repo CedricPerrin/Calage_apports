@@ -84,6 +84,11 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   14 listages et 85 `exists` → 2 listages et aucun `exists` sur le dossier d'essai, même
   réponse que l'ancien code (`os.path.normcase` : sous Windows, « .P01 » est le plan
   « .p01 », comme pour `exists`). Test : `src/test_defauts_mineurs.py`.
+- **CAL-05, le journal de lancement est refermé dans QGIS.** `lancer_calage` ouvrait
+  `calage_<horodatage>.log` sans le refermer : Windows refusait de déplacer ou de supprimer ce
+  fichier et le dossier du classeur tant que QGIS tournait. `with` autour de `Popen` ; le
+  calage garde sa propre copie. Aucun autre `open` sans `with` dans le dépôt. Tests :
+  `src/test_lancement_noyau.py` (lancement réussi, lancement qui échoue).
 
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 

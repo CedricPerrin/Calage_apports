@@ -3338,12 +3338,16 @@ def lancer_calage(chemin_classeur):
         demarrage.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         demarrage.wShowWindow = 7        # SW_SHOWMINNOACTIVE
 
-    fichier_journal = open(journal, "w", encoding="utf-8")
-    processus = subprocess.Popen(
-        [str(lancement)] + commande,
-        stdout=fichier_journal, stderr=subprocess.STDOUT,
-        stdin=subprocess.DEVNULL, env=environnement_propre(interpreteur),
-        creationflags=drapeaux, startupinfo=demarrage, close_fds=True)
+    # REFERME DANS QGIS DES LE LANCEMENT (CAL-05, 16/12/2026). Le calage
+    # herite de sa propre copie ; celle de QGIS restait ouverte, et Windows
+    # refusait de deplacer ou de supprimer le journal et son dossier tant que
+    # QGIS tournait.
+    with open(journal, "w", encoding="utf-8") as fichier_journal:
+        processus = subprocess.Popen(
+            [str(lancement)] + commande,
+            stdout=fichier_journal, stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL, env=environnement_propre(interpreteur),
+            creationflags=drapeaux, startupinfo=demarrage, close_fds=True)
     # LE PID RENDU N'EST PAS FORCEMENT CELUI DU CALAGE — voir ci-dessus : avec
     # un interpreteur-relais, c'est celui du relais, qui rend la main aussitot.
     # Le suivi ne s'en sert donc que pour l'afficher ; ce qui fait foi, c'est

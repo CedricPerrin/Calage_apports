@@ -323,3 +323,45 @@ def test_processus_vivant_dit_vivant_un_processus_qu_il_ne_peut_ouvrir():
     if refuse is None:
         pytest.skip("aucun processus refuse sur ce poste")
     assert noyau.processus_vivant(refuse) is _vivant_par_tasklist(refuse) is True
+
+
+# --- le journal de lancement est refermé dans QGIS (CAL-05, 16/12/2026) --------
+#
+# lancer_calage ouvrait calage_<horodatage>.log et ne le refermait jamais : tant
+# que QGIS restait ouvert, Windows refusait de deplacer ou de supprimer ce
+# fichier et le dossier du classeur. Le calage garde sa propre copie.
+
+class _PopenRetenu:
+    def __init__(self, commande, stdout=None, **_):
+        self.stdout_recu, self.pid = stdout, 4242
+        _PopenRetenu.dernier = self
+
+
+def _lancer_sans_calage(monkeypatch, tmp_path, popen):
+    monkeypatch.setattr(noyau, "trouver_chaine", lambda: tmp_path)
+    monkeypatch.setattr(noyau, "interpreteur_hecras",
+                        lambda: str(tmp_path / "python.exe"))
+    monkeypatch.setattr(noyau, "verifier_interpreteur", lambda i: (True, ""))
+    monkeypatch.setattr(noyau.subprocess, "Popen", popen)
+    return noyau.lancer_calage(tmp_path / "donnees.xlsx")
+
+
+def test_le_journal_de_lancement_est_referme(monkeypatch, tmp_path):
+    rendu = _lancer_sans_calage(monkeypatch, tmp_path, _PopenRetenu)
+
+    assert rendu["pid"] == 4242
+    journal = _PopenRetenu.dernier.stdout_recu
+    assert journal.name == rendu["journal"]
+    assert journal.closed
+
+
+def test_le_journal_est_referme_si_le_lancement_echoue(monkeypatch, tmp_path):
+    ouverts = []
+
+    def echoue(commande, stdout=None, **_):
+        ouverts.append(stdout)
+        raise OSError("interpreteur introuvable")
+
+    with pytest.raises(OSError):
+        _lancer_sans_calage(monkeypatch, tmp_path, echoue)
+    assert ouverts and ouverts[0].closed
