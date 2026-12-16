@@ -1,5 +1,18 @@
 # CHECKPOINT — Calage des apports (ISL Ingénierie)
 
+## 16 décembre 2026 (correctifs de l'audit de code, sans montée de version, non poussés)
+
+Audit `D:\1-Dev\2-Ressources\2.4-Veille\audit_code_plugins_2026-12-16\calage.md`.
+Un commit par constat, sur `main`, à relire avant de pousser.
+
+- **CAL-02, sens du débit d'une reference line : dit, pas tranché.** `_orienter` choisit le
+  signe à chaque lecture ; une section près d'une confluence peut être retournée au calcul de
+  référence et pas à l'essai. `PiloteHecRas.lire_section` retient le sens de chaque section
+  (`sens_sections`) et écrit une ALERTE au journal quand il change d'une lecture à l'autre.
+  Quel sens retenir (premier essai où l'apport injecte, sens de tracé, arrêt) reste une
+  décision de Cédric. Test : `src/test_lecture_hdf.py` (trois cas). L'alerte ne va pas aux
+  livrables.
+
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 
 Décisions de Cédric du 21/11/2026, appliquées en son absence (week-end, branche

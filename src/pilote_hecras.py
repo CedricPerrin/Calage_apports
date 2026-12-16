@@ -1837,6 +1837,9 @@ class PiloteHecRas(Modele):
         self.originaux = {}            # hydrogrammes de reference, non quantifies
         self.hdf_resultats = None
         self.nb_calculs = 0
+        # SENS DU DEBIT LU A CHAQUE SECTION : {section: (inversee, etape)}.
+        # Voir lire_section() : un changement de sens est dit au journal.
+        self.sens_sections = {}
 
     # --- preparation -------------------------------------------------------
 
@@ -3689,6 +3692,27 @@ class PiloteHecRas(Modele):
                 f"calculer avant de lire la section « {nom_section} ».")
         serie = lire_serie_hdf(self.hdf_resultats, nom_section,
                                groupe="Reference Lines")
+        # LE SENS EST CHOISI A CHAQUE LECTURE, sur le flux dominant (voir
+        # pont_hecras._orienter). Une section pres d'une confluence peut etre
+        # retournee au calcul de reference, ou la riviere principale remonte
+        # dans l'affluent, et pas a l'essai, ou l'apport rend l'ecoulement
+        # positif : le residuel et l'essai ne sont alors plus dans la meme
+        # convention, et le manque, la part de l'apport et le decalage sont
+        # faux. Quel sens retenir reste a decider (audit du 16/12/2026,
+        # CAL-02) : en attendant, le changement est DIT, jamais tu.
+        etape = self.etape or self.plan_travail
+        inversee = bool(serie.attrs.get("orientation_inversee", False))
+        precedent = self.sens_sections.get(nom_section)
+        if precedent is not None and precedent[0] != inversee:
+            print(f"   ALERTE : section « {nom_section} » : le debit lu a "
+                  f"l'etape « {etape} » est oriente dans l'autre sens que "
+                  f"celui lu a l'etape « {precedent[1]} ». Le signe d'une "
+                  f"reference line est choisi a chaque lecture, sur le flux "
+                  f"dominant : les deux lectures ne sont pas dans la meme "
+                  f"convention. Le calage de l'apport de cette section est a "
+                  f"verifier.", flush=True)
+        if serie["debit_m3s"].abs().max() > 0:     # une serie nulle n'a pas de sens
+            self.sens_sections[nom_section] = (inversee, etape)
         return (serie["temps"].to_numpy(dtype=float),
                 serie["debit_m3s"].to_numpy(dtype=float))
 

@@ -136,3 +136,56 @@ def test_une_unite_de_temps_inconnue_est_refusee_avec_son_nom(tmp_path):
         pont.lire_serie_hdf(f, "B")
 
     assert "fortnights" in str(erreur.value)
+
+
+# --- sens du debit d'une section, d'une lecture a l'autre (CAL-02) -----------
+#
+# _orienter choisit le signe A CHAQUE LECTURE, sur le flux dominant. Une meme
+# reference line peut donc etre retournee au calcul de reference (apports a
+# zero, la riviere principale remonte dans l'affluent) et pas a l'essai suivant
+# (l'apport rend l'ecoulement positif) : le residuel et l'essai ne sont plus
+# dans la meme convention. Le pilote doit le DIRE au journal.
+
+def _pilote_sur(tmp_path, debit, etape):
+    hdf = tmp_path / f"{etape}.hdf"
+    with h5py.File(hdf, "w") as h:
+        groupe = h.require_group(f"{SERIES}/Reference Lines")
+        groupe.create_dataset("Name", data=np.array([b"S|Zone"]))
+        groupe.create_dataset("Flow", data=np.asarray(debit)[:, None])
+        h.create_dataset(f"{SERIES}/Time", data=JOURS)
+    return hdf
+
+
+def test_un_sens_de_debit_qui_change_entre_deux_lectures_est_dit(tmp_path,
+                                                                  capsys):
+    import pilote_hecras
+    p = pilote_hecras.PiloteHecRas(tmp_path, "P", "01")
+    p.hdf_resultats, p.etape = _pilote_sur(tmp_path, -DEBIT, "ref"), "ref"
+    p.lire_section("S")
+    assert "ALERTE" not in capsys.readouterr().out
+
+    p.hdf_resultats, p.etape = _pilote_sur(tmp_path, DEBIT, "A1"), "A1"
+    p.lire_section("S")
+
+    sortie = capsys.readouterr().out
+    assert "ALERTE" in sortie and "« S »" in sortie
+    assert "ref" in sortie and "A1" in sortie
+
+
+def test_un_sens_stable_ne_donne_aucune_alerte(tmp_path, capsys):
+    import pilote_hecras
+    p = pilote_hecras.PiloteHecRas(tmp_path, "P", "01")
+    for etape in ("ref", "A1", "A2"):
+        p.hdf_resultats, p.etape = _pilote_sur(tmp_path, -DEBIT, etape), etape
+        p.lire_section("S")
+    assert "ALERTE" not in capsys.readouterr().out
+
+
+def test_une_lecture_toute_nulle_ne_fixe_pas_le_sens(tmp_path, capsys):
+    import pilote_hecras
+    p = pilote_hecras.PiloteHecRas(tmp_path, "P", "01")
+    p.hdf_resultats, p.etape = _pilote_sur(tmp_path, 0 * DEBIT, "ref"), "ref"
+    p.lire_section("S")
+    p.hdf_resultats, p.etape = _pilote_sur(tmp_path, -DEBIT, "A1"), "A1"
+    p.lire_section("S")
+    assert "ALERTE" not in capsys.readouterr().out
