@@ -2331,6 +2331,12 @@ meilleur, remis en place) est rejuge par calage.concordance_degradee :
   arret anticipe (arrets 3 et 5) se degrade aussi (« Degrader aussi »).
   REFUSABLE depuis la 0.9.40 : « Degrader_objectif = non » (case de l'etape
   Parametres) met le cran a 0, et l'apport manque arrete le calage.
+  SI L'ESSAI RETENU RATE LE CRAN, TOUS LES ESSAIS SONT CHERCHES (decision de
+  l'utilisateur du 16/12/2026, audit CAL-01 : « Chercher parmi tous les
+  essais »). Parmi les essais diagnostiques qui tiennent le cran, le plus
+  proche au sens de rang_essai est remis en place (recalcul s'il n'est pas le
+  dernier) ; le calage continue en orange au lieu de s'arreter en rouge.
+  rang_essai (le classement du meilleur) ne change pas hors de ce cas.
   A LA VERIFICATION FINALE, trois verdicts par section — conforme, OBJECTIF
   DEGRADE, NON CONFORME — sur le diagnostic final. « conforme » reste strict ;
   ResultatCalage.objectif_degrade dit « aucune section rouge, une orange au

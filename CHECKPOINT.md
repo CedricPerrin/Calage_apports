@@ -39,6 +39,18 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   `RasUnsteady.write_table_to_file`, qui arrondit aussi à deux décimales
   (`max_decimals=2`, ras-commander 0.124.0) : un apport calé de moins de 0,1 m³/s perd de 4
   à 100 % de chaque valeur. Non corrigé (chemin de chaque essai, hors du lot) : à décider.
+- **CAL-01, objectif dégradé : chercher parmi tous les essais.** Décision de Cédric du
+  16/12/2026, mot pour mot : « Chercher parmi tous les essais ». Le meilleur essai
+  (`rang_essai`, norme des trois écarts) pouvait rater le cran, qui relâche volume et forme
+  mais pas la pointe, alors qu'un autre essai le tenait : arrêt rouge à tort. Désormais
+  `_degrader_objectif` cherche, parmi `etat.essais_diagnostiques` (chaque essai : hydrogramme,
+  diagnostic, séries), le plus proche au sens de `rang_essai` qui tient le cran, le remet en
+  place (`_remettre_essai`, partagé avec `_restituer_meilleur`), le recalcule s'il n'est pas le
+  dernier, et le calage continue en orange. `rang_essai` ne change pas ; un seul cran,
+  jugé après le nombre d'essais demandé ; case « Accepter un objectif dégradé » respectée (cran
+  nul : rien n'est cherché). Règle inscrite au `STATUT.txt` § 2.4. Tests :
+  `src/test_objectif_degrade.py` (cinq ajoutés). Filet de `caler()` : aucun écart. La phrase
+  de l'étape Paramètres (« le meilleur essai est rejugé ») n'est pas changée.
 
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 

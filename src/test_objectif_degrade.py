@@ -233,6 +233,114 @@ def test_un_arret_qui_ne_vient_pas_de_l_objectif_ne_se_degrade_pas():
 
 
 # ---------------------------------------------------------------------------
+# Le meilleur essai rate le cran, un autre le tient (CAL-01)
+# ---------------------------------------------------------------------------
+#
+# DECISION DE CEDRIC DU 16/12/2026 : « Chercher parmi tous les essais ». Le
+# meilleur essai est classe sur la norme des trois ecarts ; le cran relache le
+# volume et la forme, pas la pointe. Un essai a pointe 102,5 % passe devant un
+# essai a volume 107,7 % et rate le cran, que l'autre tient : le calage
+# s'arretait en rouge. Il prend maintenant l'essai le plus proche qui tient le
+# cran, et continue en orange.
+
+_SECTION_POINTE_HAUTE = 1.025 * CIBLE_S1     # volume 102,5 %, pointe 102,5 %
+
+
+class _Modele(_Solveur):
+    """Le solveur, plus les deux ecritures de l'apport, enregistrees."""
+
+    def __init__(self, section):
+        super().__init__(section)
+        self.formes = []
+
+    def definir_forme(self, nom, temps, debits):
+        self.formes.append(np.asarray(debits).copy())
+
+    def appliquer_facteur(self, nom, facteur):
+        pass
+
+
+def _essai(rang, section):
+    diag = diagnostiquer(TEMPS, CIBLE_S1, TEMPS, section)
+    return {"apport": np.full(3, float(rang)), "diag": diag, "essai": rang,
+            "series": (TEMPS, CIBLE_S1, TEMPS, section)}
+
+
+def test_le_montage_meilleur_mais_hors_du_cran():
+    config = cg.Configuration()
+    orange, pointe = _essai(1, _SECTION_ORANGE), _essai(2, _SECTION_POINTE_HAUTE)
+    assert cg.rang_essai(pointe["diag"], config) < cg.rang_essai(
+        orange["diag"], config)
+    assert not cg.concordance_degradee(pointe["diag"], config)
+    assert cg.concordance_degradee(orange["diag"], config)
+
+
+def test_un_autre_essai_qui_tient_le_cran_est_remis_et_l_apport_est_orange():
+    etat = _etat_arrete(_SECTION_POINTE_HAUTE, essais=3, essai_en_place=2)
+    etat.essais_diagnostiques = [_essai(1, _SECTION_ORANGE),
+                                 _essai(2, _SECTION_POINTE_HAUTE),
+                                 _essai(3, _SECTION_ROUGE)]
+    modele = _Modele(_SECTION_ORANGE)
+    resultat = cg.ResultatCalage(config=cg.Configuration())
+    journal = []
+
+    cg._degrader_objectif(modele, etat, resultat.config, None, resultat,
+                          journal.append)
+
+    assert etat.issue == "degrade" and etat.essai_en_place == 1
+    assert len(modele.formes) == 1 and modele.formes[0][0] == 1.0, (
+        "l'hydrogramme de l'essai 1 n'a pas ete remis dans le modele")
+    assert modele.calculs == 1, "l'essai 1 n'est pas le dernier : recalcul"
+    assert any("essai 1" in ligne for ligne in journal)
+
+
+def test_aucun_essai_dans_le_cran_l_arret_reste_rouge():
+    etat = _etat_arrete(_SECTION_POINTE_HAUTE, essais=2, essai_en_place=1)
+    etat.essais_diagnostiques = [_essai(1, _SECTION_POINTE_HAUTE),
+                                 _essai(2, _SECTION_ROUGE)]
+    modele = _Modele(_SECTION_POINTE_HAUTE)
+    resultat = cg.ResultatCalage(config=cg.Configuration())
+
+    cg._degrader_objectif(modele, etat, resultat.config, None, resultat,
+                          lambda ligne: None)
+
+    assert etat.issue == "arret" and etat.essai_en_place == 1
+    assert modele.formes == [] and modele.calculs == 0
+
+
+def test_sans_cran_aucun_essai_n_est_cherche():
+    etat = _etat_arrete(_SECTION_POINTE_HAUTE, essais=2, essai_en_place=2)
+    etat.essais_diagnostiques = [_essai(1, _SECTION_ORANGE),
+                                 _essai(2, _SECTION_POINTE_HAUTE)]
+    modele = _Modele(_SECTION_ORANGE)
+    resultat = cg.ResultatCalage(config=cg.Configuration(
+        degradation_objectif=0.0))
+
+    cg._degrader_objectif(modele, etat, resultat.config, None, resultat,
+                          lambda ligne: None)
+
+    assert etat.issue == "arret" and modele.formes == []
+
+
+def test_la_boucle_garde_chaque_essai_diagnostique():
+    modele = cg.ModeleFictif(
+        APPORTS, SECTIONS, TEMPS, [_hydro(10.0, 6.0, 2.5)] * 2,
+        debit_base=_hydro(AU_DELA, 22.0, 6.0), retard_h=0.0)
+    etat = cg._EtatApport(0, "A1", "S1", TEMPS, CIBLE_S1)
+    etat.manquant = CIBLE_S1 * 0.5
+    etat.decalage_zero = 0.0
+    config = cg.Configuration(nb_max_essais=3, fenetre_active=False)
+    resultat = cg.ResultatCalage(config=config)
+
+    cg._essayer_apport(modele, etat, config, None, resultat, lambda l: None)
+
+    assert [e["essai"] for e in etat.essais_diagnostiques] == list(
+        range(1, etat.essais + 1))
+    assert set(etat.essais_diagnostiques[0]) == {"apport", "diag", "essai",
+                                                 "series"}
+
+
+# ---------------------------------------------------------------------------
 # La verification finale dit d'ou vient l'orange
 # ---------------------------------------------------------------------------
 

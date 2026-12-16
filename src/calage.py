@@ -1120,6 +1120,9 @@ class _EtatApport:
     temps_calcule: object = None
     debit_calcule: object = None
     meilleur: dict = None           # le meilleur essai rencontre
+    # TOUS LES ESSAIS DIAGNOSTIQUES, dans l'ordre : {"apport", "diag",
+    # "essai", "series"}. Voir _degrader_objectif (decision du 16/12/2026).
+    essais_diagnostiques: list = field(default_factory=list)
     degradations: int = 0           # essais consecutifs qui s'en eloignent
     # --- restitution -----------------------------------------------------
     essai_en_place: int = 0         # rang de l'essai laisse dans le modele
@@ -1707,6 +1710,11 @@ def _essayer_apport(modele, etat, config, suivi, resultat, dire):
                                   part_apport=etat.part_apport,
                                   decalage_fenetre_h=etat.decalage_zero)
         etat.essais += 1
+        etat.essais_diagnostiques.append({
+            "apport": etat.courant.copy(), "diag": etat.diag,
+            "essai": etat.essais,
+            "series": (etat.temps_cible, etat.debit_cible,
+                       etat.temps_calcule, etat.debit_calcule)})
 
         etat.historique_rapport.append({
             "essai": etat.essais,
@@ -1866,17 +1874,24 @@ def _restituer_meilleur(modele, etat, dire):
     etat.essai_en_place = etat.essais
     if (etat.meilleur is not None and etat.issue != "converge"
             and etat.meilleur["essai"] != etat.essais):
-        modele.definir_forme(etat.apport, etat.temps_cible,
-                             etat.meilleur["apport"])
-        modele.appliquer_facteur(etat.apport, 1.0)
-        etat.essai_en_place = etat.meilleur["essai"]
-        etat.diag = etat.meilleur["diag"]
-        (etat.temps_cible, etat.debit_cible,
-         etat.temps_calcule, etat.debit_calcule) = etat.meilleur["series"]
+        _remettre_essai(modele, etat, etat.meilleur)
         dire(f"    retour a l'essai {etat.meilleur['essai']}, le plus proche "
              f"de la concordance (volume "
              f"{100 * etat.diag.rapport_volume:.1f} %, pointe "
              f"{100 * etat.diag.rapport_pic:.1f} %)")
+
+
+def _remettre_essai(modele, etat, essai):
+    """
+    Remet dans le modele l'hydrogramme d'un essai deja diagnostique, et dans
+    l'etat son rang, son diagnostic et ses series.
+    """
+    modele.definir_forme(etat.apport, etat.temps_cible, essai["apport"])
+    modele.appliquer_facteur(etat.apport, 1.0)
+    etat.essai_en_place = essai["essai"]
+    etat.diag = essai["diag"]
+    (etat.temps_cible, etat.debit_cible,
+     etat.temps_calcule, etat.debit_calcule) = essai["series"]
 
 
 def _degrader_objectif(modele, etat, config, suivi, resultat, dire):
@@ -1887,6 +1902,15 @@ def _degrader_objectif(modele, etat, config, suivi, resultat, dire):
 
     APPELE APRES _restituer_meilleur : c'est l'essai EN PLACE qui est juge.
 
+    S'IL RATE LE CRAN, LES AUTRES ESSAIS SONT CHERCHES. Decision de Cedric du
+    16/12/2026 : « Chercher parmi tous les essais ». Le meilleur essai est
+    classe sur la norme des trois ecarts (rang_essai) ; le cran relache le
+    volume et la forme, pas la pointe : un essai a pointe 102,5 % passe devant
+    un essai a volume 107 %, rate le cran que l'autre tient, et le calage
+    s'arretait en rouge. Parmi les essais qui tiennent le cran, le plus proche
+    au sens de rang_essai est remis en place. Le classement du meilleur, lui,
+    ne change pas.
+
     UN RECALCUL QUAND L'ESSAI RETENU N'EST PAS LE DERNIER CALCULE. Le modele
     porte alors l'hydrogramme du meilleur essai et les RESULTATS du dernier.
     Or l'apport suivant lit son residuel dans ces resultats, et la
@@ -1896,9 +1920,18 @@ def _degrader_objectif(modele, etat, config, suivi, resultat, dire):
     ne se posait pas. Le recalcul est juge comme tout calcul : rejete, ou
     hors de l'objectif degrade, l'apport reste en echec.
     """
-    if not (etat.objectif_manque and etat.diag is not None
-            and concordance_degradee(etat.diag, config)):
+    if not (etat.objectif_manque and etat.diag is not None):
         return
+    if not concordance_degradee(etat.diag, config):
+        tenus = [e for e in etat.essais_diagnostiques
+                 if concordance_degradee(e["diag"], config)]
+        if not tenus:
+            return
+        choisi = min(tenus, key=lambda e: rang_essai(e["diag"], config))
+        dire(f"    l'essai {etat.essai_en_place}, le plus proche de la "
+             f"concordance, ne tient pas l'objectif degrade ; l'essai "
+             f"{choisi['essai']} le tient : retour a cet essai")
+        _remettre_essai(modele, etat, choisi)
     if etat.essai_en_place != etat.essais:
         dire(f"    objectif degrade tenu par l'essai {etat.essai_en_place} : "
              f"recalcul de cet essai, pour que les resultats en place soient "
