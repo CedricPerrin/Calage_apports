@@ -64,6 +64,13 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   jour, la ligne de l'étape Paramètres et l'aide sont mises d'accord : « Après N essais sans
   tenir l'objectif, il est relâché : […]. L'essai le plus proche qui le tient est retenu […].
   Aucun essai ne le tient : arrêt en rouge. » (contrôle ajouté à `src/test_plugin_qgis.py`).
+- **CAL-A1, le Suivi ne lance plus `tasklist`.** `noyau.processus_vivant` (appelé toutes les
+  deux secondes sur le fil graphique) répond par l'API Windows (`OpenProcess` en
+  `PROCESS_QUERY_LIMITED_INFORMATION`, puis `GetExitCodeProcess`) : 572 ms → 0,1 ms par appel
+  mesurées sur ce poste. Accès refusé = processus vivant, comme `tasklist` ; `tasklist` reste
+  le repli quand l'API ne répond pas (hors de Windows : `None`, comme avant). Pas
+  `os.kill(pid, 0)`, qui tue le processus sous Windows. Tests : `src/test_lancement_noyau.py`
+  (comparaison à l'ancien code sur un PID vivant, mort, repris par un autre processus, refusé).
 
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 

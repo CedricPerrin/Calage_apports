@@ -592,7 +592,9 @@ NOM_CLONE_GEOMETRIE_DEFAUT = "Geometrie_calage"
 #   - et l'economie est illusoire la ou elle compterait : pendant un calcul
 #     HEC-RAS de plusieurs heures, le fichier ne bouge pas davantage, donc on
 #     sonde de toute facon a chaque battement.
-# La friction reste, assumee : elle achete un affichage qui ne ment pas.
+# La sonde reste a chaque battement : elle achete un affichage qui ne ment pas.
+# Depuis le 16/12/2026 (CAL-A1), noyau.processus_vivant la fait par l'API
+# Windows (0,1 ms) et non plus par tasklist (0,5 s) : la friction a disparu.
 
 
 POLICE_ISL = '"Helvetica Neue", "Helvetica", "Arial", sans-serif'

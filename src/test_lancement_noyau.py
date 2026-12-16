@@ -232,3 +232,94 @@ def test_le_message_de_lancement_nomme_le_processus_et_le_journal():
         "Suivre l'avancement à l'étape « 4. Suivi », qui se rafraîchit "
         "toute seule quand elle est affichée.\n"
         "Journal de lancement : D:/sortie/calage_1.log")
+
+
+# --- processus_vivant sans tasklist (CAL-A1, 16/12/2026) ------------------------
+#
+# Le Suivi demande toutes les deux secondes, sur le fil graphique, si le calage
+# vit encore. « tasklist » coutait environ 0,5 s par appel : QGIS restait fige un
+# quart du temps. La reponse vient maintenant de l'API Windows. Elle doit rester
+# celle de tasklist : la reference ci-dessous est l'ancien code, mot pour mot.
+
+import os  # noqa: E402
+import subprocess  # noqa: E402
+
+windows = pytest.mark.skipif(os.name != "nt", reason="API Windows")
+
+
+def _vivant_par_tasklist(pid):
+    """L'ancien noyau.processus_vivant (jusqu'a 71366c6), reference."""
+    if not pid:
+        return None
+    try:
+        sortie = subprocess.run(
+            ["tasklist", "/FI", f"PID eq {int(pid)}", "/NH"],
+            capture_output=True, text=True, errors="replace", timeout=8,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    return str(pid) in (sortie.stdout or "")
+
+
+def _fils(*code):
+    return subprocess.Popen([sys.executable, "-I", "-c", *code])
+
+
+@windows
+def test_processus_vivant_ne_lance_plus_tasklist(monkeypatch):
+    def interdit(*a, **k):
+        raise AssertionError("sous-processus lance par processus_vivant")
+    monkeypatch.setattr(noyau.subprocess, "run", interdit)
+
+    assert noyau.processus_vivant(os.getpid()) is True
+
+
+@pytest.mark.parametrize("pid", [None, 0, "", "abc"])
+def test_processus_vivant_ne_sait_pas_dire_sans_pid_lisible(pid):
+    assert noyau.processus_vivant(pid) is _vivant_par_tasklist(pid) is None
+
+
+@windows
+def test_processus_vivant_repond_comme_tasklist():
+    # Vivant : ce processus, et un autre (un PID repris par un autre
+    # processus ne se distingue pas d'un PID vivant, ni avant ni apres).
+    fils = _fils("import time; time.sleep(60)")
+    try:
+        for pid in (os.getpid(), fils.pid, str(fils.pid)):
+            assert noyau.processus_vivant(pid) is _vivant_par_tasklist(pid) is True
+    finally:
+        fils.kill()
+        fils.wait()
+    # Mort, poignee encore tenue par Popen, puis lachee.
+    assert noyau.processus_vivant(fils.pid) is _vivant_par_tasklist(fils.pid) is False
+    pid = fils.pid
+    fils._handle.Close()
+    assert noyau.processus_vivant(pid) is _vivant_par_tasklist(pid) is False
+    mort = _fils("pass")
+    mort.wait()
+    assert noyau.processus_vivant(mort.pid) is _vivant_par_tasklist(mort.pid) is False
+
+
+@windows
+def test_processus_vivant_dit_vivant_un_processus_qu_il_ne_peut_ouvrir():
+    """Acces refuse : le processus existe, tasklist le liste."""
+    import ctypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.OpenProcess.restype = ctypes.c_void_p
+    sortie = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True,
+                            text=True, errors="replace", timeout=30)
+    refuse = None
+    for ligne in sortie.stdout.splitlines():
+        champs = ligne.split('","')
+        if len(champs) < 2 or not champs[1].isdigit() or champs[1] == "0":
+            continue
+        pid = int(champs[1])
+        h = k.OpenProcess(0x1000, False, pid)
+        if h:
+            k.CloseHandle(ctypes.c_void_p(h))
+        elif ctypes.get_last_error() == 5:
+            refuse = pid
+            break
+    if refuse is None:
+        pytest.skip("aucun processus refuse sur ce poste")
+    assert noyau.processus_vivant(refuse) is _vivant_par_tasklist(refuse) is True

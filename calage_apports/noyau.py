@@ -2068,13 +2068,58 @@ def processus_vivant(pid):
     if not pid:
         return None
     try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return None
+    # L'API WINDOWS, PAS tasklist (CAL-A1, 16/12/2026). Le Suivi pose cette
+    # question toutes les deux secondes sur le fil graphique : tasklist y
+    # coutait environ 0,5 s par appel, QGIS fige un quart du temps. OpenProcess
+    # repond en quelques microsecondes, et comme tasklist : un acces refuse est
+    # un processus qui existe. Pas os.kill(pid, 0) : sous Windows, il le tue.
+    vivant = _vivant_par_api_windows(pid)
+    return _vivant_par_tasklist(pid) if vivant is None else vivant
+
+
+def _vivant_par_api_windows(pid):
+    """True, False, ou None si l'API ne repond pas (hors de Windows)."""
+    try:
+        import ctypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+    except (ImportError, AttributeError, OSError):
+        return None
+    k.OpenProcess.restype = ctypes.c_void_p
+    k.OpenProcess.argtypes = (ctypes.c_ulong, ctypes.c_int, ctypes.c_ulong)
+    k.GetExitCodeProcess.argtypes = (ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong))
+    k.CloseHandle.argtypes = (ctypes.c_void_p,)
+    if not 0 < pid < 2 ** 32:
+        return None
+    poignee = k.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not poignee:
+        erreur = ctypes.get_last_error()
+        if erreur == 5:       # ERROR_ACCESS_DENIED : il existe
+            return True
+        if erreur == 87:      # ERROR_INVALID_PARAMETER : aucun processus
+            return False
+        return None
+    try:
+        code = ctypes.c_ulong()
+        if not k.GetExitCodeProcess(poignee, ctypes.byref(code)):
+            return None
+        return code.value == 259  # STILL_ACTIVE
+    finally:
+        k.CloseHandle(poignee)
+
+
+def _vivant_par_tasklist(pid):
+    """Le repli, quand l'API Windows ne repond pas."""
+    try:
         # tasklist ecrit dans la page de codes OEM de la console, pas en UTF-8 :
         # un nom de processus accentue suffit a faire echouer le decodage, et
         # avec lui la seule chose qui distingue un calage vivant d'un calage
         # mort. Le PID recherche, lui, est en ASCII — remplacer les octets
         # indecodables ne peut donc pas fausser la reponse.
         sortie = subprocess.run(
-            ["tasklist", "/FI", f"PID eq {int(pid)}", "/NH"],
+            ["tasklist", "/FI", f"PID eq {pid}", "/NH"],
             capture_output=True, text=True, errors="replace", timeout=8,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, ValueError, subprocess.SubprocessError):
