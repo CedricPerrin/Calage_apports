@@ -2873,8 +2873,17 @@ RESULTATS
     aucune section de controle, c'est-a-dire jusqu'au premier calage.
   - LE SIGNE DU DEBIT DEPEND DU SENS DE TRACE de la ligne. Une section
     dessinee a contresens renvoie un debit ENTIEREMENT NEGATIF : rapport de
-    volume negatif, indicateurs denues de sens, divergence sans message. La
-    serie est ramenee a une convention positive vers l'aval.
+    volume negatif, indicateurs denues de sens, divergence sans message.
+    La serie etait ramenee a une convention positive vers l'aval : REGLE
+    LEVEE par la decision de l'utilisateur du 16/12/2026, « Sens de trace de
+    la ligne » (audit CAL-02). Le plugin n'oriente plus rien : le debit est
+    lu dans le sens du trace de la reference line dans HEC-RAS, et
+    l'ingenieur trace chaque ligne dans le bon sens. Le retournement se
+    decidait a chaque lecture : une section pres d'une confluence pouvait
+    etre retournee au calcul de reference (remous, apports a zero) et pas a
+    l'essai. Une ligne dont le debit lu est surtout negatif est dite au
+    journal (AVERTISSEMENT, une fois par ligne, des le calcul de reference) :
+    la retracer dans l'autre sens dans HEC-RAS. Le calage n'est pas arrete.
   - Croiser resultats et geometrie lus SEPAREMENT : des que la geometrie a
     ete repretraitee, les deux ne portent plus le meme nombre de mailles.
     Chaque fichier de plan embarque SA copie de la geometrie.

@@ -154,34 +154,34 @@ def _heures_par_unite_de_temps(unite, fichier):
         f"L'axe des temps n'est pas converti au hasard.")
 
 
-def _orienter(debit):
+def _sens_du_debit(debit):
     """
-    Ramene une serie de debit a une convention POSITIVE vers l'aval.
+    Dit dans quel sens le debit traverse la ligne ; NE RETOURNE RIEN.
 
     Le signe d'une reference line depend du SENS DANS LEQUEL ELLE A ETE
-    TRACEE, pas de l'hydraulique : une ligne dessinee du sud vers le nord
-    alors que l'eau va vers l'est donne un debit entierement negatif. Mesure
-    sur le modele reel : min -275 m3/s, max 0. Compare telle quelle a une
-    cible positive, une telle serie donne un rapport de volume negatif et une
-    correlation denuee de sens — le calage divergerait sans que rien
-    n'explique pourquoi.
+    TRACEE : une ligne dessinee a contresens donne un debit entierement
+    negatif (mesure sur un modele reel : min -275 m3/s, max 0).
 
-    Retourne (debit_oriente, inversee, reversible). « reversible » signale
-    un ecoulement qui change reellement de sens au cours du temps : la
-    methode suppose au contraire un sens STABLE (hypothese du § 1.3), et le
-    signalement vaut donc avertissement, pas correction.
+    LE PLUGIN N'ORIENTE PLUS RIEN. Decision de Cedric du 16/12/2026 : « Sens
+    de trace de la ligne ». Le debit est lu dans le sens du trace de la ligne
+    dans HEC-RAS, et l'ingenieur trace chaque ligne dans le bon sens. La serie
+    etait retournee quand elle etait surtout negative, et ce choix se faisait
+    a chaque lecture : une section pres d'une confluence pouvait etre
+    retournee au calcul de reference (remous, apports a zero) et pas a
+    l'essai — deux conventions dans un meme calage (audit CAL-02).
+
+    Retourne (surtout_negatif, reversible). « reversible » signale un
+    ecoulement qui change reellement de sens au cours du temps : la methode
+    suppose un sens STABLE (hypothese du § 1.3).
     """
     import numpy as np
 
     positif = float(np.sum(debit[debit > 0]))
     negatif = float(-np.sum(debit[debit < 0]))
     if positif == 0.0 and negatif == 0.0:
-        return debit, False, False
+        return False, False
     faible, fort = min(positif, negatif), max(positif, negatif)
-    reversible = faible > 0.05 * fort
-    if negatif > positif:
-        return -debit, True, reversible
-    return debit, False, reversible
+    return negatif > positif, faible > 0.05 * fort
 
 
 def _debit_matriciel(h, chemin, nom, vise, groupe, objets):
@@ -276,9 +276,9 @@ def lire_serie_hdf(plan, nom, groupe="Reference Lines"):
     converti en heures, unite de travail de toute la chaine. Sans attribut,
     ce sont des jours ; une unite inconnue est refusee (ValueError).
 
-    Retourne un DataFrame (temps, debit_m3s), avec dans .attrs le nom
-    reellement apparie, l'inversion d'orientation eventuelle (voir
-    _orienter) et un indicateur d'ecoulement reversible.
+    Retourne un DataFrame (temps, debit_m3s), le debit DANS LE SENS DU TRACE
+    de la ligne, avec dans .attrs le nom reellement apparie, un debit surtout
+    negatif et un ecoulement reversible (voir _sens_du_debit).
     """
     import h5py
     import numpy as np
@@ -308,10 +308,10 @@ def lire_serie_hdf(plan, nom, groupe="Reference Lines"):
         facteur = _heures_par_unite_de_temps(unite, plan)
         temps_h = (temps_jours - temps_jours[0]) * facteur
 
-    debit, inversee, reversible = _orienter(debit)
+    surtout_negatif, reversible = _sens_du_debit(debit)
     cadre = pd.DataFrame({"temps": temps_h[:len(debit)], "debit_m3s": debit})
     cadre.attrs["objet"] = correspondance
-    cadre.attrs["orientation_inversee"] = inversee
+    cadre.attrs["debit_surtout_negatif"] = surtout_negatif
     cadre.attrs["ecoulement_reversible"] = reversible
     return cadre
 
@@ -329,7 +329,7 @@ def commande_hydrogramme(args):
     environnement. La lecture directe, elle, ne depend que de h5py, gere les
     DEUX dispositions de stockage du fichier (un jeu par objet pour les
     conditions limites, des matrices indexees par un jeu « Name » pour les
-    sections de controle) et normalise l'orientation du debit.
+    sections de controle) et rend le debit dans le sens du trace.
 
     L'essayer en second reviendrait a preferer une voie dont on a mesure
     qu'elle peut se tromper en silence : l'ordre suit donc le raisonnement.
@@ -369,11 +369,11 @@ def commande_hydrogramme(args):
                                 - serie["temps"].iloc[0]), 2),
             pointe_m3s=round(float(serie["debit_m3s"].max()), 3),
             volume_1000m3=round(float(_volume(serie)), 1),
-            # Le sens d'une section depend de la facon dont elle a ete
-            # tracee : le signaler evite de faire chercher longtemps pourquoi
-            # un debit « part a l'envers ».
-            orientation_inversee=bool(
-                serie.attrs.get("orientation_inversee", False)),
+            # Le sens d'une section est celui de son trace : le signaler
+            # evite de faire chercher longtemps pourquoi un debit « part a
+            # l'envers ».
+            debit_surtout_negatif=bool(
+                serie.attrs.get("debit_surtout_negatif", False)),
             ecoulement_reversible=bool(
                 serie.attrs.get("ecoulement_reversible", False)),
             fichier=str(sortie))
@@ -2346,10 +2346,10 @@ def commande_autotest(args):
     s = lire_serie_hdf(chemin, "SECTION_A", groupe="Reference Lines")
     verifier("la section est trouvee malgre le suffixe « |zone »",
              s.attrs["objet"] == "SECTION_A|Perimeter 1")
-    verifier("orientation inversee detectee et corrigee",
-             s.attrs["orientation_inversee"]
-             and abs(s["debit_m3s"].max() - 100.0) < 1e-6,
-             f"pointe {s['debit_m3s'].max():.2f}")
+    verifier("debit negatif signale, lu dans le sens du trace",
+             s.attrs["debit_surtout_negatif"]
+             and abs(s["debit_m3s"].min() + 100.0) < 1e-6,
+             f"minimum {s['debit_m3s'].min():.2f}")
     verifier("ecoulement non reversible", not s.attrs["ecoulement_reversible"])
     verifier("temps converti de jours en heures",
              abs(s["temps"].max() - 12.0) < 1e-6,
@@ -2359,8 +2359,8 @@ def commande_autotest(args):
     verifier("c'est bien la COLONNE de la section demandee qui est lue",
              abs(s2["debit_m3s"].max() - 300.0) < 1e-6,
              f"pointe {s2['debit_m3s'].max():.2f}")
-    verifier("une section deja orientee dans le bon sens n'est pas retournee",
-             not s2.attrs["orientation_inversee"])
+    verifier("une section tracee dans le sens de l'eau n'est pas signalee",
+             not s2.attrs["debit_surtout_negatif"])
 
     print("\n2. DISPOSITION PAR OBJET (« Boundary Conditions »)")
     a = lire_serie_hdf(chemin, "APPORT_X", groupe="Boundary Conditions")
@@ -2566,7 +2566,7 @@ def commande_autotest(args):
     if echecs:
         print(f"{len(echecs)} ECHEC(S) : {echecs}")
     else:
-        print("Le lecteur gere les deux dispositions et l'orientation.")
+        print("Le lecteur gere les deux dispositions et signale le sens.")
     print("=" * 74)
     return 1 if echecs else 0
 

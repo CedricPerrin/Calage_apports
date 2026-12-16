@@ -138,15 +138,16 @@ def test_une_unite_de_temps_inconnue_est_refusee_avec_son_nom(tmp_path):
     assert "fortnights" in str(erreur.value)
 
 
-# --- sens du debit d'une section, d'une lecture a l'autre (CAL-02) -----------
+# --- sens du debit : celui du trace de la ligne (CAL-02) ---------------------
 #
-# _orienter choisit le signe A CHAQUE LECTURE, sur le flux dominant. Une meme
-# reference line peut donc etre retournee au calcul de reference (apports a
-# zero, la riviere principale remonte dans l'affluent) et pas a l'essai suivant
-# (l'apport rend l'ecoulement positif) : le residuel et l'essai ne sont plus
-# dans la meme convention. Le pilote doit le DIRE au journal.
+# Decision de Cedric du 16/12/2026 : « Sens de trace de la ligne ». Le plugin
+# ne retourne plus aucune serie : le debit d'une reference line est lu dans le
+# sens de son trace dans HEC-RAS. Il retournait une serie surtout negative, et
+# le choix se faisait a chaque lecture : la meme ligne pouvait etre lue dans
+# deux conventions au cours d'un calage. Une ligne surtout negative est DITE,
+# avec ce qu'il faut faire.
 
-def _pilote_sur(tmp_path, debit, etape):
+def _resultats(tmp_path, debit, etape):
     hdf = tmp_path / f"{etape}.hdf"
     with h5py.File(hdf, "w") as h:
         groupe = h.require_group(f"{SERIES}/Reference Lines")
@@ -156,36 +157,52 @@ def _pilote_sur(tmp_path, debit, etape):
     return hdf
 
 
-def test_un_sens_de_debit_qui_change_entre_deux_lectures_est_dit(tmp_path,
-                                                                  capsys):
+def test_une_serie_negative_n_est_plus_retournee(tmp_path):
+    serie = pont.lire_serie_hdf(_resultats(tmp_path, -DEBIT, "ref"), "S")
+
+    assert np.allclose(serie["debit_m3s"], -DEBIT)
+    assert serie.attrs["debit_surtout_negatif"]
+    assert "orientation_inversee" not in serie.attrs
+
+
+def test_une_serie_positive_n_est_pas_signalee(tmp_path):
+    serie = pont.lire_serie_hdf(_resultats(tmp_path, DEBIT, "ref"), "S")
+
+    assert np.allclose(serie["debit_m3s"], DEBIT)
+    assert not serie.attrs["debit_surtout_negatif"]
+
+
+def _pilote(tmp_path):
     import pilote_hecras
-    p = pilote_hecras.PiloteHecRas(tmp_path, "P", "01")
-    p.hdf_resultats, p.etape = _pilote_sur(tmp_path, -DEBIT, "ref"), "ref"
-    p.lire_section("S")
-    assert "ALERTE" not in capsys.readouterr().out
+    return pilote_hecras.PiloteHecRas(tmp_path, "P", "01")
 
-    p.hdf_resultats, p.etape = _pilote_sur(tmp_path, DEBIT, "A1"), "A1"
-    p.lire_section("S")
 
+def test_une_ligne_surtout_negative_est_dite_avec_ce_qu_il_faut_faire(
+        tmp_path, capsys):
+    p = _pilote(tmp_path)
+    p.hdf_resultats, p.etape = _resultats(tmp_path, -DEBIT, "ref"), "ref"
+
+    _, debit = p.lire_section("S")
+
+    assert np.allclose(debit, -DEBIT), "le pilote a retourne la serie"
     sortie = capsys.readouterr().out
-    assert "ALERTE" in sortie and "« S »" in sortie
-    assert "ref" in sortie and "A1" in sortie
+    assert "AVERTISSEMENT" in sortie and "« S »" in sortie
+    assert "retracer" in sortie and "HEC-RAS" in sortie
 
 
-def test_un_sens_stable_ne_donne_aucune_alerte(tmp_path, capsys):
-    import pilote_hecras
-    p = pilote_hecras.PiloteHecRas(tmp_path, "P", "01")
+def test_l_avertissement_n_est_dit_qu_une_fois_par_ligne(tmp_path, capsys):
+    p = _pilote(tmp_path)
     for etape in ("ref", "A1", "A2"):
-        p.hdf_resultats, p.etape = _pilote_sur(tmp_path, -DEBIT, etape), etape
+        p.hdf_resultats, p.etape = _resultats(tmp_path, -DEBIT, etape), etape
         p.lire_section("S")
-    assert "ALERTE" not in capsys.readouterr().out
+
+    assert capsys.readouterr().out.count("AVERTISSEMENT") == 1
 
 
-def test_une_lecture_toute_nulle_ne_fixe_pas_le_sens(tmp_path, capsys):
-    import pilote_hecras
-    p = pilote_hecras.PiloteHecRas(tmp_path, "P", "01")
-    p.hdf_resultats, p.etape = _pilote_sur(tmp_path, 0 * DEBIT, "ref"), "ref"
-    p.lire_section("S")
-    p.hdf_resultats, p.etape = _pilote_sur(tmp_path, -DEBIT, "A1"), "A1"
-    p.lire_section("S")
-    assert "ALERTE" not in capsys.readouterr().out
+def test_une_ligne_positive_ne_dit_rien(tmp_path, capsys):
+    p = _pilote(tmp_path)
+    for etape in ("ref", "A1"):
+        p.hdf_resultats, p.etape = _resultats(tmp_path, DEBIT, etape), etape
+        p.lire_section("S")
+
+    assert capsys.readouterr().out == ""

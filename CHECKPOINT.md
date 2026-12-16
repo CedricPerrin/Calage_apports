@@ -5,13 +5,19 @@
 Audit `D:\1-Dev\2-Ressources\2.4-Veille\audit_code_plugins_2026-12-16\calage.md`.
 Un commit par constat, sur `main`, à relire avant de pousser.
 
-- **CAL-02, sens du débit d'une reference line : dit, pas tranché.** `_orienter` choisit le
-  signe à chaque lecture ; une section près d'une confluence peut être retournée au calcul de
-  référence et pas à l'essai. `PiloteHecRas.lire_section` retient le sens de chaque section
-  (`sens_sections`) et écrit une ALERTE au journal quand il change d'une lecture à l'autre.
-  Quel sens retenir (premier essai où l'apport injecte, sens de tracé, arrêt) reste une
-  décision de Cédric. Test : `src/test_lecture_hdf.py` (trois cas). L'alerte ne va pas aux
-  livrables.
+- **CAL-02, sens du débit d'une reference line : sens du tracé.** Décision de Cédric du
+  16/12/2026, mot pour mot : « Sens de tracé de la ligne ». Le plugin n'oriente plus rien :
+  `pont_hecras.lire_serie_hdf` rend le débit dans le sens du tracé (`_orienter` devient
+  `_sens_du_debit`, qui dit sans retourner ; attribut `debit_surtout_negatif` au lieu de
+  `orientation_inversee`). Changent : le calage (`PiloteHecRas.lire_section`), la
+  reconstruction des livrables (`reconstruire_livrables`) et la commande `hydrogramme` du
+  pont. Le contrôle des données ne lit pas les résultats : une ligne surtout négative est dite
+  au journal dès le calcul de référence (AVERTISSEMENT, une fois par ligne : la retracer dans
+  l'autre sens dans HEC-RAS) ; le calage n'est pas arrêté. L'alerte de `ad49a8c` (changement
+  de sens entre deux lectures) est retirée : plus rien n'est retourné. Règle d'avant (« ramenée
+  à une convention positive vers l'aval », `STATUT.txt` § 3) levée. Filet
+  `reference_pont_lecture.json` refigé : 116 cas relus par script, seuls changent le nom de
+  l'attribut et le signe des 10 séries autrefois retournées. Tests : `src/test_lecture_hdf.py`.
 - **CAL-03, retard de l'axe temporel : toutes les entrées de débit.** `retarder_hydrogrammes`
   ne retardait que la zone 2D nommée ; une autre zone 2D et un bief 1D gardaient leurs heures,
   sans un mot. Il retarde maintenant tout tableau « Flow Hydrograph » du fichier (nouvelle
