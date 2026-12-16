@@ -231,3 +231,66 @@ def test_une_ecriture_qui_perd_des_chiffres_est_refusee_et_defaite(
 
     assert "A1" in str(erreur.value) and "relu" in str(erreur.value)
     assert u.read_bytes() == avant, "le fichier n'a pas ete remis en l'etat"
+
+
+# --- l'apport de chaque essai garde ses chiffres (appliquer_facteur) ---------
+#
+# appliquer_facteur ecrivait par RasUnsteady.write_table_to_file, dont le
+# formateur (ras-commander 0.124.0) arrondit a deux decimales : 0,0537 devenait
+# « 0.05 », 0,004 « 0.00 », a chaque essai. Il ecrit maintenant par
+# _table_debits, et relit ce qu'il a ecrit.
+
+ESSAI = [0.0, 0.004, 0.0537, 0.31, 1.25, 7.5, 12.3456, 3.3333, 0.0537, 0.004,
+         0.002]
+
+
+def _pilote_d_essai(tmp_path, accent=False):
+    nom = "Écluse" if accent else "A1"
+    u = tmp_path / "ESSAI.u02"
+    u.write_bytes(filet.unsteady(filet.bloc(nom, [1.0] * len(ESSAI), "1HOUR")))
+    (tmp_path / "ESSAI.prj").write_bytes(b"Proj Title=Essai\r\nUnsteady File=u02\r\n")
+    p = ph.PiloteHecRas(tmp_path, "ESSAI", "01")
+    p.fichier_unsteady = u
+    p.carte = ph.cartographier_hydrogrammes(u, filet.ZONE)
+    p.originaux = {nom: np.array(ESSAI)}
+    return p, nom
+
+
+def _relu(p, nom):
+    info = ph.cartographier_hydrogrammes(p.fichier_unsteady, filet.ZONE)[nom]
+    return ph.lire_hydrogramme_unsteady(p.fichier_unsteady, info["debut"],
+                                        info["fin"])
+
+
+def test_l_apport_d_un_essai_garde_ses_petites_valeurs(tmp_path):
+    p, nom = _pilote_d_essai(tmp_path)
+
+    p.appliquer_facteur(nom, 1.0)
+
+    assert _relu(p, nom) == pytest.approx(ESSAI, rel=1e-6, abs=1e-7)
+
+
+def test_l_ancienne_et_la_nouvelle_ecriture_s_accordent_a_0_005_pres(tmp_path):
+    from ras_commander import RasUnsteady
+    formater = getattr(RasUnsteady, "_format_fixed_width_value", None)
+    if formater is None:
+        pytest.skip("formateur de ras-commander absent de cette version")
+    p, nom = _pilote_d_essai(tmp_path)
+
+    p.appliquer_facteur(nom, 2.0)
+
+    ancienne = np.array([float(formater(2.0 * v)) for v in ESSAI])
+    nouvelle = _relu(p, nom)
+    assert np.max(np.abs(nouvelle - ancienne)) <= 0.005
+    assert nouvelle == pytest.approx(2.0 * np.array(ESSAI), rel=1e-6, abs=1e-7)
+
+
+def test_l_apport_d_un_essai_garde_l_accent_et_l_encodage(tmp_path):
+    p, nom = _pilote_d_essai(tmp_path, accent=True)
+    avant = p.fichier_unsteady.read_bytes()
+
+    p.appliquer_facteur(nom, 1.0)
+
+    apres = p.fichier_unsteady.read_bytes()
+    assert "Écluse".encode("cp1252") in apres and b"\r\n" in apres
+    assert apres.count(b"\r\n") == avant.count(b"\r\n")

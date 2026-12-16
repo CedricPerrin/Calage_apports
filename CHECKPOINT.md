@@ -44,10 +44,12 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   Complément du même jour : comme HEC-RAS, les zéros de fin et le point d'un entier ne sont
   plus écrits (5.0 → « 5 », 0,0537 → « .0537 », 1/3 → « .3333333 ») ; deux champs ne se
   collent que lorsqu'il le faut. Précision inchangée.
-  **Reste ouvert** : `appliquer_facteur` (chaque essai) écrit par
-  `RasUnsteady.write_table_to_file`, qui arrondit aussi à deux décimales
-  (`max_decimals=2`, ras-commander 0.124.0) : un apport calé de moins de 0,1 m³/s perd de 4
-  à 100 % de chaque valeur. Non corrigé (chemin de chaque essai, hors du lot) : à décider.
+  `appliquer_facteur` (chaque essai) écrivait par `RasUnsteady.write_table_to_file`, qui
+  arrondit aussi à deux décimales (`max_decimals=2`, ras-commander 0.124.0) : corrigé le même
+  jour, il écrit par `_table_debits` et `_ecrire_texte` (encodage, accents et fins de ligne
+  gardés) puis `_controler_relecture`. Aucun autre écrivain de débits dans le dépôt ni dans le
+  paquet livré. Tests : `src/test_recadencage_ecart.py` (trois cas ; l'ancienne et la
+  nouvelle écriture s'accordent à 0,005 près).
 - **CAL-01, objectif dégradé : chercher parmi tous les essais.** Décision de Cédric du
   16/12/2026, mot pour mot : « Chercher parmi tous les essais ». Le meilleur essai
   (`rang_essai`, norme des trois écarts) pouvait rater le cran, qui relâche volume et forme

@@ -3447,17 +3447,25 @@ class PiloteHecRas(Modele):
         Ecrit l'hydrogramme mis a l'echelle. Le nombre de valeurs et
         l'intervalle sont inchanges : l'en-tete du fichier n'a donc pas a etre
         touchee, ce qui elimine toute une famille d'erreurs.
-        """
-        from ras_commander import RasUnsteady
 
+        ECRIT PAR _table_debits, PLUS PAR ras-commander (audit du 16/12/2026).
+        RasUnsteady.write_table_to_file (0.124.0) arrondit chaque debit a deux
+        decimales : 0,0537 devenait « 0.05 » et 0,004 « 0.00 », a chaque
+        essai. La table ecrite est relue et comparee a la serie demandee
+        (_controler_relecture). _ecrire_texte garde l'encodage, les accents et
+        les fins de ligne du fichier : il n'y a plus d'octets a rendre comme
+        apres un ecrivain de ras-commander (_par_ras_commander).
+        """
         self._verifier_connu(nom_apport)
         info = self.carte[nom_apport]
-        table = pd.DataFrame({"Value": self.originaux[nom_apport] * float(facteur)})
-        self._par_ras_commander(
-            lambda: RasUnsteady.write_table_to_file(
-                str(self.fichier_unsteady), MOTIF_HYDROGRAMME, table,
-                info["debut"]),
-            self.fichier_unsteady)
+        valeurs = self.originaux[nom_apport] * float(facteur)
+        chemin = self.fichier_unsteady
+        avant = chemin.read_bytes()
+        lignes = _lire_lignes(chemin)
+        lignes[info["debut"]:info["fin"]] = [l + "\n" for l
+                                             in _table_debits(valeurs)]
+        _ecrire_texte(chemin, "".join(lignes))
+        _controler_relecture(chemin, nom_apport, info["debut"], valeurs, avant)
 
     def _fermer_orphelins(self, processus_avant):
         """
