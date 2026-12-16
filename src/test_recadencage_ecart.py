@@ -152,3 +152,72 @@ def test_un_pas_de_travail_plus_grossier_est_signale(tmp_path):
 
 def test_le_seuil_est_un_pour_cent_de_la_pointe():
     assert ph.SEUIL_ECART_RECADENCAGE == 0.01
+
+
+# --- debits ecrits avec tous les chiffres que le champ tient (audit, P6) -----
+#
+# _table_debits ecrivait chaque debit en .2f : 0,0537 devenait 0,05 et 0,004
+# devenait 0, et le controle apres ecriture (pas et nombre de valeurs) disait
+# « conforme ». Un champ fait 8 caracteres sans separateur : on y ecrit le plus
+# de chiffres significatifs qui tiennent, et la serie RELUE du fichier est
+# comparee a la serie demandee.
+
+PETITS = [0.0, 0.004, 0.0537, 0.1249, 0.3333, 1.23456, 12.3456, 0.0537,
+          0.004, 0.0]
+
+
+def _relire(ligne):
+    return [float(ligne[i:i + 8]) for i in range(0, len(ligne), 8)]
+
+
+def test_un_petit_debit_garde_ses_chiffres():
+    ligne = ph._table_debits(PETITS)[0]
+
+    assert len(ligne) == 80
+    assert _relire(ligne) == pytest.approx(PETITS, rel=1e-6, abs=1e-7)
+
+
+@pytest.mark.parametrize("valeur", [
+    0.0001234, 0.987654321, 9.87654321, 98.7654321, 987.654321, 98765.4321,
+    9876543.21, 98765432.1, -0.0537, -1234.5678])
+def test_chaque_debit_tient_dans_son_champ_au_plus_pres(valeur):
+    champ = ph._table_debits([valeur])[0]
+
+    assert len(champ) == 8
+    # Pire cas : « -1234.57 », 1,8e-6 relatif ; le champ ne tient pas mieux.
+    assert float(champ) == pytest.approx(valeur, rel=5e-6, abs=1e-6)
+
+
+def test_un_debit_trop_grand_pour_le_champ_est_refuse():
+    with pytest.raises(ValueError):
+        ph._table_debits([123456789.0])
+
+
+def test_un_petit_apport_recadence_relu_vaut_le_demande(tmp_path):
+    u = tmp_path / "ESSAI.u02"
+    # Ecrits a cinq decimales : la fabrique du filet ecrit en .2f.
+    u.write_bytes(filet.unsteady(filet.bloc(
+        "A1", [f"{v:8.5f}" for v in PETITS], "1HOUR")))
+
+    ph.imposer_intervalle_apport(u, "A1", filet.ZONE, intervalle="6MIN")
+
+    info = ph.cartographier_hydrogrammes(u, filet.ZONE)["A1"]
+    relues = ph.lire_hydrogramme_unsteady(u, info["debut"], info["fin"])
+    assert relues[::10] == pytest.approx(PETITS, rel=1e-6, abs=1e-7), (
+        "les valeurs d'origine ne sont pas retrouvees a leurs instants")
+
+
+def test_une_ecriture_qui_perd_des_chiffres_est_refusee_et_defaite(
+        tmp_path, monkeypatch):
+    u = tmp_path / "ESSAI.u02"
+    u.write_bytes(filet.unsteady(filet.bloc("A1", PETITS, "1HOUR")))
+    avant = u.read_bytes()
+    monkeypatch.setattr(ph, "_table_debits", lambda valeurs: [
+        "".join(f"{v:8.2f}" for v in valeurs[i:i + 10])
+        for i in range(0, len(valeurs), 10)])
+
+    with pytest.raises(ValueError) as erreur:
+        ph.imposer_intervalle_apport(u, "A1", filet.ZONE, intervalle="6MIN")
+
+    assert "A1" in str(erreur.value) and "relu" in str(erreur.value)
+    assert u.read_bytes() == avant, "le fichier n'a pas ete remis en l'etat"

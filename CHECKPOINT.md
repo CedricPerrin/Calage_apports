@@ -26,6 +26,19 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   admissible et un essai sain le déloge du rang de meilleur. `concordance()` ne change pas.
   Tests : `src/test_defauts_mineurs.py` (cinq cas). Filet de `caler()` (57 scénarios, figé
   localement sur `a4158cf`) : aucun écart.
+- **Débits arrondis à deux décimales (transposition C, point 6).** `_table_debits` écrivait en
+  `.2f` (0,0537 → 0,05 ; 0,004 → 0). `_champ_debit` écrit le plus de décimales qui tiennent
+  dans le champ de 8 caractères, zéro de tête omis comme HEC-RAS (« .0537000 ») : au pire
+  2·10⁻⁶ relatif (« -1234.57 »). `imposer_intervalle_apport` relit du fichier la table qu'il
+  vient d'écrire et la compare à la série demandée (tolérance 1·10⁻⁴ relatif plus
+  1·10⁻⁶ m³/s, `TOLERANCE_RELECTURE_*`) ; hors tolérance, le fichier reprend ses octets et
+  l'erreur nomme l'écart. Tests : `src/test_recadencage_ecart.py` (quatorze cas). Le filet
+  `reference_pilote_recadence.json` (figé sous Linux, ras-commander 0.99.2) passe en mode de
+  repli, débits à 0,01 près ; il n'est pas refigé.
+  **Reste ouvert** : `appliquer_facteur` (chaque essai) écrit par
+  `RasUnsteady.write_table_to_file`, qui arrondit aussi à deux décimales
+  (`max_decimals=2`, ras-commander 0.124.0) : un apport calé de moins de 0,1 m³/s perd de 4
+  à 100 % de chaque valeur. Non corrigé (chemin de chaque essai, hors du lot) : à décider.
 
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 

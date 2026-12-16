@@ -475,18 +475,62 @@ def ligne_localisation(nom, nom_zone_2d):
                         _champ(nom, 32), _champ("", 32)]))
 
 
+def _champ_debit(valeur, largeur=8):
+    """
+    Un debit dans un champ de « largeur » caracteres, cale a droite, avec LE
+    PLUS DE DECIMALES QUI TIENNENT (audit du 16/12/2026, P6). Il s'ecrivait en
+    .2f : 0,0537 devenait 0,05 et 0,004 devenait 0. Les champs se collent sans
+    separateur et se lisent par tranches : un champ plein ne deborde jamais.
+    Comme HEC-RAS, un zero de tete est omis (« .0537 ») et zero s'ecrit « 0 ».
+    """
+    for decimales in range(largeur - 1, -1, -1):
+        texte = f"{float(valeur):.{decimales}f}"
+        if float(texte) == 0.0:
+            texte = "0"
+        elif texte.startswith(("0.", "-0.")):
+            texte = texte.replace("0.", ".", 1)
+        if len(texte) <= largeur:
+            return texte.rjust(largeur)
+    raise ValueError(f"debit {valeur} intracable sur {largeur} caracteres")
+
+
+# ECART TOLERE ENTRE UN DEBIT RELU ET LE DEBIT DEMANDE : 1e-4 relatif (base
+# 0-HECRAS, tolerance de relecture d'un texte a 8 caracteres), plus 1e-6 m3/s
+# pour les debits voisins de zero. _champ_debit fait au pire 2e-6 relatif.
+TOLERANCE_RELECTURE_RELATIVE = 1e-4
+TOLERANCE_RELECTURE_M3S = 1e-6
+
+
+def _controler_relecture(chemin, nom, debut, demandees, avant):
+    """
+    Relit du fichier la table de « nom » qui commence a la ligne « debut » et
+    la compare, valeur par valeur, a « demandees ». Hors tolerance, le fichier
+    reprend ses octets « avant » et ValueError nomme l'ecart.
+    """
+    demandees = np.asarray(demandees, dtype=float)
+    fin = debut + int(math.ceil(len(demandees) / 10))
+    relues = lire_hydrogramme_unsteady(chemin, debut, fin)
+    if len(relues) == len(demandees):
+        ecarts = np.abs(relues - demandees)
+        if np.all(ecarts <= TOLERANCE_RELECTURE_RELATIVE * np.abs(demandees)
+                  + TOLERANCE_RELECTURE_M3S):
+            return
+        detail = f"ecart maximal {float(np.max(ecarts)):.6g} m3/s"
+    else:
+        detail = f"{len(relues)} valeurs relues pour {len(demandees)}"
+    Path(chemin).write_bytes(avant)
+    raise ValueError(
+        f"« {nom} » : la serie relue de {Path(chemin).name} n'est pas celle "
+        f"qui a ete demandee ({detail} ; tolere : "
+        f"{TOLERANCE_RELECTURE_RELATIVE:g} relatif plus "
+        f"{TOLERANCE_RELECTURE_M3S:g} m3/s). Le fichier est remis en l'etat.")
+
+
 def _table_debits(valeurs, par_ligne=10, largeur=8):
     """Table de debits au format a largeur fixe, 10 valeurs par ligne."""
     lignes, tampon = [], []
     for v in valeurs:
-        texte = f"{float(v):{largeur}.2f}"
-        if len(texte) > largeur:                     # tres grands debits
-            texte = f"{float(v):{largeur}.1f}"
-        if len(texte) > largeur:
-            texte = f"{float(v):{largeur}.0f}"
-        if len(texte) > largeur:
-            raise ValueError(f"debit {v} intracable sur {largeur} caracteres")
-        tampon.append(texte)
+        tampon.append(_champ_debit(v, largeur))
         if len(tampon) == par_ligne:
             lignes.append("".join(tampon))
             tampon = []
@@ -704,6 +748,7 @@ def imposer_intervalle_apport(fichier_unsteady, nom, nom_zone_2d=None,
         np.interp(instants, instants_apres, nouvelles)
         - np.interp(instants, instants_avant, valeurs))))
 
+    avant = chemin.read_bytes()
     lignes = _lire_lignes(chemin)
     # L'en-tete du tableau precede immediatement ses donnees ; la ligne
     # « Interval= » precede l'en-tete, dans le meme bloc. On remonte plutot
@@ -725,6 +770,10 @@ def imposer_intervalle_apport(fichier_unsteady, nom, nom_zone_2d=None,
     lignes[info["debut"]:info["fin"]] = [l + "\n" for l
                                          in _table_debits(nouvelles)]
     _ecrire_texte(chemin, "".join(lignes))
+    # LES VALEURS AUSSI SONT RELUES, pas seulement le pas et le compte
+    # (verifier_intervalle_apports) : le debit que HEC-RAS lira est celui qui
+    # a ete demande, a la tolerance pres.
+    _controler_relecture(chemin, nom, info["debut"], nouvelles, avant)
 
     return {"nom": nom, "zone": info["zone"], "duree_h": duree_h,
             "duree_apres_h": (nb_apres - 1) * pas_apres,
