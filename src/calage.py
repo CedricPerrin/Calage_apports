@@ -65,6 +65,7 @@ depuis avant elle, jamais confronte au classeur avant maintenant.
 Usage :  python calage.py        (calage complet sur un modele fictif)
 """
 
+import math
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -944,12 +945,20 @@ def ecarts_normalises(diag, config):
     clous » pour cette exigence-la ; les trois <= 1, c'est la concordance.
     Normaliser est ce qui rend comparables un demi-pour-cent de volume, deux
     pour-cent de pointe et trois centiemes de correlation.
+
+    UNE GRANDEUR NON CALCULABLE (NaN) VAUT UNE VIOLATION INFINIE (audit du
+    16/12/2026, CAL-04). max(0.0, nan) rend 0.0 et nan / x n'est jamais > 1 :
+    une forme ou une pointe NaN passait pour parfaite, l'essai pour
+    admissible, et son rang ne pouvait plus etre deloge par un essai sain.
     """
-    return (
+    ecarts = (
         abs(diag.rapport_volume - 1.0) / max(config.tolerance_volume, 1e-9),
         abs(diag.rapport_pic - 1.0) / max(config.tolerance_pic, 1e-9),
         max(0.0, config.r_min - diag.r) / max(1.0 - config.r_min, 1e-9),
     )
+    grandeurs = (diag.rapport_volume, diag.rapport_pic, diag.r)
+    return tuple(e if math.isfinite(g) else math.inf
+                 for e, g in zip(ecarts, grandeurs))
 
 
 def admissible(diag, config):

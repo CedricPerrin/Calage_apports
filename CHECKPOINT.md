@@ -21,6 +21,11 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   journal, comme avant). Un bloc d'une zone devenue orpheline est retardé lui aussi (sans
   effet : HEC-RAS l'ignore) et compte dans ce jugement. Tests : `src/test_defauts_mineurs.py`
   (deux ajoutés, un attendu étendu au bloc de l'autre zone).
+- **CAL-04, une grandeur NaN n'est plus « dans les clous ».** `ecarts_normalises` rend une
+  violation infinie pour un volume, une pointe ou une forme non finis : l'essai n'est plus
+  admissible et un essai sain le déloge du rang de meilleur. `concordance()` ne change pas.
+  Tests : `src/test_defauts_mineurs.py` (cinq cas). Filet de `caler()` (57 scénarios, figé
+  localement sur `a4158cf`) : aucun écart.
 
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 

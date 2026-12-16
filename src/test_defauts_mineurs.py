@@ -478,6 +478,45 @@ def test_retarder_refuse_un_pas_different_dans_une_autre_zone(tmp_path):
     assert u.read_bytes() == avant, "le fichier a ete modifie avant le refus"
 
 
+# --- calage : une grandeur NaN n'est jamais « dans les clous » (CAL-04) --------
+#
+# max(0.0, nan) rend 0.0, et nan / x ne depasse jamais 1 : une forme ou une
+# pointe non calculable passait pour parfaite dans ecarts_normalises, donc
+# admissible, et son rang (False, nan) ne pouvait plus etre deloge par un essai
+# sain. concordance(), elle, restait juste.
+
+NAN = float("nan")
+
+
+@pytest.mark.parametrize("volume, pic, r", [
+    (1.01, 1.00, NAN), (1.01, NAN, 0.99), (NAN, 1.00, 0.99)])
+def test_une_grandeur_nan_n_est_pas_admissible(volume, pic, r):
+    from types import SimpleNamespace
+    config = calage.Configuration()
+    diag = SimpleNamespace(rapport_volume=volume, rapport_pic=pic, r=r)
+
+    assert not calage.admissible(diag, config)
+    assert calage.ecart_combine(diag, config) == float("inf")
+
+
+def test_un_essai_sain_deloge_un_essai_nan():
+    from types import SimpleNamespace
+    config = calage.Configuration()
+    nan = SimpleNamespace(rapport_volume=1.01, rapport_pic=NAN, r=0.99)
+    sain = SimpleNamespace(rapport_volume=1.06, rapport_pic=1.00, r=0.99)
+
+    assert calage.rang_essai(sain, config) < calage.rang_essai(nan, config)
+
+
+def test_un_essai_fini_garde_ses_ecarts():
+    from types import SimpleNamespace
+    config = calage.Configuration()
+    diag = SimpleNamespace(rapport_volume=1.01, rapport_pic=0.99, r=0.99)
+
+    assert calage.admissible(diag, config)
+    assert calage.ecarts_normalises(diag, config)[2] == 0.0
+
+
 # --- criteres : l'alerte de couverture ne dit plus « 0.0 h (100 %) » -----------
 
 def _alertes_de_couverture(fin_du_calcul):
