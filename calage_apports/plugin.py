@@ -1030,8 +1030,13 @@ qu'on veut <i>obtenir à la section</i>, pas ce qu'on injecte.</p>
 <h3><a name="s10"></a>Pièges à connaître</h3>
 <ul>
 <li>Le <b>signe du débit</b> à une section dépend du sens où la ligne a été
-tracée. Il est ramené en convention positive vers l'aval, et l'inversion est
-signalée.</li>
+tracée. Le plugin lit le débit dans ce sens, sans le retourner. Si le débit du
+calcul de référence est surtout négatif à une section, le calage s'arrête
+avant le premier essai, et l'étape Suivi demande quoi faire.
+<b>Continuer</b> : c'est un remous, la ligne est bien tracée ; le calcul de
+référence est gardé. <b>Arrêter</b> : la ligne est à retracer dans l'autre
+sens dans RAS&nbsp;Mapper ; le prochain lancement refait le calcul de
+référence. Sans réponse, le calage attend.</li>
 <li>Une <b>ligne d'injection</b> n'a pas à coïncider avec le périmètre du
 maillage : HEC-RAS la rattache aux faces les plus proches, et un écart de
 l'ordre de la maille est normal.</li>

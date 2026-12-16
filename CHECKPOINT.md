@@ -18,6 +18,39 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   à une convention positive vers l'aval », `STATUT.txt` § 3) levée. Filet
   `reference_pont_lecture.json` refigé : 116 cas relus par script, seuls changent le nom de
   l'attribut et le signe des 10 séries autrefois retournées. Tests : `src/test_lecture_hdf.py`.
+- **CAL-02, suite du soir : arrêter et demander.** Décision de Cédric du 16/12/2026 au soir,
+  mot pour mot : « Arrêter et demander ». La phrase ci-dessus « le calage n'est pas arrêté »
+  ne vaut plus pour le calcul de référence : une ligne tracée à l'envers faisait échouer le
+  calage après des heures d'essais. Désormais, après le premier calcul de référence, si le
+  débit d'une section est surtout négatif, le calage attend avant tout essai et l'étape Suivi
+  demande : « Continuer le calage » (remous, ligne bien tracée) ou « Arrêter le calage » (ligne
+  à retracer dans RAS Mapper ; bouton par défaut et d'échappement).
+  - Chaîne : `calage._sens_accepte` (appelé par `_calculer_reference` avant le retard de
+    l'axe, une seule fois) nomme les sections et appelle `suivi.Suivi.demander_sens`, qui
+    publie la question dans `avancement.json` (clé `question`, absente le reste du temps) et
+    attend `reponse_sens.txt` dans le dossier de suivi (« continuer » ou « arreter »),
+    sans limite de durée. « Continuer » reprend sur les résiduels déjà lus : rien n'est
+    recalculé pour la question. « Arrêter » : aucun essai, verdict non conforme, motif qui
+    nomme les sections. Sans suivi, ou question impossible à publier : arrêt.
+  - Plugin : `page_suivi._demander_sens` (bannière « Calage en attente d'une réponse », puis
+    boîte `socle.confirmer`), texte dans `noyau.dire_question_sens`, réponse écrite par
+    `noyau.repondre_sens`. La boîte ne s'ouvre que page Suivi à l'écran, calage vivant, une
+    fois par question. « Continuer » est refusé tant que HEC-RAS est ouvert (garde ajoutée,
+    non demandée : on va voir la ligne dans RAS Mapper pendant l'attente).
+  - Aucun réglage nouveau. Personne devant l'écran : le calage attend ; rien ne tranche à la
+    place de l'ingénieur. Sans le plugin, le journal dit dans quel fichier répondre.
+  - L'AVERTISSEMENT de `PiloteHecRas.lire_section` reste : une ligne qui ne devient négative
+    qu'à un essai n'arrête rien. Après « Continuer », le retard de l'axe temporel refait le
+    calcul de référence comme avant, sans reposer la question.
+  - Documents : aide du plugin (« Pièges à connaître », signe du débit), `STATUT.txt` § 2.8
+    et § 3. Tests : `src/test_question_sens.py` (24, sans QGIS) et
+    `src/test_question_sens_fenetre.py` (11, sous QGIS), inscrits à la CI. Filet de `caler()`
+    figé localement sur `dcaf886` : aucun écart.
+  - Non vérifié : aucun calcul HEC-RAS réel, aucune recette à l'écran. Limites : si la ligne
+    est retracée pendant l'attente puis « Continuer » choisi, le calcul de référence gardé est
+    celui de l'ancien tracé (le texte de la boîte dit d'arrêter d'abord) ; rien ne prévient
+    l'ingénieur tant que l'étape Suivi n'est pas à l'écran ; la note méthodologique
+    (`src/figures_note/contenu.py`) dit encore « convention positive vers l'aval ».
 - **CAL-03, retard de l'axe temporel : toutes les entrées de débit.** `retarder_hydrogrammes`
   ne retardait que la zone 2D nommée ; une autre zone 2D et un bief 1D gardaient leurs heures,
   sans un mot. Il retarde maintenant tout tableau « Flow Hydrograph » du fichier (nouvelle

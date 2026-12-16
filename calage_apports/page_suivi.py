@@ -21,6 +21,7 @@ from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
     QGroupBox,
     QHBoxLayout,
+    QMessageBox,
     QProgressBar,
     QPushButton,
     QTableWidgetItem,
@@ -37,8 +38,8 @@ from .socle import (DELAI_PREMIER_ETAT_S, BOUTON_GEOMETRIE, COULEUR_STATUT, ISL_
                     ISL_ARDOISE_CLAIR, ISL_ORANGE, ISL_ROUGE, ISL_TEAL_SOMBRE, ISL_VERT,
                     ROLE_AIDE,
                     TOLERANCE_FORME_DEFAUT, TOLERANCE_PIC_DEFAUT, TOLERANCE_VOLUME_DEFAUT,
-                    _cle_fichier, courbe_retenue, date_lisible, dire, duree_lisible,
-                    formulaire, texte_aide)
+                    _cle_fichier, confirmer, courbe_retenue, date_lisible, dire,
+                    duree_lisible, formulaire, texte_aide)
 from .widgets import (GLYPHE_STATUT, STATUT_DEGRADE, STATUT_REPRIS, CourbeComparaison,
                       JaugeAtteinte, RubanApports, compte, nombre)
 
@@ -92,6 +93,8 @@ class PageSuivi(QWidget):
     def __init__(self, dialogue):
         super().__init__()
         self._dialogue = dialogue
+        # La question du sens est a l'ecran : voir _demander_sens.
+        self._question_ouverte = False
         v = QVBoxLayout(self)
         v.setSpacing(10)
 
@@ -509,6 +512,61 @@ class PageSuivi(QWidget):
 
         self._peindre_temps(etat)
         self._remplir_table_suivi(repris + affiches)
+        # APRES LA PEINTURE : la page dit deja l'attente derriere la boite.
+        self._demander_sens(dossier, etat)
+
+    def _demander_sens(self, dossier, etat):
+        """
+        Pose la question que le calage attend, et ecrit la reponse.
+
+        ARRETER ET DEMANDER (decision de Cedric du 16/12/2026). Apres le
+        calcul de reference, une section au debit surtout negatif arrete le
+        calage avant le premier essai : ligne tracee a l'envers, ou remous.
+        La chaine attend la reponse dans le dossier de suivi (suivi.py,
+        Suivi.demander_sens) ; « Continuer » ne recalcule rien.
+
+        UNE BOITE MODALE, parce que c'est une decision, et qu'un calage de
+        plusieurs heures l'attend. « Arreter » est le bouton par defaut et
+        d'echappement, et aucun bouton clique vaut « Arreter » (confirmer) :
+        c'est l'issue qui ne lance aucun calcul.
+
+        ELLE NE SE POSE QU'A QUI PEUT REPONDRE, ET UNE FOIS : page a l'ecran
+        (cette methode est aussi appelee a la construction de la fenetre) ;
+        calage vivant et sans verdict ; pas deja ouverte — le minuteur bat
+        pendant qu'elle l'est — ; pas deja repondue — la chaine lit la reponse
+        a son tour d'horloge suivant, et la question reste publiee d'ici la.
+
+        « CONTINUER » EST REFUSE TANT QUE HEC-RAS EST OUVERT. C'est dans RAS
+        Mapper qu'on va voir le sens d'une ligne : repartir en calcul HEC-RAS
+        ouvert perdrait le calage (noyau.hecras_ouvert). La question revient
+        au tour suivant du minuteur.
+        """
+        question = etat.get("question")
+        if (not question or etat.get("termine") or self._question_ouverte
+                or not self.isVisible()
+                or (Path(dossier) / noyau.REPONSE_SENS).exists()
+                or noyau.processus_vivant(etat.get("pid")) is False):
+            return
+        self._question_ouverte = True
+        try:
+            continuer = confirmer(
+                self, "Débit négatif au calcul de référence",
+                noyau.dire_question_sens(question),
+                oui="Continuer le calage", non="Arrêter le calage")
+            if continuer and noyau.hecras_ouvert() is True:
+                QMessageBox.warning(
+                    self, "HEC-RAS est ouvert",
+                    "Fermer HEC-RAS, puis choisir de nouveau. Le calage "
+                    "attend toujours la réponse.")
+                return
+            noyau.repondre_sens(dossier, continuer)
+        except OSError as e:
+            QMessageBox.critical(
+                self, "Réponse non enregistrée",
+                f"La réponse n'a pas pu être écrite dans le dossier de "
+                f"suivi : {e}\n\nLe calage attend toujours la réponse.")
+        finally:
+            self._question_ouverte = False
 
     def _etat_perime(self, etat):
         """L'etat lu est-il celui d'un calage PRECEDENT ? (verdict « a nous / perime »)"""
@@ -702,6 +760,16 @@ class PageSuivi(QWidget):
                     detail=f"Le processus {etat.get('pid')} n'existe plus et le "
                     f"calage n'a pas rendu de verdict. Dernier état connu "
                     f"ci-dessous ; le journal de lancement dit pourquoi.")
+            elif etat.get("question"):
+                # LE CALAGE ATTEND UNE REPONSE (_demander_sens). La page le
+                # dit aussi : la boite ne s'ouvre que page a l'ecran, et se
+                # referme.
+                self._banniere(
+                    ISL_ORANGE, "Calage en attente d'une réponse", glyphe="⏸",
+                    detail="Calcul de référence fait. Débit surtout négatif à "
+                    f"{noyau.sections_de_la_question(etat['question'])}. "
+                    "Aucun essai n'est lancé avant la réponse : continuer "
+                    "(remous) ou arrêter (ligne tracée à l'envers).")
             else:
                 nom = (apports[en_cours]["apport"]
                        if en_cours is not None and en_cours < len(apports)

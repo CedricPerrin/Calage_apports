@@ -30,6 +30,7 @@ Usage :  python suivi.py        (simule un calage complet)
 
 import json
 import os
+import time
 import traceback
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -52,6 +53,12 @@ EN_ATTENTE, EN_COURS, VALIDE, ECHOUE = "en attente", "en cours", "validé", "éc
 # peut pas importer ce module, et toute correction va donc aux deux.
 ETAT_COURANT = "avancement.json"
 ETAT_PRECEDENT = "avancement_precedent.json"
+
+# LA REPONSE A LA QUESTION DU SENS (voir Suivi.demander_sens) : le fichier que
+# le plugin ecrit dans le dossier de suivi, et les deux mots qu'il peut porter.
+# Jumeaux de noyau.REPONSE_SENS et noyau.repondre_sens, meme raison.
+REPONSE_SENS = "reponse_sens.txt"
+REPONSES_SENS = {"continuer": True, "arreter": False}
 
 # Excel refuse ces caracteres dans un nom d'onglet, et le limite a 31 signes.
 CARACTERES_INTERDITS_ONGLET = set("[]:*?/\\")
@@ -294,6 +301,8 @@ class Suivi:
         # qu'un calage arrete pour « qualite numerique » n'exposait son
         # chiffre que dans le journal texte.
         self.bilan_masse = None
+        # La question en attente de reponse, ou None : voir demander_sens().
+        self.question = None
         self.etats = [EtatApport(a, s)
                       for a, s in zip(noms_apports, noms_sections)]
         # LE SUIVI DU CALAGE PRECEDENT EST ARCHIVE, PAS EFFACE (demande
@@ -364,6 +373,61 @@ class Suivi:
             self._ecrire_etat()
         except Exception as e:                              # noqa: BLE001
             self._consigner("état machine (bilan de masse)", e)
+
+    def demander_sens(self, sections, periode_s=2.0):
+        """
+        Demande a l'ingenieur si le calage continue malgre un debit surtout
+        negatif a ces sections, et ATTEND sa reponse : True (continuer) ou
+        False (arreter). Decision de Cedric du 16/12/2026 : « Arreter et
+        demander ».
+
+        sections : [{"nom", "min_m3s", "max_m3s"}], en types simples.
+
+        LA CHAINE ATTEND, ELLE NE S'ARRETE PAS : le calcul de reference est
+        en memoire et dans le modele, et « continuer » repart de la sans rien
+        recalculer. La question est publiee dans l'etat machine (cle
+        « question », absente le reste du temps) ; le plugin la pose a l'etape
+        Suivi et ecrit la reponse dans REPONSE_SENS, a cote de l'etat.
+
+        SANS LIMITE DE DUREE : personne devant l'ecran, la chaine attend
+        encore. Trancher a sa place perdrait le calcul de reference (arreter)
+        ou des heures d'essais sur une ligne a l'envers (continuer).
+
+        UN FICHIER QUI NE DIT NI L'UN NI L'AUTRE N'EST PAS UNE REPONSE : il
+        est en cours d'ecriture, et il est relu au tour suivant. Une reponse
+        restee d'un calage precedent est retiree avant de poser la question.
+        Un partage qui ne repond pas (OSError) ne fait pas echouer l'attente.
+        """
+        chemin = self.dossier / REPONSE_SENS
+        self.question = {"sections": sections}
+        posee, reponse = False, None
+        try:
+            while reponse is None:
+                try:
+                    if posee:
+                        # Ecrite par le plugin, ou a la main depuis une
+                        # console : BOM, UTF-16 de PowerShell et casse admis.
+                        reponse = REPONSES_SENS.get(
+                            chemin.read_bytes().decode("utf-8-sig", "ignore")
+                            .replace("\x00", "").strip().lower())
+                    else:
+                        chemin.unlink(missing_ok=True)
+                        self._ecrire_etat()
+                        posee = True
+                except OSError:
+                    pass
+                if reponse is None:
+                    time.sleep(periode_s)
+        finally:
+            self.question = None
+        # L'ETAT D'ABORD, LE FICHIER ENSUITE : tant que la question est
+        # publiee, la reponse presente dit au plugin de ne pas la reposer.
+        try:
+            self._ecrire_etat()
+            chemin.unlink(missing_ok=True)
+        except Exception as e:                              # noqa: BLE001
+            self._consigner("état machine (réponse à la question)", e)
+        return reponse
 
     def commencer_apport(self, i):
         """L'apport i entre en cours de recherche."""
@@ -573,6 +637,8 @@ class Suivi:
         _trace = _etat_a_tracer(self.etats, en_cours)
 
         return {
+            # La question en attente (demander_sens) ; cle absente sinon.
+            **({"question": self.question} if self.question else {}),
             "titre": self.titre,
             "pid": os.getpid(),
             "debut": self.debut.isoformat(timespec="seconds"),

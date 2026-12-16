@@ -14,6 +14,7 @@ s'applique donc aux deux.
 Usage hors QGIS :  python noyau.py
 """
 
+import html
 import json
 import re
 import shutil
@@ -2054,6 +2055,63 @@ def avancement_illisible(dossier_suivi, nom=ETAT_SUIVI_COURANT):
     except OSError:
         return False
     return present and lire_avancement(dossier_suivi, nom) is None
+
+
+# ---------------------------------------------------------------------------
+# LA QUESTION DU SENS (decision de Cedric du 16/12/2026 : « Arreter et
+# demander »). Apres le calcul de reference, une section dont le debit est
+# surtout negatif arrete le calage avant le premier essai : la ligne est
+# tracee a l'envers, ou un remous la remonte, et seul l'ingenieur le sait. La
+# chaine publie la question dans l'etat (cle « question ») et ATTEND la
+# reponse dans ce fichier du dossier de suivi. Jumeaux de suivi.REPONSE_SENS
+# et suivi.REPONSES_SENS : toute correction va aux deux.
+# ---------------------------------------------------------------------------
+REPONSE_SENS = "reponse_sens.txt"
+
+
+def repondre_sens(dossier_suivi, continuer):
+    """Ecrit la reponse que le calage attend : continuer, ou arreter."""
+    (Path(dossier_suivi) / REPONSE_SENS).write_text(
+        "continuer" if continuer else "arreter", encoding="utf-8")
+
+
+def sections_de_la_question(question):
+    """Les sections de la question, nommees pour l'ecran : « S1 », « S2 »."""
+    return ", ".join(f"« {html.escape(str(s.get('nom')))} »"
+                     for s in question.get("sections") or [])
+
+
+def dire_question_sens(question):
+    """
+    Ce que la fenetre demande quand le calage attend. question : la cle
+    « question » de l'etat. Les sections sont NOMMEES, avec leurs debits
+    extremes : un debit de -275 a 0 m3/s se lit comme une ligne a l'envers,
+    un debit de -3 a 0,5 m3/s comme un remous.
+
+    CE QUE CHAQUE CHOIX FAIT, ET CE QUI EST GARDE : le calcul de reference,
+    qui a pu durer des heures.
+    """
+    def m3s(valeur):
+        return f"{valeur:g}".replace(".", ",")
+
+    sections = question.get("sections") or []
+    lignes = "<br>".join(
+        f"« {html.escape(str(s.get('nom')))} » : de {m3s(s.get('min_m3s'))} "
+        f"à {m3s(s.get('max_m3s'))} m³/s" for s in sections)
+    ou = ("à ces sections de contrôle" if len(sections) > 1
+          else "à cette section de contrôle")
+    return (
+        "<b>Continuer le calage avec ce débit négatif ?</b><br><br>"
+        "Le calcul de référence est fait. Le débit lu est surtout négatif "
+        f"{ou} :<br>{lignes}<br><br>"
+        "Le plugin lit le débit dans le sens du tracé de la ligne.<br>"
+        "<b>Ligne tracée à l'envers</b> : arrêter, puis la retracer dans "
+        "l'autre sens dans RAS Mapper.<br>"
+        "<b>Remous sur une ligne bien tracée</b> : continuer.<br><br>"
+        "<b>Continuer</b> : le calage lance le premier essai. Le calcul de "
+        "référence est gardé.<br>"
+        "<b>Arrêter</b> : aucun essai n'est lancé. Le prochain lancement "
+        "refera le calcul de référence.")
 
 
 def processus_vivant(pid):

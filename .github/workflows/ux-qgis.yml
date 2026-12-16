@@ -57,6 +57,9 @@ jobs:
       # Objectif dégradé d'un cran, et plan de référence remplacé dès que tout est calé
       # (16/11/2026) : ce que la chaîne DOIT faire, sur le modèle fictif.
       - run: python -m pytest src/test_objectif_degrade.py -q
+      # Débit surtout négatif au calcul de référence (16/12/2026) : le calage s'arrête avant le
+      # premier essai et attend la réponse ; « continuer » ne refait pas le calcul de référence.
+      - run: python -m pytest src/test_question_sens.py -q
       # Ce que l'import des hydrogrammes DOIT faire quand la source est plus courte ou trouée
       # (correctif du 11/11/2026 : la queue de l'ancien hydrogramme restait dessous).
       - run: python -m pytest src/test_import_hydrogrammes.py -q
@@ -133,6 +136,8 @@ jobs:
         run: python3 -m pytest src/test_alertes_suivi.py -v --junitxml=artifacts/alertes-suivi.xml
       - name: Objectif dégradé à l'étape Suivi (orange, glyphe, bannière)
         run: python3 -m pytest src/test_suivi_degrade.py -v --junitxml=artifacts/suivi-degrade.xml
+      - name: Question du sens à l'étape Suivi (bannière, boîte, réponse écrite)
+        run: python3 -m pytest src/test_question_sens_fenetre.py -v --junitxml=artifacts/question-sens.xml
       - name: Raccord de la fenêtre aux refus de composition de noyau.py
         run: python3 -m pytest src/test_composition_fenetre.py -v --junitxml=artifacts/composition-fenetre.xml
       - name: Filet du lancement au bord de noyau.py

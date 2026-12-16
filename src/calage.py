@@ -1394,6 +1394,12 @@ def _calculer_reference(modele, apports, sections, cibles, config, suivi,
         if retard_mesure:
             break
         retard_mesure = True
+        # UN DEBIT SURTOUT NEGATIF ARRETE ET DEMANDE — voir _sens_accepte. Ici,
+        # avant le retard de l'axe : il se mesure sur ces memes residuels, et
+        # une ligne a l'envers ne doit pas couter un second calcul. Une fois.
+        if not _sens_accepte(sections, residuels_reference, suivi, resultat,
+                             dire):
+            return None
         # L'AXE TEMPOREL EST-IL ASSEZ LONG AVANT L'EVENEMENT ? Quand une
         # section culmine bien avant sa cible, Δt est tres negatif et la cible
         # decalee commence AVANT le debut de la simulation : sa montee ne peut
@@ -1429,6 +1435,66 @@ def _calculer_reference(modele, apports, sections, cibles, config, suivi,
              f"decalee commencait {retard:.2f} h avant la simulation) — "
              f"nouveau calcul de reference")
     return residuels_reference
+
+
+def _surtout_negatif(debit):
+    """Meme regle que pont_hecras._sens_du_debit : plus de volume negatif que
+    de positif (src/test_question_sens.py tient les deux ensemble)."""
+    return float(np.nansum(debit)) < 0
+
+
+def _sens_accepte(sections, residuels, suivi, resultat, dire):
+    """
+    ARRETER ET DEMANDER (decision de Cedric du 16/12/2026, mot pour mot). Le
+    debit d'une section est lu dans le sens du trace de sa ligne, jamais
+    retourne : au calcul de reference, un debit surtout negatif vient d'une
+    ligne tracee a l'envers — le calage echouerait apres des heures d'essais —
+    ou d'un remous sur une ligne bien tracee. Le calcul ne sait pas lequel,
+    l'ingenieur si : le calage nomme les sections et ATTEND sa reponse
+    (Suivi.demander_sens), avant le premier essai.
+
+    Rend True s'il n'y a rien a demander ou si l'ingenieur continue : le
+    calcul de reference sert tel quel, rien n'est recalcule. Sinon False, le
+    motif ecrit dans resultat et dit au journal. Sans personne a qui demander
+    (pas de suivi, question impossible a poser), c'est l'arret : l'issue qui
+    ne lance aucune heure de calcul.
+    """
+    negatives = [
+        # + 0.0 : pas de « -0 » a l'ecran.
+        {"nom": str(section),
+         "min_m3s": round(float(np.nanmin(q)), 1) + 0.0,
+         "max_m3s": round(float(np.nanmax(q)), 1) + 0.0}
+        for section, (_, q) in zip(sections, residuels) if _surtout_negatif(q)]
+    if not negatives:
+        return True
+    noms = ", ".join(f"« {n['nom']} » ({n['min_m3s']:g} a {n['max_m3s']:g} m3/s)"
+                     for n in negatives)
+    dire(f"    QUESTION : debit surtout negatif au calcul de reference : "
+         f"{noms}. Ligne tracee a l'envers, ou remous sur une ligne bien "
+         f"tracee ? Le calage attend la reponse avant le premier essai, a "
+         f"l'etape Suivi du plugin. Sans le plugin : ecrire « continuer » ou "
+         f"« arreter » dans le fichier reponse_sens.txt du dossier de suivi.")
+    if suivi is None:
+        continuer, cause = False, "sans suivi, personne a qui demander"
+    else:
+        try:
+            continuer = suivi.demander_sens(negatives)
+            cause = "arret demande par l'ingenieur"
+        except Exception as e:                              # noqa: BLE001
+            continuer = False
+            cause = (f"la question n'a pas pu etre posee "
+                     f"({type(e).__name__}: {e})")
+    if continuer:
+        dire("    reponse : continuer (remous, ligne bien tracee). Le calcul "
+             "de reference est garde.")
+        return True
+    resultat.motif = (
+        f"debit surtout negatif au calcul de reference : {noms} — {cause}. "
+        f"Aucun essai n'a ete lance. Si la ligne est tracee a l'envers, la "
+        f"retracer dans l'autre sens dans HEC-RAS (RAS Mapper), puis relancer "
+        f"le calage.")
+    dire(f"    ARRET : {resultat.motif}")
+    return False
 
 
 def _estimer_apport(modele, etat, config, points_axe, dire):

@@ -2651,6 +2651,31 @@ toutes les deux secondes ; aucun pourcentage n'y est recalcule.
 LE SUIVI NE DOIT JAMAIS INTERROMPRE LE CALAGE : toute defaillance de
 production est capturee et consignee, jamais propagee.
 
+LA QUESTION DU SENS (16/12/2026, « Arreter et demander ») EST LA SEULE
+ATTENTE. Apres le PREMIER calcul de reference, avant le retard de l'axe et
+avant tout essai, calage._sens_accepte nomme les sections dont le debit est
+surtout negatif (meme regle que pont_hecras._sens_du_debit) et appelle
+suivi.demander_sens : la question est publiee dans avancement.json (cle
+« question », sections et debits extremes ; absente le reste du temps) et la
+chaine ATTEND, sans limite de duree, le fichier <suivi>/reponse_sens.txt :
+« continuer » ou « arreter », tout autre contenu etant relu deux secondes
+plus tard. Une reponse restee d'un calage precedent est retiree avant de
+poser la question.
+  CONTINUER : le calage enchaine sur les residuels deja lus ; rien n'est
+  recalcule pour la question (le retard de l'axe, s'il y a lieu, refait le
+  calcul de reference comme avant, et la question n'est pas reposee).
+  ARRETER : aucun essai ; verdict non conforme, motif qui nomme les sections.
+  PERSONNE A QUI DEMANDER (caler() sans suivi, question impossible a
+  publier) : arret, meme motif. PERSONNE DEVANT L'ECRAN : la chaine attend ;
+  aucun reglage ne tranche a la place de l'ingenieur.
+Le plugin pose la question a l'etape Suivi (page_suivi._demander_sens, texte
+dans noyau.dire_question_sens, reponse ecrite par noyau.repondre_sens) :
+banniere « Calage en attente d'une réponse », puis boite a deux boutons,
+« Arrêter le calage » par defaut, a l'echappement et sans bouton clique. Elle
+ne s'ouvre que page a l'ecran, calage vivant, et une fois par question.
+« Continuer » est refuse tant que HEC-RAS est ouvert. En ligne de commande,
+le journal dit dans quel fichier repondre.
+
 CLASSEUR D'ITERATIONS : <suivi>/iterations.xlsx, un onglet par apport,
 reecrit a chaque essai. Recapitulatif des essais, puis les series : temps,
 cible, et QUATRE colonnes par bloc — debit a la section, cible decalee de
@@ -2883,7 +2908,14 @@ RESULTATS
     etre retournee au calcul de reference (remous, apports a zero) et pas a
     l'essai. Une ligne dont le debit lu est surtout negatif est dite au
     journal (AVERTISSEMENT, une fois par ligne, des le calcul de reference) :
-    la retracer dans l'autre sens dans HEC-RAS. Le calage n'est pas arrete.
+    la retracer dans l'autre sens dans HEC-RAS.
+    AU CALCUL DE REFERENCE, LE CALAGE S'ARRETE ET DEMANDE (decision de
+    l'utilisateur du 16/12/2026 au soir, « Arreter et demander » ; jusque-la
+    il continuait, et une ligne a l'envers le faisait echouer apres des
+    heures d'essais) : voir 2.8, « la question du sens ». Un remous donne
+    aussi un debit negatif sur une ligne bien tracee : seul l'ingenieur le
+    sait. Une ligne qui ne devient negative qu'a un essai n'arrete rien :
+    l'avertissement seul, comme avant.
   - Croiser resultats et geometrie lus SEPAREMENT : des que la geometrie a
     ete repretraitee, les deux ne portent plus le meme nombre de mailles.
     Chaque fichier de plan embarque SA copie de la geometrie.
