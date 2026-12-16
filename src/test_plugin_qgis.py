@@ -3191,6 +3191,16 @@ verifier("objectif degrade : case cochee a l'ouverture, la ligne dit apres combi
          and "(±2 %)" in _ligne_deg() and "orange" in _ligne_deg()
          and _def._reglages_de_lancement()["degrader_objectif"] is True,
          _ligne_deg())
+# CAL-01 (decision du 16/12/2026, « Chercher parmi tous les essais ») : ce
+# n'est plus seulement le meilleur essai qui est rejuge, mais l'essai le plus
+# proche qui tient l'objectif degrade qui est retenu. L'ecran et l'aide le
+# disent.
+verifier("objectif degrade : la ligne et l'aide disent que l'essai le plus proche qui le tient est retenu",
+         "le plus proche qui le tient" in _ligne_deg()
+         and "meilleur essai est rejugé" not in _ligne_deg()
+         and "le plus proche qui le tient" in mod_plugin.AIDE_HTML
+         and "meilleur essai est rejugé" not in mod_plugin.AIDE_HTML,
+         _ligne_deg())
 _def.spin_nb_max_essais.setValue(8)
 _def.spin_tol_volume.setValue(5.5)
 verifier("objectif degrade : la ligne suit le maximum d'essais et l'ecart de volume",

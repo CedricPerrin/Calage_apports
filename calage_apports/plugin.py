@@ -955,11 +955,12 @@ temporel.</li>
 </ul>
 <p><b>Objectif dégradé.</b> Quand un apport ne tient pas ces trois exigences
 après le nombre d'essais demandé (ou plus tôt, si la recherche ne progresse
-plus), son meilleur essai est rejugé avec 5&nbsp;points de plus
+plus), l'objectif est relâché d'un cran : 5&nbsp;points de plus
 sur le volume et 5&nbsp;points de moins sur la forme — ±10&nbsp;% et
-92&nbsp;% avec les valeurs par défaut. La pointe garde sa tolérance. Si cet
-objectif dégradé est tenu, l'apport est retenu, marqué <b>⚠ en orange</b> dans
-le Suivi, et le calage continue ; sinon le calage s'arrête sur cet apport,
+92&nbsp;% avec les valeurs par défaut. La pointe garde sa tolérance. Parmi
+les essais de l'apport, l'essai le plus proche qui le tient est retenu : il
+est remis en place, marqué <b>⚠ en orange</b> dans le Suivi, et le calage
+continue. Si aucun essai ne le tient, le calage s'arrête sur cet apport,
 comme avant. Dans <b>Paramètres</b>, la case <i>Accepter un objectif
 dégradé</i> le refuse : décochée, un apport qui ne tient pas l'objectif
 arrête le calage.</p>
@@ -3394,11 +3395,12 @@ class DialogueParametrage(QDialog):
         def pct(valeur):
             return format(valeur, "g").replace(".", ",")
         self.label_degradation.setText(
-            f"Après {essais} essais sans tenir l’objectif, le meilleur essai "
-            f"est rejugé : volume à ±{pct(self.spin_tol_volume.value() + 5)} %, "
+            f"Après {essais} essais sans tenir l’objectif, il est relâché : "
+            f"volume à ±{pct(self.spin_tol_volume.value() + 5)} %, "
             f"forme d’au moins 92 %, pointe inchangée "
-            f"(±{pct(self.spin_tol_pic.value())} %). Tenu : l’apport passe en "
-            "orange et le calage continue. Sinon : arrêt en rouge.")
+            f"(±{pct(self.spin_tol_pic.value())} %). L’essai le plus proche "
+            "qui le tient est retenu : l’apport passe en orange et le calage "
+            "continue. Aucun essai ne le tient : arrêt en rouge.")
 
     def _champ_prefixe_scenario(self):
         """

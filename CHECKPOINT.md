@@ -60,8 +60,10 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   dernier, et le calage continue en orange. `rang_essai` ne change pas ; un seul cran,
   jugé après le nombre d'essais demandé ; case « Accepter un objectif dégradé » respectée (cran
   nul : rien n'est cherché). Règle inscrite au `STATUT.txt` § 2.4. Tests :
-  `src/test_objectif_degrade.py` (cinq ajoutés). Filet de `caler()` : aucun écart. La phrase
-  de l'étape Paramètres (« le meilleur essai est rejugé ») n'est pas changée.
+  `src/test_objectif_degrade.py` (cinq ajoutés). Filet de `caler()` : aucun écart. Le même
+  jour, la ligne de l'étape Paramètres et l'aide sont mises d'accord : « Après N essais sans
+  tenir l'objectif, il est relâché : […]. L'essai le plus proche qui le tient est retenu […].
+  Aucun essai ne le tient : arrêt en rouge. » (contrôle ajouté à `src/test_plugin_qgis.py`).
 
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 
