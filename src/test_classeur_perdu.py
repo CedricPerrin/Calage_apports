@@ -130,3 +130,39 @@ def test_sans_mise_de_cote_un_echec_ne_touche_a_rien(classeur):
 
     assert rendu["exception"] == "PermissionError"
     assert _saisie_presente(chemin)
+
+
+# --- le JSON des parametres (16/12/2026) --------------------------------------
+#
+# parametres.ecrire reecrivait le JSON sur place : un echec en cours d'ecriture
+# (disque plein, partage coupe) le laissait tronque, et la composition suivante
+# repartait de parametres perdus. Il ecrit maintenant un fichier provisoire,
+# puis le met a la place de l'ancien.
+
+def test_un_echec_d_ecriture_laisse_l_ancien_json_entier(tmp_path, monkeypatch):
+    classeur_x = tmp_path / "donnees.xlsx"
+    parametres.ecrire(classeur_x, {"Premier_apport": "A2", "Prefixe_scenario": "R"})
+    avant = parametres.chemin(classeur_x).read_bytes()
+    ecrire_vrai = Path.write_text
+
+    def coupe(self, texte, *a, **k):
+        ecrire_vrai(self, texte[:10], *a, **k)
+        raise OSError(28, "disque plein")
+    monkeypatch.setattr(Path, "write_text", coupe)
+
+    with pytest.raises(OSError):
+        parametres.ecrire(classeur_x, {"Premier_apport": "A3"})
+    monkeypatch.undo()
+
+    assert parametres.chemin(classeur_x).read_bytes() == avant
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["donnees.json"]
+
+
+def test_le_json_des_parametres_se_reecrit_en_entier(tmp_path):
+    classeur_x = tmp_path / "donnees.xlsx"
+    parametres.ecrire(classeur_x, {"Premier_apport": "A2", "Prefixe_scenario": "R"})
+    parametres.ecrire_un(classeur_x, "Premier_apport", "A3")
+
+    assert parametres.lire(classeur_x) == {"Premier_apport": "A3",
+                                           "Prefixe_scenario": "R"}
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["donnees.json"]

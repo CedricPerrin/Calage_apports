@@ -89,6 +89,10 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   fichier et le dossier du classeur tant que QGIS tournait. `with` autour de `Popen` ; le
   calage garde sa propre copie. Aucun autre `open` sans `with` dans le dépôt. Tests :
   `src/test_lancement_noyau.py` (lancement réussi, lancement qui échoue).
+- **JSON des paramètres écrit d'un bloc.** `parametres.ecrire` réécrivait `<classeur>.json` sur
+  place : un échec en cours d'écriture le laissait tronqué. Il écrit `<classeur>.json.tmp`
+  puis `os.replace`, comme `suivi.py` ; le provisoire est effacé en cas d'échec. Tests :
+  `src/test_classeur_perdu.py` (échec à mi-écriture, réécriture d'une clé).
 
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 

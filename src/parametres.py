@@ -31,6 +31,7 @@ parce que l'outil a change d'avis sur le rangement de ses parametres.
 """
 
 import json
+import os
 from pathlib import Path
 
 # Nom de la feuille des classeurs d'avant. Elle n'est plus ECRITE nulle part ;
@@ -124,10 +125,18 @@ def ecrire(chemin_classeur, valeurs):
     et une composition perdue fait recommencer tout le parametrage.
     """
     fichier = chemin(chemin_classeur)
-    fichier.write_text(
-        json.dumps({str(c).strip(): _portable(v) for c, v in valeurs.items()},
-                   ensure_ascii=False, indent=2, sort_keys=False) + "\n",
-        encoding="utf-8")
+    texte = json.dumps({str(c).strip(): _portable(v) for c, v in valeurs.items()},
+                       ensure_ascii=False, indent=2, sort_keys=False) + "\n"
+    # FICHIER PROVISOIRE, PUIS os.replace (16/12/2026), comme suivi.py : un
+    # echec en cours d'ecriture (disque plein, partage coupe) laissait le JSON
+    # tronque. L'ancien reste maintenant entier tant que le neuf n'est pas ecrit.
+    provisoire = fichier.with_suffix(".json.tmp")
+    try:
+        provisoire.write_text(texte, encoding="utf-8")
+        os.replace(provisoire, fichier)
+    except BaseException:
+        provisoire.unlink(missing_ok=True)
+        raise
     return fichier
 
 
