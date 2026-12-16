@@ -761,23 +761,71 @@ def retarder_hydrogrammes(fichier_unsteady, nb_pas, apports, nom_zone_2d=None,
     chemin = Path(fichier_unsteady)
     carte = cartographier_hydrogrammes(chemin, nom_zone_2d, noms_connus)
     _refuser_zone_ambigue(chemin, carte, nom_zone_2d)
+    # LES APPORTS sont ceux de la zone nommee ; TOUT LE RESTE est retarde,
+    # autres zones 2D et biefs 1D compris (CAL-03, 16/12/2026) : la carte,
+    # filtree par zone, laissait leurs crues a l'heure d'origine, sans un mot.
+    a_prolonger = {carte[n]["debut"] for n in apports if n in carte}
     lignes = _lire_lignes(chemin)
     retardes = []
-    for nom, info in sorted(carte.items(), key=lambda c: -c[1]["debut"]):
-        debut, fin = info["debut"], info["fin"]
+    for table in sorted(_tables_de_debit(lignes, nom_zone_2d, noms_connus),
+                        key=lambda t: -t["debut"]):
+        debut, fin = table["debut"], table["fin"]
         entete = next(j for j in range(debut - 1, -1, -1)
                       if lignes[j].startswith(MOTIF_HYDROGRAMME))
         valeurs = lire_hydrogramme_unsteady(chemin, debut, fin)
-        if nom in apports:
+        if debut in a_prolonger:
             prolonge = np.concatenate([valeurs, np.full(nb_pas, valeurs[-1])])
             lignes[debut:fin] = [l + "\n" for l in _table_debits(prolonge)]
         else:
             premier = lignes[debut].rstrip("\n")[:8].rjust(8)
             lignes[debut:debut] = [premier * 10 + "\n"] * (nb_pas // 10)
-            retardes.append(nom)
+            retardes.append(table["nom"])
         lignes[entete] = f"{MOTIF_HYDROGRAMME} {len(valeurs) + nb_pas} \n"
     _ecrire_texte(chemin, "".join(lignes))
     return sorted(retardes)
+
+
+def _tables_de_debit(lignes, nom_zone_2d=None, noms_connus=None):
+    """
+    TOUS les tableaux « Flow Hydrograph » du fichier, quelle que soit leur
+    zone 2D, nommes ou non (un bief 1D n'a pas de nom de BC line) — a la
+    difference de cartographier_hydrogrammes, filtree par zone et par nom.
+
+    Un bloc dont le nom est absent de noms_connus (orphelin, ignore par
+    HEC-RAS) est ecarte, comme dans cartographier_hydrogrammes.
+
+    Retourne [{"nom", "debut", "fin", "intervalle_h"}] dans l'ordre du
+    fichier. « nom » est le libelle a dire au journal : le nom de la BC line,
+    suivi de sa zone si ce n'est pas nom_zone_2d ; pour un bief 1D, la
+    riviere, le bief et la station.
+    """
+    from ras_commander import RasUnsteady
+
+    tables = []
+    for type_table, debut, fin in RasUnsteady.identify_tables(lignes):
+        if not type_table.startswith(MOTIF_HYDROGRAMME):
+            continue
+        bloc = next((j for j in range(debut - 1, -1, -1)
+                     if lignes[j].startswith(MOTIF_LOCALISATION)), None)
+        if bloc is None:
+            continue
+        champs = [c.strip() for c in lignes[bloc].split("=", 1)[1].split(",")]
+        zone = champs[5] if len(champs) > 5 else ""
+        nom = champs[7] if len(champs) > 7 else ""
+        if nom and noms_connus is not None and nom not in noms_connus:
+            continue
+        if not nom:
+            libelle = " ".join(c for c in champs[:3] if c)
+        elif nom_zone_2d is not None and zone != nom_zone_2d:
+            libelle = f"{nom} (zone {zone})"
+        else:
+            libelle = nom
+        intervalle = next((_intervalle_en_heures(l.split("=", 1)[1])
+                           for l in lignes[bloc:debut]
+                           if l.startswith("Interval=")), None)
+        tables.append({"nom": libelle, "debut": debut, "fin": fin,
+                       "intervalle_h": intervalle})
+    return tables
 
 
 def conditions_trop_courtes(fichier_unsteady, fichier_plan, nom_zone_2d=None,
@@ -2877,8 +2925,12 @@ class PiloteHecRas(Modele):
 
         Retourne le retard applique, en heures.
         """
-        pas = {round(i["intervalle_h"], 9) for i in self.carte.values()
-               if i["intervalle_h"]}
+        # TOUTES LES ENTREES DE DEBIT, pas seulement celles de la zone nommee :
+        # elles sont toutes retardees du meme nombre de pas (CAL-03).
+        pas = {round(t["intervalle_h"], 9) for t in _tables_de_debit(
+                   _lire_lignes(self.fichier_unsteady), self.nom_zone_2d,
+                   self._bc_lines_connues())
+               if t["intervalle_h"]}
         if len(pas) != 1:
             raise ValueError(
                 f"pas de temps des hydrogrammes heterogenes ({sorted(pas)} h) "

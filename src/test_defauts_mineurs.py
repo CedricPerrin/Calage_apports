@@ -408,8 +408,74 @@ def test_retarder_avec_le_nom_de_la_zone_passe(tmp_path):
 
     u = _unsteady_deux_zones(tmp_path)
 
+    # Le bloc de l'autre zone est retarde lui aussi (CAL-03, 16/12/2026).
     assert pilote_hecras.retarder_hydrogrammes(
-        u, 10, ["A2"], "Zone 2D") == ["A1"]
+        u, 10, ["A2"], "Zone 2D") == ["A1", "A1 (zone Zone ancienne)"]
+
+
+# --- pilote_hecras : le retard de l'axe porte sur TOUTES les entrees de debit --
+#
+# CAL-03 (audit du 16/12/2026). retarder_hydrogrammes ne retardait que les
+# hydrogrammes de la zone 2D nommee : ceux d'une autre zone 2D et ceux d'un bief
+# 1D (sans nom de BC line) gardaient leurs heures, sans un mot. Leur crue
+# arrivait alors trop tot par rapport aux autres entrees, ou HEC-RAS refusait
+# une serie trop courte pour la fin de simulation repoussee.
+
+BIEF_1D = ("Boundary Location=Riviere         ,Bief            ,1000    ,"
+           "        ,                ,                ,                ,"
+           "                                ,")
+
+
+def _unsteady_zones_et_bief(tmp_path, intervalle_b="1HOUR"):
+    pytest.importorskip("ras_commander")
+    import test_pilote_recadence as filet
+
+    u = tmp_path / "ESSAI.u02"
+    bief = [BIEF_1D, "Interval=1HOUR", f"Flow Hydrograph= {len(HORAIRE)} "]
+    bief += filet._tableau(HORAIRE) + ["DSS Path=", "Use DSS=False"]
+    u.write_bytes(filet.unsteady(
+        filet.bloc("A2", HORAIRE, "1HOUR", zone="Zone 2D"),
+        filet.bloc("B", [3 * v for v in HORAIRE], intervalle_b, zone="Zone B"),
+        bief))
+    return u
+
+
+def test_retarder_decale_aussi_les_autres_zones_et_les_biefs_1d(tmp_path):
+    import pilote_hecras
+
+    u = _unsteady_zones_et_bief(tmp_path)
+
+    retardes = pilote_hecras.retarder_hydrogrammes(u, 10, ["A2"], "Zone 2D")
+
+    from ras_commander import RasUnsteady
+    a2, b, bief = (pilote_hecras.lire_hydrogramme_unsteady(u, debut, fin)
+                   for _, debut, fin in RasUnsteady.identify_tables(
+                       pilote_hecras._lire_lignes(u)))
+    assert list(a2) == HORAIRE + [HORAIRE[-1]] * 10      # apport : prolonge
+    assert list(b) == [3.0] * 10 + [3 * v for v in HORAIRE], (
+        "l'hydrogramme de l'autre zone 2D n'a pas ete retarde")
+    assert list(bief) == [1.0] * 10 + HORAIRE, (
+        "l'hydrogramme du bief 1D n'a pas ete retarde")
+    assert retardes == ["B (zone Zone B)", "Riviere Bief 1000"]
+
+
+def test_retarder_refuse_un_pas_different_dans_une_autre_zone(tmp_path):
+    import pilote_hecras
+    import test_pilote_recadence as filet
+
+    u = _unsteady_zones_et_bief(tmp_path, intervalle_b="15MIN")
+    (tmp_path / "ESSAI.p01").write_bytes(filet.plan())
+    p = pilote_hecras.PiloteHecRas(tmp_path, "ESSAI", "01",
+                                   nom_zone_2d="Zone 2D")
+    p.plan_travail, p.fichier_unsteady = "01", u
+    p.carte = pilote_hecras.cartographier_hydrogrammes(u, "Zone 2D")
+    avant = u.read_bytes()
+
+    with pytest.raises(ValueError) as erreur:
+        p.retarder(1.0, ["A2"])
+
+    assert "heterogenes" in str(erreur.value)
+    assert u.read_bytes() == avant, "le fichier a ete modifie avant le refus"
 
 
 # --- criteres : l'alerte de couverture ne dit plus « 0.0 h (100 %) » -----------

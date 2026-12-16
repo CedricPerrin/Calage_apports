@@ -12,6 +12,15 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   Quel sens retenir (premier essai où l'apport injecte, sens de tracé, arrêt) reste une
   décision de Cédric. Test : `src/test_lecture_hdf.py` (trois cas). L'alerte ne va pas aux
   livrables.
+- **CAL-03, retard de l'axe temporel : toutes les entrées de débit.** `retarder_hydrogrammes`
+  ne retardait que la zone 2D nommée ; une autre zone 2D et un bief 1D gardaient leurs heures,
+  sans un mot. Il retarde maintenant tout tableau « Flow Hydrograph » du fichier (nouvelle
+  `_tables_de_debit`), sauf un bloc orphelin par son nom ; les apports de la zone restent
+  prolongés. `PiloteHecRas.retarder` juge l'homogénéité des pas sur toutes ces entrées : un
+  pas différent dans une autre zone refuse le retard (le calage continue sans, cause au
+  journal, comme avant). Un bloc d'une zone devenue orpheline est retardé lui aussi (sans
+  effet : HEC-RAS l'ignore) et compte dans ce jugement. Tests : `src/test_defauts_mineurs.py`
+  (deux ajoutés, un attendu étendu au bloc de l'autre zone).
 
 ## 21 novembre 2026 (correctifs, sans montée de version) : bilan de masse non lu, PK d'une section qui coupe l'axe plusieurs fois
 
