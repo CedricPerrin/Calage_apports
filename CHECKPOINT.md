@@ -41,6 +41,9 @@ Un commit par constat, sur `main`, à relire avant de pousser.
   l'erreur nomme l'écart. Tests : `src/test_recadencage_ecart.py` (quatorze cas). Le filet
   `reference_pilote_recadence.json` (figé sous Linux, ras-commander 0.99.2) passe en mode de
   repli, débits à 0,01 près ; il n'est pas refigé.
+  Complément du même jour : comme HEC-RAS, les zéros de fin et le point d'un entier ne sont
+  plus écrits (5.0 → « 5 », 0,0537 → « .0537 », 1/3 → « .3333333 ») ; deux champs ne se
+  collent que lorsqu'il le faut. Précision inchangée.
   **Reste ouvert** : `appliquer_facteur` (chaque essai) écrit par
   `RasUnsteady.write_table_to_file`, qui arrondit aussi à deux décimales
   (`max_decimals=2`, ras-commander 0.124.0) : un apport calé de moins de 0,1 m³/s perd de 4

@@ -188,6 +188,16 @@ def test_chaque_debit_tient_dans_son_champ_au_plus_pres(valeur):
     assert float(champ) == pytest.approx(valeur, rel=5e-6, abs=1e-6)
 
 
+# Comme HEC-RAS : un entier sans point (« 68000 »), seulement les decimales
+# utiles. Deux champs ne se collent que lorsqu'il le faut.
+@pytest.mark.parametrize("valeur, champ", [
+    (5.0, "       5"), (0.0537, "   .0537"), (12.5, "    12.5"),
+    (1 / 3, ".3333333"), (0.0, "       0"), (-0.0537, "  -.0537"),
+    (68000.0, "   68000"), (0.004, "    .004"), (100000.0, "  100000")])
+def test_un_debit_s_ecrit_sans_zero_inutile(valeur, champ):
+    assert ph._table_debits([valeur]) == [champ]
+
+
 def test_un_debit_trop_grand_pour_le_champ_est_refuse():
     with pytest.raises(ValueError):
         ph._table_debits([123456789.0])

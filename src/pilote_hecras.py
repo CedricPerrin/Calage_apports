@@ -481,7 +481,10 @@ def _champ_debit(valeur, largeur=8):
     PLUS DE DECIMALES QUI TIENNENT (audit du 16/12/2026, P6). Il s'ecrivait en
     .2f : 0,0537 devenait 0,05 et 0,004 devenait 0. Les champs se collent sans
     separateur et se lisent par tranches : un champ plein ne deborde jamais.
-    Comme HEC-RAS, un zero de tete est omis (« .0537 ») et zero s'ecrit « 0 ».
+    Comme HEC-RAS : un zero de tete est omis (« .0537 »), zero s'ecrit « 0 »,
+    un entier sans point (« 68000 »), et seules les decimales utiles sont
+    ecrites (5.0 -> « 5 », pas « 5.000000 ») : deux champs ne se collent que
+    lorsqu'il le faut. La precision est la meme.
     """
     for decimales in range(largeur - 1, -1, -1):
         texte = f"{float(valeur):.{decimales}f}"
@@ -490,6 +493,8 @@ def _champ_debit(valeur, largeur=8):
         elif texte.startswith(("0.", "-0.")):
             texte = texte.replace("0.", ".", 1)
         if len(texte) <= largeur:
+            if "." in texte:
+                texte = texte.rstrip("0").rstrip(".")
             return texte.rjust(largeur)
     raise ValueError(f"debit {valeur} intracable sur {largeur} caracteres")
 
