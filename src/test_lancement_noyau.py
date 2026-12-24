@@ -365,3 +365,96 @@ def test_le_journal_est_referme_si_le_lancement_echoue(monkeypatch, tmp_path):
     with pytest.raises(OSError):
         _lancer_sans_calage(monkeypatch, tmp_path, echoue)
     assert ouverts and ouverts[0].closed
+
+
+# --- des cibles renseignees mais fausses (24/12/2026, audit m1) -----------------
+
+T = [0, 1, 2, 3, 4, 5]
+Q = [5, 20, 60, 100, 40, 10]
+
+
+def _classeur(dossier, temps, s1, s2=None):
+    import pandas as pd
+
+    chemin = dossier / "donnees.xlsx"
+    with pd.ExcelWriter(chemin, engine="openpyxl") as w:
+        pd.DataFrame({"Ordre": [1, 2], "Nom_Apport (BC line)": ["A1", "A2"],
+                      "Nom_Section": ["S1", "S2"],
+                      "Nom_Cible": ["Cible_S1", "Cible_S2"]}).to_excel(
+            w, sheet_name="Correspondance", index=False)
+        pd.DataFrame({"Temps_h": temps, "Cible_S1": s1,
+                      "Cible_S2": s2 or Q}).to_excel(
+            w, sheet_name="Cibles", index=False)
+    return chemin
+
+
+def _refus(monkeypatch, chemin):
+    """Le refus de la fenetre, le classeur lu pour de vrai ; None si le calage
+    peut partir."""
+    monkeypatch.setattr(noyau, "ecrire_parametre", lambda *_: None)
+    monkeypatch.setattr(noyau, "hecras_ouvert", lambda: False)
+    try:
+        noyau.preparer_lancement(chemin, REGLAGES)
+    except noyau.LancementRefuse as refus:
+        return refus
+    return None
+
+
+def _refus_du_pont(chemin):
+    """Le meme refus, en ligne de commande."""
+    sys.path.insert(0, str(SRC))
+    import pont_hecras
+
+    try:
+        pont_hecras._cibles_depuis_classeur(chemin)
+    except ValueError as e:
+        return str(e)
+    return None
+
+
+@pytest.mark.parametrize("temps, s1, s2, dits", [
+    # deux lignes interverties au pic : pointe lue 98,1 pour 100
+    ([0, 1, 3, 2, 4, 5], Q, None, ["ligne 5 : 2 h après 3 h (ligne 4)"]),
+    ([0, 1, 1, 2.5, 4, 5], Q, None, ["ligne 4 : 1 h après 1 h (ligne 3)"]),
+    (T, [5, 20, 60, 100, -0.5, -2], None,
+     ["S1 : 2 débits négatifs, ligne 6 (-0,5 m³/s)"]),
+    ([0, 1, 3, 2, 4, 5], Q, [5, 20, 60, 100, 40, -1],
+     ["ligne 5 : 2 h après 3 h", "S2 : 1 débit négatif, ligne 7 (-1 m³/s)"]),
+])
+def test_une_cible_fausse_est_refusee_et_sa_ligne_nommee(
+        monkeypatch, tmp_path, temps, s1, s2, dits):
+    chemin = _classeur(tmp_path, temps, s1, s2)
+
+    refus = _refus(monkeypatch, chemin)
+
+    assert (refus.nature, refus.titre, refus.contexte) == (
+        "cibles", "Hydrogrammes cibles à corriger", None)
+    for dit in dits:
+        assert dit in refus.message
+    # La chaine refuse aussi, si on la lance sans la fenetre.
+    assert _refus_du_pont(chemin)
+
+
+@pytest.mark.parametrize("temps, s1", [
+    (T, Q),
+    (T, [0, 20, 60, 100, 40, 0]),                   # un debit nul est permis
+    ([0, 1, 2, 3, "fin", 5], Q),                    # texte : ligne non lue
+    ([0, 1, 2, 3, 4, 2], [5, 20, 60, 100, 40, None]),  # rien en face
+])
+def test_une_cible_juste_part(monkeypatch, tmp_path, temps, s1):
+    s2 = [q if q is None or i < 5 else None for i, q in enumerate(Q)]
+    chemin = _classeur(tmp_path, temps, s1, s2)
+
+    assert _refus(monkeypatch, chemin) is None
+    assert _refus_du_pont(chemin) is None
+
+
+def test_le_desordre_se_dit_une_fois_et_cinq_lignes_au_plus(
+        monkeypatch, tmp_path):
+    chemin = _classeur(tmp_path, list(range(16, 0, -1)), list(range(16)),
+                       list(range(16)))
+
+    message = _refus(monkeypatch, chemin).message
+
+    assert message.count("Temps_h n'augmente pas") == 1
+    assert message.count("(ligne ") == 5 and "et 10 autres" in message

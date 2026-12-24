@@ -2268,7 +2268,9 @@ def etat_cibles(chemin_classeur):
     controle_donnees.py verifie separement qu'un hydrogramme partiel ou
     incoherent est signale.
 
-    Retourne {"total", "renseignees", "manquantes": [noms de section]}.
+    Retourne {"total", "renseignees", "manquantes": [noms de section]}, et
+    « fautes » quand une cible renseignee ne peut pas etre calee telle quelle
+    (_fautes_des_cibles) : la cle n'existe pas sinon.
     """
     import pandas as pd
 
@@ -2308,9 +2310,62 @@ def etat_cibles(chemin_classeur):
         if not renseignee:
             manquantes.append(str(ligne[col_section]))
 
-    total = len(corr.dropna(subset=[col_section, col_cible]))
-    return {"total": total, "renseignees": total - len(manquantes),
+    declarees = corr.dropna(subset=[col_section, col_cible])
+    total = len(declarees)
+    etat = {"total": total, "renseignees": total - len(manquantes),
             "manquantes": manquantes}
+    fautes = _fautes_des_cibles(cibles, [
+        (str(s), str(c)) for s, c in zip(declarees[col_section],
+                                         declarees[col_cible])])
+    if fautes:
+        etat["fautes"] = fautes
+    return etat
+
+
+def _fautes_des_cibles(cibles, declarees):
+    """
+    Ce qui rend une cible fausse sans la rendre manquante, une phrase par
+    faute, la ligne d'Excel nommee : des temps qui n'augmentent pas d'une
+    ligne a la suivante, un debit negatif. « declarees » : [(section, colonne)].
+
+    REFUSE AU LANCEMENT (decision de Cedric du 24/12/2026, audit m1). Deux
+    lignes interverties au pic partaient sans un mot : pointe lue 98,1 pour
+    100. Seules comptent les lignes que le calage lit, un temps en face d'un
+    debit. MEME REGLE DANS LE PONT (pont_hecras._refuser_cibles_fausses), qui
+    ne peut pas importer ce module.
+    """
+    import pandas as pd
+
+    def heure(t):
+        return f"{t:g}".replace(".", ",")
+
+    temps = pd.to_numeric(cibles["Temps_h"], errors="coerce")
+    desordre, negatifs = {}, []
+    for section, colonne in declarees:
+        if colonne not in cibles.columns:
+            continue
+        debit = pd.to_numeric(cibles[colonne], errors="coerce")
+        lues = [(i + 2, t, q) for i, (t, q) in enumerate(zip(temps, debit))
+                if pd.notna(t) and pd.notna(q)]
+        for (avant, t0, _), (ligne, t1, _) in zip(lues, lues[1:]):
+            if t1 <= t0:
+                desordre[ligne] = (f"ligne {ligne} : {heure(t1)} h après "
+                                   f"{heure(t0)} h (ligne {avant})")
+        sous_zero = [(ligne, q) for ligne, _, q in lues if q < 0]
+        if sous_zero:
+            ligne, q = sous_zero[0]
+            negatifs.append(
+                f"{section} : {len(sous_zero)} "
+                f"{'débit négatif' if len(sous_zero) < 2 else 'débits négatifs'}"
+                f", ligne {ligne} ({heure(q)} m³/s)")
+    fautes = []
+    if desordre:
+        lignes = [desordre[n] for n in sorted(desordre)]
+        fautes.append("Temps_h n'augmente pas toujours — "
+                      + " ; ".join(lignes[:5])
+                      + (f" ; et {len(lignes) - 5} autres"
+                         if len(lignes) > 5 else ""))
+    return fautes + negatifs
 
 
 def resume_cibles(chemin_classeur):
@@ -3208,7 +3263,8 @@ class LancementRefuse(Exception):
     Le calage ne peut pas etre lance. La fenetre n'a qu'a l'afficher.
 
     nature : « etat » (l'etat des cibles ne se lit pas), « reglages » (ils
-        n'ont pas pu etre ecrits), « cibles » (il en manque), « hecras »
+        n'ont pas pu etre ecrits), « cibles » (il en manque, ou un temps ou un
+        debit y est faux), « hecras »
         (HEC-RAS est ouvert).
     titre, message : ce que l'utilisateur lit.
     contexte : pour une PANNE (etat, reglages), l'intitule sous lequel la
@@ -3270,8 +3326,8 @@ def ecrire_reglages_de_lancement(chemin_classeur, reglages):
 def preparer_lancement(chemin_classeur, reglages):
     """
     Tout ce qui precede le sous-processus : lire l'etat des cibles, ecrire
-    les reglages de lancement, puis refuser si une cible manque ou si HEC-RAS
-    est ouvert. Leve LancementRefuse ; ne rend rien si le calage peut partir.
+    les reglages de lancement, puis refuser si une cible manque ou se lit de
+    travers, ou si HEC-RAS est ouvert. Leve LancementRefuse ; ne rend rien si le calage peut partir.
 
     reglages : le dictionnaire de ecrire_reglages_de_lancement(), OU une
         fonction qui le rend. La fenetre passe la fonction : ses widgets sont
@@ -3317,6 +3373,16 @@ def preparer_lancement(chemin_classeur, reglages):
             f"Compléter la feuille « Cibles » — une colonne « Temps_h » "
             f"et au moins deux instants en face des débits — puis "
             f"relancer.")
+
+    # DES CIBLES RENSEIGNEES MAIS FAUSSES (24/12/2026) : voir
+    # _fautes_des_cibles.
+    if etat.get("fautes"):
+        raise LancementRefuse(
+            "cibles", "Hydrogrammes cibles à corriger",
+            "Le calage n'est pas lancé : la feuille « Cibles » porte des "
+            "valeurs qui fausseraient la pointe ou le volume.\n\n• "
+            + "\n• ".join(etat["fautes"])
+            + "\n\nLes corriger dans l'Excel, enregistrer, puis relancer.")
 
     # HEC-RAS OUVERT : ON REFUSE (0.8.4, demande utilisateur).
     #

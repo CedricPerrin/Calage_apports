@@ -1570,6 +1570,42 @@ def _dire_horodate(*morceaux):
     print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"), *morceaux, flush=True)
 
 
+def _refuser_cibles_fausses(temps, cib, colonnes):
+    """
+    Leve ValueError si, dans une cible declaree, un temps n'augmente pas d'une
+    ligne a la suivante ou si un debit est negatif ; la ligne d'Excel est
+    nommee. Seules comptent les lignes que le calage lit.
+
+    DECISION DE CEDRIC DU 24/12/2026 (audit m1) : deux lignes interverties au
+    pic etaient calees sans un mot, pointe lue 98,1 pour 100. MEME REGLE DANS
+    LA FENETRE (noyau._fautes_des_cibles), qui refuse avant le sous-processus ;
+    celle-ci garde le lancement en ligne de commande.
+    """
+    import numpy as np
+    import pandas as pd
+
+    for nom in dict.fromkeys(colonnes):
+        if nom not in cib.columns:
+            continue
+        debit = pd.to_numeric(cib[nom], errors="coerce").to_numpy(dtype=float)
+        lues = np.flatnonzero(~(np.isnan(temps) | np.isnan(debit)))
+        recule = np.flatnonzero(np.diff(temps[lues]) <= 0)
+        if recule.size:
+            avant, ligne = lues[recule[0]], lues[recule[0] + 1]
+            raise ValueError(
+                f"la colonne « Temps_h » de la feuille Cibles doit augmenter "
+                f"d'une ligne a la suivante : ligne {ligne + 2}, "
+                f"{temps[ligne]:g} h apres {temps[avant]:g} h (ligne "
+                f"{avant + 2}). Remettre les lignes dans l'ordre, sans "
+                f"doublon.")
+        negatifs = lues[debit[lues] < 0]
+        if negatifs.size:
+            raise ValueError(
+                f"la cible « {nom} » porte {negatifs.size} debit(s) "
+                f"negatif(s), a partir de la ligne {negatifs[0] + 2} de la "
+                f"feuille Cibles ({debit[negatifs[0]]:g} m3/s).")
+
+
 def _cibles_depuis_classeur(chemin_template, journal=None):
     """
     Lit les hydrogrammes cibles de la feuille Cibles, dans l'ordre de la
@@ -1661,6 +1697,7 @@ def _cibles_depuis_classeur(chemin_template, journal=None):
             "Le calage attend des heures decimales comptees depuis le debut "
             "de la simulation (0 ; 0,5 ; 1 …).")
     temps = pd.to_numeric(cib["Temps_h"], errors="coerce").to_numpy(dtype=float)
+    _refuser_cibles_fausses(temps, cib, [str(c) for c in corr[col_cible]])
 
     apports, sections, cibles, manquantes = [], [], [], []
     for _, ligne in corr.iterrows():

@@ -3626,6 +3626,19 @@ verifier("le classeur modifie sur disque est relu au retour dans QGIS",
          dlg._classeur_lu != _lu
          and "périmé" not in dlg.label_resume_cibles.text(),
          dlg.label_resume_cibles.text()[:80])
+# DEUX LIGNES DE TEMPS INTERVERTIES (24/12/2026, audit m1) : le lancement les
+# refuse, l'ecran le dit avant.
+import openpyxl as _openpyxl
+_wb = _openpyxl.load_workbook(_copie)
+_wb["Cibles"]["A5"].value, _wb["Cibles"]["A6"].value = (
+    _wb["Cibles"]["A6"].value, _wb["Cibles"]["A5"].value)
+_wb.save(_copie)
+os.utime(_copie, (_apres + 5, _apres + 5))
+dlg._relire_cibles_si_modifiees()
+verifier("des temps en desordre se disent a l'etape Lancer, ligne nommee",
+         "à corriger avant de lancer" in dlg.label_validation_cibles.text()
+         and any("ligne 6" in f for f in dlg._cibles_fautes),
+         (dlg.label_validation_cibles.text(), dlg._cibles_fautes))
 dlg.classeur = None
 dlg._maj_resume_cibles()
 shutil.rmtree(_copie.parent, ignore_errors=True)

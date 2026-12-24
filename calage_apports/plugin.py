@@ -1796,8 +1796,11 @@ class DialogueParametrage(QDialog):
                    f"<a href='{ONGLET_SUIVI}'>Voir le suivi</a>")
         elif suivante is None:
             manquantes = getattr(self, "_cibles_manquantes", None)
+            fautes = getattr(self, "_cibles_fautes", None)
             fin = ("<b>Paquet composé.</b> "
-                   + ("Hydrogrammes cibles renseignés : " if manquantes == []
+                   + ("Corrigez les hydrogrammes cibles dans l’Excel, puis "
+                      if fautes and not manquantes else
+                      "Hydrogrammes cibles renseignés : " if manquantes == []
                       else "Renseignez les hydrogrammes cibles dans l’Excel, puis ")
                    + f"<a href='{ONGLET_LANCER}:bouton_lancer'>vérifier le lancement</a>.")
         else:
@@ -2713,6 +2716,7 @@ class DialogueParametrage(QDialog):
             # cibles y ecrivait aussi, et le texte de l'une effacait celui
             # de l'autre au rafraichissement suivant.
             manquantes = getattr(self, "_cibles_manquantes", None)
+            fautes = getattr(self, "_cibles_fautes", None)
             if not self.classeur:
                 dire(label, ATTENTE_PAQUET)
             elif manquantes:
@@ -2722,6 +2726,11 @@ class DialogueParametrage(QDialog):
                      "feuille « Cibles » pour " + ", ".join(manquantes)
                      + ", puis lancez. Recomposer plus tard préserve les "
                        "hydrogrammes déjà saisis.")
+            elif fautes:
+                # Le lancement les refuse (noyau.preparer_lancement).
+                dire(label,
+                     "<b>Étape suivante</b> — corrigez la feuille « Cibles » "
+                     "dans l’Excel, puis lancez :<br>• " + "<br>• ".join(fautes))
             elif manquantes == []:
                 dire(label,
                      f"<b style='color:{ISL_VERT}'>Tous les hydrogrammes "
@@ -4999,17 +5008,19 @@ class DialogueParametrage(QDialog):
             journaliser("État des cibles après contrôle", e)
             self.label_validation_classeur.setText(str(self.classeur))
             self.label_validation_cibles.setText(f"(illisible : {e})")
-            self._cibles_manquantes = None
+            self._cibles_manquantes = self._cibles_fautes = None
             return
         self.label_validation_classeur.setText(str(self.classeur))
         manquantes = etat.get("manquantes") or []
         self.label_validation_cibles.setText(
             f"{etat['renseignees']}/{etat['total']} "
             f"{'renseignée' if etat['renseignees'] < 2 else 'renseignées'}"
-            + (f" — manquantes : {', '.join(manquantes)}" if manquantes else ""))
+            + (f" — manquantes : {', '.join(manquantes)}" if manquantes else "")
+            + (" — à corriger avant de lancer" if etat.get("fautes") else ""))
         self._maj_resume_cibles()
         # Le fil et « Étape suivante » suivent le retour d'Excel.
         self._cibles_manquantes = list(manquantes)
+        self._cibles_fautes = list(etat.get("fautes") or [])
         if hasattr(self, "label_fil"):
             self._maj_fil()
 
@@ -5464,18 +5475,20 @@ class DialogueParametrage(QDialog):
         except Exception as e:
             journaliser("État des cibles (étape Lancer)", e)
             self.label_validation_cibles.setText(f"(illisible : {e})")
-            self._cibles_manquantes = None
+            self._cibles_manquantes = self._cibles_fautes = None
             return
 
         self.label_validation_cibles.setText(
             f"{etat['renseignees']} / {compte(etat['total'], 'section')} déjà "
             f"{'renseignée' if etat['renseignees'] < 2 else 'renseignées'}"
             + (f" — manquent : {', '.join(etat['manquantes'])}"
-               if etat["manquantes"] else ""))
+               if etat["manquantes"] else "")
+            + (" — à corriger avant de lancer" if etat.get("fautes") else ""))
 
         self._maj_resume_cibles()
 
         self._cibles_manquantes = list(etat["manquantes"])
+        self._cibles_fautes = list(etat.get("fautes") or [])
         if hasattr(self, "label_fil"):
             self._maj_fil()                 # le fil appelle _maj_coherence
         else:

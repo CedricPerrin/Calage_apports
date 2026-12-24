@@ -29,10 +29,12 @@ dernier calcul propose sur la duree d'origine (2.6). Regles en 2.1, 2.3, 2.6 et
 2.7 ; detail et limites dans CHECKPOINT.md. JAMAIS ESSAYE SUR UN CALCUL HEC-RAS
 REEL.
   SUITE, LE MEME JOUR (« Corrige tout ce qui ne necessite pas mon arbitrage ») :
-  les majeurs et les mineurs de l'audit, sauf deux qui attendent une decision —
-  m1 (refuser au lancement une colonne de temps en desordre ; choix tenu en 5.7)
-  et m4 (une fenetre imposee se lit-elle en heures de la cible ou de la
+  les majeurs et les mineurs de l'audit, sauf un qui attend une decision — m4
+  (une fenetre imposee se lit-elle en heures de la cible ou de la
   simulation ?). Ce qui change pour l'ingenieur :
+    - CIBLES FAUSSES REFUSEES AU LANCEMENT (m1, decision de Cedric du 24/12) :
+      un temps qui n'augmente pas d'une ligne a la suivante, ou un debit
+      negatif. La ligne d'Excel est nommee, l'etape Lancer le dit avant ;
     - DUREE SIMULEE (2.6) : allongee quand le modele route plus lentement que
       les cibles ; un calcul trop court est refait, memes apports. Ce qui n'a pas
       pu etre simule est dit dans la synthese ;
@@ -3849,6 +3851,11 @@ rend None, to_numeric() un scalaire.
   deux instants identiques ou decroissants passent des deux cotes, la
   stricte croissance restant du ressort de controle_donnees (non exige au
   lancement).
+  LEVE LE 24/12/2026 (decision de Cedric, audit m1) : temps en desordre ou en
+  double et debits negatifs font refuser le lancement, des deux cotes
+  (noyau._fautes_des_cibles, pont_hecras._refuser_cibles_fausses). Deux lignes
+  interverties au pic donnaient une pointe lue 98,1 pour 100. Le reste du
+  controle vert n'est toujours pas exige.
 
 5.8  ARDANAVY Q20 — LE QUATRIEME CALAGE COMPLET (09/09/2026)
 --------------------------------------------------------------------------

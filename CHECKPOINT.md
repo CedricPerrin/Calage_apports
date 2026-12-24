@@ -52,7 +52,11 @@ Consigne de Cédric du même jour : corriger directement sur `main`, rien de pub
   `douze_apports…` (un calcul de plus), la figure du profil de `debit_de_base…` (écart de
   12,7 % à 0), les réglages illisibles dits au journal, les arguments `sens` et `pk_origine`.
 - **Tests** : `src/test_apports_justes.py`, `src/test_protections.py`, trois cas de fenêtre.
-- **Attendent une décision** : m1 et m4 (voir `STATUT.txt` § 1).
+- **m1, décidé le 24/12 au soir** : le lancement refuse une cible dont les temps n'augmentent
+  pas, ou dont un débit est négatif (`noyau._fautes_des_cibles`,
+  `pont_hecras._refuser_cibles_fausses`). Seules comptent les lignes lues : un temps en face
+  d'un débit.
+- **Attend une décision** : m4 (voir `STATUT.txt` § 1).
 
 ## 16 décembre 2026 (correctifs de l'audit de code, sans montée de version, non poussés)
 
