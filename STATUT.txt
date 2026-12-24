@@ -22,6 +22,14 @@ qu'ils ont appris.
 1. ETAT COURANT
 ================================================================================
 
+APRES LA 0.9.40 — 24 DECEMBRE 2026, POUSSE SUR main, SANS MONTEE DE VERSION NI
+ARCHIVE. Les quatre defauts critiques de l'audit du 24/12/2026 (C1 a C4) et deux
+decisions de Cedric du meme jour : alerte quand l'apport depasse la cible (2.1),
+dernier calcul propose sur la duree d'origine (2.6). Regles en 2.1, 2.3, 2.6 et
+2.7 ; detail et limites dans CHECKPOINT.md. JAMAIS ESSAYE SUR UN CALCUL HEC-RAS
+REEL. Les onze majeurs et quatorze mineurs de l'audit restent ouverts, sauf M6
+et m3.
+
 VERSION 0.9.40 — 18 NOVEMBRE 2026, POUSSEE DIRECTEMENT SUR main. DEMANDE DE
 L'UTILISATEUR DU 18/11 : « rajouter une ligne dans les parametres pour indiquer a
 l'utilisateur que ca sera degrade apres (et dire de combien et laisser l'option de
@@ -1869,6 +1877,14 @@ AUCUN GAIN, AUCUNE RELAXATION, AUCUNE RECHERCHE DE PAS. L'ecart lui-meme EST
 la correction (calage.corriger_apport). Le plancher a zero est la seule
 contrainte de forme : un apport negatif serait un prelevement.
 
+PAS DE PLAFOND, UNE ALERTE. Decision de Cedric du 24/12/2026. Le classeur
+manuel borne l'apport par la cible decalee des sa premiere correction (blocs 2
+a 4, pas le bloc 1) ; la chaine ne le borne pas : un plafond empecherait de
+compenser l'amortissement du troncon. Un apport RETENU qui depasse la cible
+decalee de plus que la tolerance de pointe (rapportee a la pointe cible) est
+signale au journal et dans la synthese (calage._signaler_apport_fort). Rien
+d'autre ne change : ni la correction, ni le verdict.
+
 Dt EST MESURE UNE SEULE FOIS PAR APPORT, pic contre pic, sur le calcul de
 reference (apports a zero), puis FIGE pour tous les essais de cet apport.
 C'est le geste manuel : lire l'heure du pic une fois, ne plus y revenir. Le
@@ -2229,6 +2245,13 @@ entre entrees, sorties et stockage. Un controle d'auto-test verifie qu'une
 tolerance de volume exigeante ne rejette pas un calcul sain — les deux
 grandeurs ne doivent jamais se rapprocher.
 
+UN CALCUL INACHEVE EST REJETE (audit du 24/12/2026, C3). Un calcul instable
+laisse des series, simplement plus courtes : l'essai etait juge dessus.
+pilote_hecras._calcul_inacheve lit l'attribut « Solution » de
+Results/Unsteady/Summary, qui fait foi ; absent, l'heure de la derniere sortie
+doit atteindre la fin de la simulation, a un pas de sortie pres. RESTE A VOIR
+sur un vrai calcul instable : le libelle exact, et ce que rend le controleur COM.
+
 SEUIL : 5 % par defaut (Bilan_masse_max_pct, expose au classeur et au
 plugin). Il valait 1 % jusqu'au 30/08 ; voir section 5.3 pour ce qui a fait
 le relever.
@@ -2576,7 +2599,22 @@ QUATRE GARDE-FOUS, AUCUN FACULTATIF :
     raccourcie transmet sa fenetre reduite a la suivante ;
   - une duree qu'on ne sait pas mesurer laisse la fenetre entiere. Plus lent,
     jamais faux.
-Le calcul de REFERENCE garde toujours la fenetre entiere.
+Le calcul de REFERENCE garde toujours la fenetre entiere. EN REPRISE AUSSI
+depuis le 24/12/2026 (audit, C2) : le plan d'etape dont on repart est raccourci,
+et seul le plafond etait releve. preparer() rend maintenant la fenetre au plan de
+travail (PiloteHecRas._rendre_fenetre_pleine) : la fenetre imposee si elle est
+saisie, sinon la plus longue du plan de reference et du plan d'etape ; plus le
+retard que le calage d'avant a donne a l'axe, mesure sur les entrees non calees.
+
+LE PLAN FINAL RACCOURCI SE DIT, ET SE RECALCULE A LA DEMANDE. Decision de Cedric
+du 24/12/2026. Apres caler(), le pont compare la duree du plan final a la
+fenetre de reference. Plus courte : reserve dans la synthese, LIVRABLES ECRITS,
+puis question a l'etape Suivi (calage.proposer_fenetre_pleine,
+suivi.demander_fenetre ; reponse « recalculer » ou « garder » dans
+reponse_sens.txt, sans limite de duree). Le verdict est publie APRES la
+reponse. « Recalculer » : le .hdf est mis de cote par renommage, le plan calcule
+sur la duree d'origine, les sections relues, les livrables refaits. Calcul
+rejete : resultats et duree d'avant sont remis en place.
 
 2.7  ETAPES, TRACABILITE, REPRISE
 --------------------------------------------------------------------------
@@ -2614,6 +2652,9 @@ REPRISE A UN APPORT DONNE : parametre Premier_apport (vide = tous). Renseigne,
 le pont cherche le plan titre « Apport_<precedent> » et le prend pour plan de
 reference. Les apports amont ne sont ni remis a zero ni retouches, et l'etape
 de reference s'appelle « sans apport <premier> et aval ».
+  NI GEOMETRIE NI FLUX NE SONT SUBSTITUES EN REPRISE, meme en mode « autre
+  geometrie / autre flux » (audit du 24/12/2026, C1) : le flux choisi remplacait
+  celui de l'etape, et les apports amont cales revenaient a leur depart.
   SI LE PLAN D'ETAPE EST ABSENT, le calage part quand meme du plan de
   reference, avec un AVERTISSEMENT explicite : les apports amont y valent ce
   qu'ils y valent. Legitime si l'utilisateur les a cales a la main, faux
@@ -2635,9 +2676,16 @@ decision d'ingenieur. Configuration.reprises_max a ete retire (5.3 quater) —
 ce paragraphe l'a dit « inerte, conserve » jusqu'au 07/09/2026, a tort.
 
 FERMETURE DES ORPHELINS : calculer() photographie les processus HEC-RAS avant
-le calcul et ferme apres coup ceux qui sont apparus entre-temps —
-ras-commander lance un Ras.exe par essai. Reglable par
-PiloteHecRas(fermer_orphelins=False).
+le calcul et ferme apres coup CEUX QU'IL A LANCES — ras-commander lance un
+Ras.exe par essai. Reglable par PiloteHecRas(fermer_orphelins=False).
+  « APPARU PENDANT LE CALCUL » N'EST PAS « A NOUS » (audit du 24/12/2026, C4) :
+  toute session HEC-RAS ouverte pendant un calage etait tuee de force. Est a
+  nous ce qui nomme le projet dans sa ligne de commande sans etre l'interface,
+  ou un Ras.exe lance par COM dans la minute du lancement
+  (processus_du_calcul ; lignes de commande lues par CIM). Dans le doute, rien
+  n'est ferme. Une interface ouverte est signalee une fois au journal.
+  Verifie sur poste le 24/12/2026, en lecture seule, sur quatre calculs reels
+  d'un autre projet : chacun ne reconnait que ses processus.
 
 2.8  SORTIES DE SUIVI
 --------------------------------------------------------------------------

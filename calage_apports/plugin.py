@@ -1043,6 +1043,11 @@ l'ordre de la maille est normal.</li>
 <li>Deux plans peuvent <b>partager la géométrie sans partager
 l'Unsteady&nbsp;Flow</b> : une injection écrite en visant l'un est alors
 absente pour l'autre, et la ligne n'apporte aucun débit.</li>
+<li>Un <b>apport plus fort que la cible</b> de sa section est gardé, et
+signalé dans le Suivi et dans la note de synthèse. Le tronçon amortit la crue,
+ou l'apport compense un manque venu de l'amont : à vérifier.</li>
+<li>Un <b>calcul HEC-RAS inachevé</b> (instable ou interrompu) est rejeté, avec
+l'heure où il s'est arrêté.</li>
 <li>Les <b>calculs longs</b> ne tournent jamais dans QGIS : HEC-RAS et QGIS
 ne peuvent pas partager la même bibliothèque HDF5.</li>
 </ul>
@@ -1066,6 +1071,14 @@ la fin du calage.</p>
 étape, retitré. Il porte donc tous les apports calés <i>et</i> ses résultats
 de calcul — un clone n'emporterait pas son <tt>.hdf</tt> et serait muet dans
 RAS&nbsp;Mapper.</p>
+<p><b>La durée simulée du plan final.</b> Le calage raccourcit la simulation
+pour aller plus vite : le plan final peut donc simuler moins que le plan de
+référence. À l'aval, la crue peut ne pas y être passée, et les cartes de
+maximum être trop basses. Une fois les livrables écrits, l'étape Suivi donne les
+deux durées et demande quoi faire. <b>Recalculer</b> : un calcul HEC-RAS de plus
+sur la durée d'origine, puis les livrables sont refaits ; si ce calcul est
+rejeté, le plan final garde ses résultats. <b>Garder</b> : rien n'est
+recalculé. Sans réponse, le calage attend.</p>
 <p><b>Les étapes sont conservées</b>, et c'est voulu : elles documentent ce
 qui a été obtenu apport par apport, et permettent de reprendre une séquence
 interrompue sans repartir du premier. Le prix est le disque — un modèle à

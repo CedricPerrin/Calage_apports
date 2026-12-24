@@ -60,6 +60,9 @@ jobs:
       # Débit surtout négatif au calcul de référence (16/12/2026) : le calage s'arrête avant le
       # premier essai et attend la réponse ; « continuer » ne refait pas le calcul de référence.
       - run: python -m pytest src/test_question_sens.py -q
+      # Apport plus fort que la cible, et dernier calcul propose sur la durée d'origine
+      # (24/12/2026) : la chaîne, la réponse du plugin et l'ordre livrables, question, verdict.
+      - run: python -m pytest src/test_fenetre_pleine.py -q
       # Ce que l'import des hydrogrammes DOIT faire quand la source est plus courte ou trouée
       # (correctif du 11/11/2026 : la queue de l'ancien hydrogramme restait dessous).
       - run: python -m pytest src/test_import_hydrogrammes.py -q
@@ -99,6 +102,8 @@ jobs:
       - name: Bancs embarqués qui demandent h5py ou ras-commander (géométrie, pont, pilote)
         run: python -m pytest src/test_bancs.py -v -rs -k "geometrie or pont or pilote_hecras or tolere"
       - run: python -m pytest src/test_pont_lecture.py src/test_pilote_recadence.py src/test_lecture_hdf.py src/test_recadencage_ecart.py src/test_defauts_mineurs.py src/test_exceptions_brutes.py -q
+      # Audit du 24/12/2026 : reprise d'un calage (C1, C2), calcul inachevé (C3), HEC-RAS à fermer (C4).
+      - run: python -m pytest src/test_reprise.py src/test_fin_de_calcul.py src/test_bilan_non_lu.py -q
 
   qgis:
     runs-on: ubuntu-latest

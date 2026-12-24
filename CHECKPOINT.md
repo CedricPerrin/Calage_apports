@@ -1,5 +1,35 @@
 # CHECKPOINT — Calage des apports (ISL Ingénierie)
 
+## 24 décembre 2026 (défauts critiques de l'audit, sans montée de version ni archive)
+
+Audit du 24/12/2026 : `0-PIO\Plugins QGIS\2026-12-24_Audits\Audit_Calage_apports.md`.
+Consigne de Cédric du même jour : corriger directement sur `main`, rien de publié pour QGIS.
+
+- **C1, reprise en « autre géométrie / autre flux ».** Le flux choisi à l'étape Modèle
+  remplaçait celui de l'étape : l'amont calé revenait à zéro. `pont_hecras._construire_pilote`
+  ne substitue plus rien en reprise.
+- **C2, fenêtre raccourcie en reprise.** `PiloteHecRas._rendre_fenetre_pleine` écrit la fenêtre
+  entière dans le plan de travail avant le calcul de référence, retard de l'axe compris
+  (`_retard_de_l_etape`). La reprise calcule donc plus longtemps qu'avant à son premier calcul.
+- **C3, calcul inachevé.** `pilote_hecras._calcul_inacheve`, appelé par `calculer()`.
+- **C4, sessions HEC-RAS tuées.** `details_processus`, `est_interface`, `processus_du_calcul`,
+  `PiloteHecRas._hecras_du_calcul`. Essayé sur poste en lecture seule (1,3 s, quatre calculs
+  réels d'un autre projet) : chaque projet ne reconnaît que ses processus.
+- **Décision « pas de plafond, une alerte »** (m3) : `calage._signaler_apport_fort`.
+- **Décision « proposer un dernier calcul »** (M6) : `calage.dire_fenetre_raccourcie`,
+  `calage.proposer_fenetre_pleine`, `Suivi.demander_fenetre`,
+  `PiloteHecRas.recalculer_fenetre_pleine`, `noyau.dire_question_fenetre`, page Suivi.
+- **Références retouchées, pas refigées** : quatre lignes d'alerte dans
+  `reference_journal_caler.json` (trois scénarios) et deux textes de synthèse dans
+  `reference_livrables_chaine.json`. Aucun nombre calculé ne change.
+- **Tests** : `src/test_reprise.py`, `src/test_fin_de_calcul.py`, `src/test_fenetre_pleine.py`,
+  et quatre cas de plus dans `src/test_question_sens_fenetre.py`, tous inscrits à la CI.
+- **À essayer sur poste** : une reprise réelle ; un calcul rendu instable (libellé de
+  « Solution », retour du contrôleur COM en 7.0.2) ; HEC-RAS ouvert pendant un calage ; la
+  question de fin, puis « Recalculer le plan final ».
+- **Restent ouverts** : M1 à M5, M7 à M11 et les mineurs, sauf m3. M2 et M3 touchent encore
+  les résultats (durée trop courte, alertes bloquantes ignorées par la boucle).
+
 ## 16 décembre 2026 (correctifs de l'audit de code, sans montée de version, non poussés)
 
 Audit `D:\1-Dev\2-Ressources\2.4-Veille\audit_code_plugins_2026-12-16\calage.md`.
