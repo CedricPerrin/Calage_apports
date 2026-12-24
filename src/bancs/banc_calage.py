@@ -508,9 +508,6 @@ controler("t0 capte plus large que tf ne coupe (asymetrie voulue)",
           f"montee {12.0 - _t0:.2f} h contre descente {_tfin - 12.0:.2f} h")
 controler("un ecart nul rend la fenetre complete",
           fenetre_injection(_tf_t, np.zeros_like(_tf_t)) == (0.0, 48.0))
-controler("les bornes imposees remplacent la detection",
-          fenetre_injection(_tf_t, _tf_ecart, t0_impose=5.0,
-                            tf_impose=20.0) == (5.0, 20.0))
 controler("Fenetre_active=non desactive la fenetre (jugement sur tout)",
           caler(ModeleFictif(["A"], ["S"], temps,
                              [hydrogramme(temps, 10.0)]),

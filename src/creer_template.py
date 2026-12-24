@@ -65,8 +65,6 @@ PARAMETRES = [
     ("Fenetre_active", ""),
     ("Fenetre_seuil_bas_pct", 0.5),
     ("Fenetre_seuil_haut_pct", 99.0),
-    ("Fenetre_t0_h", ""),
-    ("Fenetre_tf_h", ""),
 
     ("--- CHAINE GEOGRAPHIQUE ---", ""),
     ("Source_geometrie", "SHP"),

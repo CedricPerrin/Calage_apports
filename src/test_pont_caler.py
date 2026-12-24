@@ -434,8 +434,6 @@ _NON_DEFAUT = {
     "Bilan_masse_max_pct": 1.5,
     "Fenetre_seuil_bas_pct": 1,
     "Fenetre_seuil_haut_pct": 95,
-    "Fenetre_t0_h": 2,
-    "Fenetre_tf_h": 9.5,
     "Fenetre_active": "non",
     "Dossier_sortie": "<SORTIE>",
     "Sous_dossier_suivi": "mon_suivi",
@@ -464,7 +462,7 @@ cas("parametre/Degrader_objectif_non", params=params(Degrader_objectif="non"))
 cas("parametre/Degrader_objectif_oui", params=params(Degrader_objectif="oui"))
 cas("parametre/nombres_illisibles",
     params=params(Nb_max_iterations_par_apport="six", Tolerance_volume_pct=None,
-                  Tolerance_pic_pct="", Fenetre_t0_h="x",
+                  Tolerance_pic_pct="",
                   Coeurs_par_calcul="beaucoup"))
 cas("parametre/nombres_en_texte",
     params=params(Nb_max_iterations_par_apport="4", Tolerance_pic_pct="2.5",
@@ -633,6 +631,23 @@ def test_reference_couvre_tous_les_cas():
 def test_sortie_identique_a_la_reference(nom, tmp_path, capsys):
     attendu = _lire_reference()["cas"][nom]
     assert executer(nom, tmp_path, capsys) == attendu
+
+
+def test_une_fenetre_imposee_est_ignoree_et_dite(tmp_path, capsys):
+    """
+    Decision de Cedric du 25/12/2026 : la fenetre de jugement ne s'impose
+    plus. Un calage prepare avant peut porter encore Fenetre_t0_h ou
+    Fenetre_tf_h : meme calcul que sans, et le journal le dit.
+    """
+    ancien = _avec(BASE, params=params(Fenetre_t0_h=2, Fenetre_tf_h="9,5"))
+    obtenu = jouer(_preparer(ancien, tmp_path), tmp_path, capsys)
+    dites = [ligne for ligne in obtenu["journal"] if "Fenetre_t" in ligne]
+    assert dites == [
+        "AVERTISSEMENT : Fenetre_t0_h = 2 et Fenetre_tf_h = 9,5 : la fenetre "
+        "de jugement ne s'impose plus, elle est detectee sur la crue. Saisie "
+        "ignoree."]
+    obtenu["journal"].remove(dites[0])
+    assert obtenu == _lire_reference()["cas"]["nominal"]
 
 
 class _Capture:

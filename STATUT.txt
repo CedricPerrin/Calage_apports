@@ -29,9 +29,11 @@ dernier calcul propose sur la duree d'origine (2.6). Regles en 2.1, 2.3, 2.6 et
 2.7 ; detail et limites dans CHECKPOINT.md. JAMAIS ESSAYE SUR UN CALCUL HEC-RAS
 REEL.
   SUITE, LE MEME JOUR (« Corrige tout ce qui ne necessite pas mon arbitrage ») :
-  les majeurs et les mineurs de l'audit, sauf un qui attend une decision — m4
-  (une fenetre imposee se lit-elle en heures de la cible ou de la
-  simulation ?). Ce qui change pour l'ingenieur :
+  les majeurs et les mineurs de l'audit. Ce qui change pour l'ingenieur :
+    - FENETRE DE JUGEMENT TOUJOURS DETECTEE (m4, decision de Cedric du 25/12 :
+      « Je veux pas qu'on puisse fixer la fenetre ») : Fenetre_t0_h et
+      Fenetre_tf_h disparaissent du classeur ; un ancien calage qui les porte
+      encore tourne sans elles, et le journal le dit ;
     - CIBLES FAUSSES REFUSEES AU LANCEMENT (m1, decision de Cedric du 24/12) :
       un temps qui n'augmente pas d'une ligne a la suivante, ou un debit
       negatif. La ligne d'Excel est nommee, l'etape Lancer le dit avant ;
@@ -1993,7 +1995,7 @@ ne portent pas sur la serie d'entree entiere, mais sur la seule fenetre
 (t0, tf) de l'evenement cale. Detectee des l'iteration 0 par
 calage.fenetre_injection sur l'ecart au residuel — cumul de la PART POSITIVE
 de cet ecart, seuils Fenetre_seuil_bas_pct / Fenetre_seuil_haut_pct
-(0,5 % / 99 %), bornes imposables (Fenetre_t0_h / Fenetre_tf_h), plus une
+(0,5 % / 99 %), sans borne imposable depuis le 25/12/2026, plus une
 marge fixe de 1,0 h de chaque cote (Configuration.fenetre_marge_h, non
 exposee : c'est une valeur, pas un reglage). Elle ne coute aucun calcul.
   ELLE RESTREINT LE JUGEMENT ET LA PRESENTATION, JAMAIS L'APPORT INJECTE, qui

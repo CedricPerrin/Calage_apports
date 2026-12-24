@@ -719,9 +719,6 @@ SCENARIOS = {
     "reserve_d_ensemble_derive_de_l_axe": _derive_axe,
     "sans_fenetre_jugee": lambda: _calage(
         2, config=cg.Configuration(nb_max_essais=8, fenetre_active=False)),
-    "fenetre_imposee": lambda: _calage(
-        2, config=cg.Configuration(nb_max_essais=8, fenetre_t0_h=2.0,
-                                   fenetre_tf_h=18.0)),
     "noms_accentues_et_illisibles": _accents,
     "bases_de_temps_heterogenes": lambda: _calage(
         4, classe=_BasesHeterogenes, livrables=AVEC_PROFIL_KM),

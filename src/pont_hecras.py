@@ -1878,6 +1878,16 @@ def _configuration(valeurs, prefixe_etape, remplacer_source):
     def nombre(cle, defaut):
         return _nombre_parametre(valeurs, cle, defaut)
 
+    # LA FENETRE NE S'IMPOSE PLUS (decision de Cedric du 25/12/2026). Un calage
+    # d'avant peut porter encore ces deux cles : sa saisie est ignoree, et dite.
+    imposees = [f"{cle} = {texte(cle)}" for cle in ("Fenetre_t0_h",
+                                                    "Fenetre_tf_h")
+                if texte(cle)]
+    if imposees:
+        print(f"AVERTISSEMENT : {' et '.join(imposees)} : la fenetre de "
+              f"jugement ne s'impose plus, elle est detectee sur la crue. "
+              f"Saisie ignoree.", flush=True)
+
     # La precision est saisie en POURCENTAGE, la chaine raisonne en rapports.
     return Configuration(
         nb_max_essais=int(nombre("Nb_max_iterations_par_apport", 6)),
@@ -1897,10 +1907,6 @@ def _configuration(valeurs, prefixe_etape, remplacer_source):
         # donc rester saisissables, et non figes dans le code.
         fenetre_seuil_bas=nombre("Fenetre_seuil_bas_pct", 0.5) / 100.0,
         fenetre_seuil_haut=nombre("Fenetre_seuil_haut_pct", 99.0) / 100.0,
-        # Bornes imposees a la main, en heures depuis le debut de la cible.
-        # Vides = detection automatique, qui n'est qu'une proposition.
-        fenetre_t0_h=nombre("Fenetre_t0_h", None),
-        fenetre_tf_h=nombre("Fenetre_tf_h", None),
         # Vide = active, le defaut. « non » juge sur toute la duree simulee.
         fenetre_active=_oui_non_ou_defaut(texte("Fenetre_active", "")),
         # Prefixe pose devant chaque titre d'etape. Vide = comportement

@@ -124,12 +124,6 @@ COMMENTAIRES = {
         "tarissement. La fenetre est elargie d'office si ce seuil devait "
         "couter plus de volume que la tolerance n'en admet : sinon la "
         "concordance serait impossible par construction.",
-    "Fenetre_t0_h":
-        "Debut de la fenetre IMPOSE, en heures depuis le debut de la cible. "
-        "Vide = detection automatique, qui n'est qu'une proposition. Une "
-        "borne imposee n'est pas decalee du temps de transfert.",
-    "Fenetre_tf_h":
-        "Fin de la fenetre IMPOSEE, meme regle que Fenetre_t0_h.",
     "Source_geometrie":
         "SHP : sections et injections sont creees dans la geometrie a partir "
         "des shapefiles. MANUEL : elles existent deja dans le modele.",

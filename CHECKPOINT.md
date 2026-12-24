@@ -56,7 +56,12 @@ Consigne de Cédric du même jour : corriger directement sur `main`, rien de pub
   pas, ou dont un débit est négatif (`noyau._fautes_des_cibles`,
   `pont_hecras._refuser_cibles_fausses`). Seules comptent les lignes lues : un temps en face
   d'un débit.
-- **Attend une décision** : m4 (voir `STATUT.txt` § 1).
+- **m4, décidé le 25/12** (« Je veux pas qu'on puisse fixer la fenêtre ») : `Fenetre_t0_h` et
+  `Fenetre_tf_h` sont retirés (`Configuration`, `fenetre_injection`, modèle, aide). Un ancien
+  fichier qui les porte tourne sans elles, avec un avertissement (`pont_hecras._configuration`).
+  La fenêtre de *simulation* (`Simulation_debut`, `Simulation_fin`) n'est pas concernée.
+  Références retouchées sans refiger : trois cas de fenêtre imposée et les deux clés retirés,
+  aucun nombre changé. Plus rien n'attend une décision dans l'audit.
 
 ## 16 décembre 2026 (correctifs de l'audit de code, sans montée de version, non poussés)
 

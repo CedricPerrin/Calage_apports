@@ -478,11 +478,9 @@ class Configuration:
     fenetre_active: bool = None
     fenetre_seuil_bas: float = 0.005     # t0 : 0,5 % du volume cumule
     fenetre_seuil_haut: float = 0.99     # tf : 99 % du volume cumule
-    # Bornes imposees a la main, en heures. None = detection automatique.
-    fenetre_t0_h: float = None
-    fenetre_tf_h: float = None
-    # Marge fixe ajoutee de chaque cote de la fenetre detectee (ou imposee),
-    # pour laisser de la place a l'oeil plutot que de couper au plus juste.
+    # LES BORNES NE S'IMPOSENT PAS A LA MAIN (decision de Cedric du 25/12/2026).
+    # Marge fixe ajoutee de chaque cote de la fenetre detectee, pour laisser
+    # de la place a l'oeil plutot que de couper au plus juste.
     fenetre_marge_h: float = 1.0
 
     # Il n'y a PLUS de champ « mode_rapide » ni « lissage_deficit » : depuis
@@ -853,7 +851,6 @@ def cliquet_volume(temps_cible, debit_cible, manquant, decalage_h,
 
 
 def fenetre_injection(temps, ecart, seuil_bas=0.005, seuil_haut=0.99,
-                      t0_impose=None, tf_impose=None,
                       volume_reference=None, perte_max=None):
     """
     Bornes (t0, tf) de l'evenement PRINCIPAL, en heures.
@@ -882,9 +879,6 @@ def fenetre_injection(temps, ecart, seuil_bas=0.005, seuil_haut=0.99,
     ASYMETRIE ASSUMEE : t0 capte large, tf coupe franc. Trop large ne coute
     rien — hors evenement, l'ecart y est quasi nul ; trop etroit exclurait a
     tort une partie du jugement sur la crue elle-meme.
-
-    t0_impose / tf_impose : bornes fixees a la main, en heures. Elles
-    REMPLACENT la detection, qui n'est qu'une proposition.
 
     `volume_reference` (le volume de la cible) et `perte_max` bordent les deux
     seuils : ils ne peuvent qu'ELARGIR la fenetre, jamais la retrecir.
@@ -949,10 +943,6 @@ def fenetre_injection(temps, ecart, seuil_bas=0.005, seuil_haut=0.99,
                                           side="left"))
         tf = float(t[min(indice_haut, t.size - 1)])
 
-    if t0_impose is not None:
-        t0 = float(t0_impose)
-    if tf_impose is not None:
-        tf = float(tf_impose)
     if not (tf > t0):
         return (t0_defaut, tf_defaut)
     return (t0, tf)
@@ -1550,12 +1540,8 @@ def _fin_de_l_evenement(etat, config):
     t = np.asarray(etat.temps_cible, dtype=float)
     # Rien a gagner au-dela de la cible elle-meme, une fois decalee.
     dernier = float(t[-1]) + min(0.0, etat.decalage_zero)
-    if config.fenetre_tf_h is not None:
-        dernier = min(dernier, float(config.fenetre_tf_h))
     if dernier <= fin + pas:
         return None
-    if config.fenetre_tf_h is not None:
-        return dernier
     connu = t <= fin
     t = t[connu]
     deficit = np.maximum(ecart_a_la_cible(
@@ -1582,8 +1568,6 @@ def _fenetre_de_l_apport(temps, manque, debit_cible, config):
         temps, manque,
         seuil_bas=config.fenetre_seuil_bas,
         seuil_haut=config.fenetre_seuil_haut,
-        t0_impose=config.fenetre_t0_h,
-        tf_impose=config.fenetre_tf_h,
         volume_reference=_volume(temps, debit_cible),
         perte_max=config.tolerance_volume)
 
@@ -2753,8 +2737,6 @@ def _coherence_decalage(cibles, residuels, config, dire):
                 temps_cible, manque,
                 seuil_bas=config.fenetre_seuil_bas,
                 seuil_haut=config.fenetre_seuil_haut,
-                t0_impose=config.fenetre_t0_h,
-                tf_impose=config.fenetre_tf_h,
                 volume_reference=_volume(temps_cible, debit_cible),
                 perte_max=config.tolerance_volume)
         except Exception:                                    # noqa: BLE001

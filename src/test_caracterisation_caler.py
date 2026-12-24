@@ -502,9 +502,6 @@ SCENARIOS = {
     "fenetre_desactivee": lambda: _montage(
         _fictif(n=2), n=2,
         config=cg.Configuration(fenetre_active=False, nb_max_essais=4)),
-    "fenetre_imposee": lambda: _montage(
-        _fictif(n=2), n=2,
-        config=cg.Configuration(fenetre_t0_h=2.0, fenetre_tf_h=18.0)),
     "fenetre_sans_marge": lambda: _montage(
         _fictif(n=2), n=2, config=cg.Configuration(fenetre_marge_h=0.0)),
 
@@ -523,8 +520,6 @@ SCENARIOS = {
         cg.Configuration(nb_max_essais=4)),
     "plafond_rogne_la_fenetre": lambda: _montage_plafond(
         cg.Configuration(nb_max_essais=4, marge_duree_h=0.0), pics=(15.5,)),
-    "marge_rognee_tout_entiere": lambda: _montage_plafond(
-        cg.Configuration(nb_max_essais=4, fenetre_tf_h=19.0)),
     "plafond_herite_de_l_etape_precedente": lambda: _montage_plafond(
         cg.Configuration(nb_max_essais=4), pics=(13.0, 14.0)),
     "limiter_duree_en_echec": lambda: _montage_plafond(
@@ -762,6 +757,21 @@ def test_rejouer_un_scenario_rend_la_meme_trace():
     """Sans quoi la reference figerait du hasard, ou un etat qui fuit."""
     assert _jouer("plusieurs_essais_laminage") == _jouer(
         "plusieurs_essais_laminage")
+
+
+def test_la_marge_rognee_tout_entiere_laisse_la_fenetre_couverte():
+    """Cas limite : la fenetre jugee finit exactement au plafond, 20 h. Il
+    imposait la fin de la fenetre a la main jusqu'au 25/12/2026 ; il l'obtient
+    maintenant par la marge (18,7 h detectees + 1,3 h)."""
+    montage = _montage_plafond(cg.Configuration(nb_max_essais=4,
+                                                fenetre_marge_h=1.3))
+    lignes = []
+    cg.caler(montage["modele"], montage["apports"], montage["sections"],
+             montage["cibles"], montage["config"], journal=lignes.append)
+    journal = "\n".join(lignes)
+    assert ("(22.0 h voulues : plafond du plan de reference — 2.0 h de marge "
+            "en moins, la fenetre jugee reste couverte)") in journal
+    assert "PLAFOND DU PLAN" not in journal
 
 
 if __name__ == "__main__":

@@ -1740,13 +1740,11 @@ def _parametres_du_classeur(chemins_shp, parametres):
         # calee ; l'apport, lui, reste calcule sur toute la serie. Vide =
         # active, le defaut. Les deux seuils portent sur le volume cumule du
         # deficit ; la methodologie les donne comme valeurs A CONFIRMER, d'ou
-        # leur presence ici plutot qu'en dur dans le code. t0/tf vides =
-        # detection automatique, qui n'est qu'une proposition.
+        # leur presence ici plutot qu'en dur dans le code. Les bornes
+        # elles-memes sont detectees, jamais saisies (25/12/2026).
         "Fenetre_active": "",
         "Fenetre_seuil_bas_pct": 0.5,
         "Fenetre_seuil_haut_pct": 99.0,
-        "Fenetre_t0_h": "",
-        "Fenetre_tf_h": "",
         # Apport par lequel demarrer. Vide = tous. Renseigne, le calage repart
         # du plan d'etape de l'apport precedent et tient l'amont pour cale.
         "Premier_apport": "",
