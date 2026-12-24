@@ -1862,7 +1862,14 @@ def _construire_pilote(valeurs, plan_reference, version, pas_travail_h,
     def nombre(cle, defaut):
         return _nombre_parametre(valeurs, cle, defaut)
 
-    surcharge = texte("Mode_selection_modele", "plan").lower() == "override"
+    # EN REPRISE, NI GEOMETRIE NI FLUX NE SONT SUBSTITUES (audit du 24/12/2026,
+    # C1). Le plan d'etape dont on repart porte deja les siens : la geometrie de
+    # travail, et le flux ou les apports amont SONT CALES. Substituer le flux
+    # choisi a l'etape Modele les remettait a leur valeur de depart, pendant que
+    # le journal les disait « tenus pour cales ».
+    reprise = plan_fenetre_pleine is not None
+    choisis = texte("Mode_selection_modele", "plan").lower() == "override"
+    surcharge = choisis and not reprise
 
     # La fenetre de simulation n'est imposee que si elle a ete saisie. Sans
     # cela, celle du plan de reference s'applique — ce qui est le bon defaut
@@ -1877,7 +1884,7 @@ def _construire_pilote(valeurs, plan_reference, version, pas_travail_h,
                                   ("intervalle_mapping", "Intervalle_mapping"))
                if texte(param)}
 
-    return PiloteHecRas(
+    pilote = PiloteHecRas(
         dossier_projet=texte("Dossier_projet_HECRAS"),
         nom_projet=texte("Nom_projet"),
         plan_reference=plan_reference,
@@ -1893,6 +1900,10 @@ def _construire_pilote(valeurs, plan_reference, version, pas_travail_h,
         # 0 ou vide = le plan garde ce qu'il demande (voir PiloteHecRas).
         coeurs=int(nombre("Coeurs_par_calcul", 0)) or None,
     )
+    flux = texte("Unsteady_reference").lstrip("uU")
+    if choisis and reprise and flux:
+        pilote.flux_de_depart = f"u{flux.zfill(2)}"
+    return pilote
 
 
 def _consigner_verdict(suivi, resultat):

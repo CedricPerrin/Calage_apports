@@ -1899,6 +1899,10 @@ class PiloteHecRas(Modele):
         self.plan_fenetre_pleine = (
             str(plan_fenetre_pleine).lstrip("pP").zfill(2)
             if plan_fenetre_pleine else None)
+        # EN REPRISE, le flux dont le calage d'avant est parti quand ce n'etait
+        # pas celui du plan de reference (« u05 »). Pose par le pont ; sert a
+        # mesurer le retard de l'axe temporel — voir _retard_de_l_etape().
+        self.flux_de_depart = None
         self.plan_a_remplacer = (str(plan_a_remplacer).lstrip("pP").zfill(2)
                                  if plan_a_remplacer else None)
         self.coeurs = int(coeurs) if coeurs else None
@@ -2046,7 +2050,13 @@ class PiloteHecRas(Modele):
         #   PLUS LENT, JAMAIS FAUX : rendre la fenetre pleine ne fait que
         # retirer un plafond ; limiter_duree() la raccourcit ensuite au besoin
         # de l'apport.
-        self.duree_reference_h = self._duree_borne_h()
+        # ELLE NE SUFFIT PAS (audit du 24/12/2026, C2) : le plafond etait bien
+        # releve, mais le plan de travail gardait la fenetre raccourcie, et le
+        # calcul de reference tournait dessus. Les durees de tous les apports se
+        # mesurent sur ce calcul-la. On rend donc la fenetre au plan lui-meme.
+        self.duree_reference_h = None
+        self.duree_reference_h = (self._rendre_fenetre_pleine()
+                                  or self._duree_borne_h())
 
         # CŒURS DEMANDES A HEC-RAS — voir calculer(). Dit ici, une fois, avec
         # ce que le plan de reference demandait : la reecriture par
@@ -2891,6 +2901,100 @@ class PiloteHecRas(Modele):
                 if texte not in vus:
                     vus.append(texte)
         return ", ".join(vus) or "?"
+
+    def _duree_du_plan(self, numero):
+        """Duree simulee par un plan, en heures ; None s'il ne se lit pas."""
+        try:
+            f = fenetre_simulation_du_plan(
+                self.dossier / f"{self.nom_projet}.p{numero}")
+            return (_en_minutes(instant_hecras(f["fin"]))
+                    - _en_minutes(instant_hecras(f["debut"]))) / 60.0
+        except Exception:                                    # noqa: BLE001
+            return None
+
+    def _rendre_fenetre_pleine(self):
+        """
+        EN REPRISE, rend au plan de travail la fenetre entiere du calage ;
+        retourne sa duree en heures, ou None hors reprise (rien n'est ecrit).
+
+        Le plan de travail est le clone d'un plan d'etape, que le calage d'avant
+        a raccourci. Le calcul de reference y serait tronque, et avec lui la
+        mesure des apports : mesure du 24/12/2026 sur un modele fictif, plan de
+        reference de 60 h et plan d'etape de 26,4 h, -18 % et +14 % de volume
+        sur les deux derniers apports, verdict « conforme ».
+
+        LA FENETRE IMPOSEE par l'ingenieur prime : elle vient d'etre ecrite.
+        Sinon, la plus longue des deux fenetres, plan de reference et plan
+        d'etape. Le retard que le calage d'avant a donne a l'axe s'ajoute : les
+        entrees de l'etape le portent deja.
+        """
+        if not self.plan_fenetre_pleine:
+            return None
+        etape_h = self._duree_du_plan(self.plan_travail)
+        if etape_h is None:
+            return None
+        retard_h = self._retard_de_l_etape()
+        if (self.fenetre_simulation or {}).get("debut"):
+            pleine_h = etape_h + retard_h
+        else:
+            reference_h = self._duree_du_plan(self.plan_fenetre_pleine)
+            if reference_h is None:
+                print(f"   AVERTISSEMENT : fenetre de simulation du plan de "
+                      f"reference p{self.plan_fenetre_pleine} illisible. La "
+                      f"reprise garde celle du plan d'etape, {etape_h:g} h : "
+                      f"verifier qu'elle couvre les apports restants.",
+                      flush=True)
+                return None
+            pleine_h = max(reference_h + retard_h, etape_h)
+        # Un cheveu en moins : limiter_duree() arrondit a la minute SUPERIEURE.
+        if self.limiter_duree(pleine_h - 1e-6) is not None:
+            print(f"   reprise : fenetre de simulation rendue entiere, "
+                  f"{pleine_h:g} h (le plan p{self.plan_reference} en simulait "
+                  f"{self._duree_du_plan(self.plan_reference):g})", flush=True)
+        return pleine_h
+
+    def _retard_de_l_etape(self):
+        """
+        Retard, en heures, que le calage d'avant a donne a l'axe temporel du
+        plan d'etape dont on repart — voir retarder(). 0 s'il n'y en a pas.
+
+        IL N'EST ECRIT NULLE PART, IL SE MESURE : retarder() allonge du meme
+        nombre de pas toutes les entrees de debit. On compare donc leur duree a
+        celle du flux de depart. LES APPORTS A CALER SONT EXCLUS : le calage
+        prolonge les siens pour couvrir la simulation, sans aucun retard.
+        """
+        a_caler = self.apports_a_caler or set()
+        pas = []
+
+        def durees(fichier):
+            """{nom: duree couverte, en heures} des entrees hors calage."""
+            rendu = {}
+            for table in _tables_de_debit(_lire_lignes(fichier),
+                                          self.nom_zone_2d,
+                                          self._bc_lines_connues()):
+                if table["nom"] in a_caler or not table["intervalle_h"]:
+                    continue
+                nb = len(lire_hydrogramme_unsteady(fichier, table["debut"],
+                                                   table["fin"]))
+                pas.append(table["intervalle_h"])
+                rendu[table["nom"]] = (nb - 1) * table["intervalle_h"]
+            return rendu
+
+        try:
+            avant = durees(
+                self.dossier / f"{self.nom_projet}.{self.flux_de_depart}"
+                if self.flux_de_depart
+                else self._unsteady_du_plan(self.plan_fenetre_pleine))
+            apres = durees(self.fichier_unsteady)
+        except Exception as e:                               # noqa: BLE001
+            print(f"   AVERTISSEMENT : retard de l'axe temporel du calage "
+                  f"precedent non mesure ({type(e).__name__}: {e})", flush=True)
+            return 0.0
+        retard = min((apres[n] - avant[n] for n in avant if n in apres),
+                     default=0.0)
+        # Un re-cadencage peut deplacer la fin d'un pas ; un retard en vaut
+        # dix au moins (retarder).
+        return round(retard, 6) if retard > 2 * max(pas, default=0.0) else 0.0
 
     def _duree_borne_h(self):
         """
