@@ -312,6 +312,24 @@ class Modele:
         """
         return None
 
+    def fenetre_raccourcie(self):
+        """
+        (duree simulee, duree d'origine), en heures, quand l'etat courant en
+        simule moins que le modele de depart ; None sinon. C'est
+        limiter_duree() qui raccourcit. Facultatif : None par defaut.
+        """
+        return None
+
+    def recalculer_fenetre_pleine(self, juger):
+        """
+        Refait le dernier calcul sur la duree d'origine et rend son
+        ResultatCalcul. « juger(calcul) » dit s'il est acceptable ; sinon
+        l'etat precedent, duree et resultats, est remis en place.
+
+        N'est appele que si fenetre_raccourcie() a rendu quelque chose.
+        """
+        raise NotImplementedError
+
     def retarder(self, heures, apports):
         """
         Retarde TOUT L'AXE TEMPOREL du modele d'au moins « heures ».
@@ -1248,6 +1266,7 @@ def caler(modele, apports, sections, cibles, config=None, suivi=None,
                               f"Les apports suivants ne sont pas traites : la "
                               f"resolution sequentielle suppose l'amont fige.")
             break
+        _signaler_apport_fort(etat, config, resultat, dire)
 
         # --- etape 7 : coherence des sections amont -----------------------
         if config.controle_amont and i > 0:
@@ -2116,6 +2135,126 @@ def _retenir_apport(etat, config, suivi, resultat):
         # essais encore candidats au titre de meilleur ont donc TOUS
         # echoue au meme test, sur le meme diagnostic. Rejouer ce test
         # ici ne pourrait jamais rattraper un essai qui a deja echoue.
+
+
+def _signaler_apport_fort(etat, config, resultat, dire):
+    """
+    L'apport retenu depasse-t-il la cible de sa section, decalee de -Dt ? Le
+    dit, et ne change rien.
+
+    PAS DE PLAFOND, UNE ALERTE. Decision de Cedric du 24/12/2026. Le classeur
+    manuel borne l'apport par la cible decalee des sa premiere correction
+    (blocs 2 a 4) ; la chaine ne le borne qu'a zero. Un plafond empecherait de
+    compenser l'amortissement du troncon, et la pointe resterait trop basse.
+    Mais un apport plus fort que ce qu'on veut a la section merite d'etre vu.
+
+    SEUIL : la tolerance sur la pointe, rapportee a la pointe cible. En deca,
+    c'est l'ecart que l'etude admet deja.
+    """
+    apport = next((e["apport"] for e in etat.essais_diagnostiques
+                   if e["essai"] == etat.essai_en_place), None)
+    if apport is None:
+        return
+    t = np.asarray(etat.temps_cible, dtype=float)
+    cible = np.interp(t - float(etat.decalage_zero or 0.0), t,
+                      np.asarray(etat.debit_cible, dtype=float))
+    exces = np.asarray(apport, dtype=float) - cible
+    k = int(np.argmax(exces))
+    pointe = float(np.max(cible))
+    if exces[k] <= config.tolerance_pic * pointe:
+        return
+    alerte = (f"apport « {etat.apport} » plus fort que la cible de "
+              f"« {etat.section} » : {apport[k]:.1f} m³/s injectés pour "
+              f"{cible[k]:.1f} m³/s visés, à {t[k]:.1f} h, soit "
+              f"{100 * exces[k] / pointe:.0f} % de la pointe cible en trop. Le "
+              f"tronçon amortit la crue, ou l'apport compense un manque venu "
+              f"de l'amont : à vérifier.")
+    resultat.alertes_chaine.append(alerte)
+    dire(f"    AVERTISSEMENT : {alerte}")
+
+
+def _duree_en_mots(heures):
+    """« 26 h 24 », « 48 h »."""
+    h, minutes = divmod(int(round(60 * float(heures))), 60)
+    return f"{h} h" + (f" {minutes:02d}" if minutes else "")
+
+
+def dire_fenetre_raccourcie(modele, resultat, journal=None):
+    """
+    L'etat final simule-t-il moins que le modele de depart ? Si oui, dit les
+    DEUX durees, au journal et dans la synthese, et rend (duree simulee, duree
+    d'origine) en heures ; None sinon. A appeler apres caler(), avant les
+    livrables.
+    """
+    dire = journal if journal is not None else print
+    durees = (_sans_interrompre(modele.fenetre_raccourcie)
+              if resultat.diagnostics_finaux else None)
+    if not durees:
+        return None
+    alerte = (f"{DEBUT_ALERTE_FENETRE} {_duree_en_mots(durees[0])}, pour "
+              f"{_duree_en_mots(durees[1])} au plan de départ : le calage "
+              f"raccourcit la simulation. À l'aval, la crue peut ne pas être "
+              f"passée, et les cartes de maximum être trop basses.")
+    resultat.alertes_chaine.append(alerte)
+    dire(f"    AVERTISSEMENT : {alerte}")
+    return durees
+
+
+# Le debut de l'alerte ci-dessus : proposer_fenetre_pleine() la retire quand
+# le plan final a ete recalcule sur toute la duree.
+DEBUT_ALERTE_FENETRE = "le plan final simule"
+
+
+def proposer_fenetre_pleine(modele, sections, cibles, resultat, suivi,
+                            durees, journal=None):
+    """
+    PROPOSER UN DERNIER CALCUL, SUR LA DUREE D'ORIGINE. Decision de Cedric du
+    24/12/2026. Rend True si l'etat final a ete recalcule : les diagnostics et
+    les series de resultat sont alors ceux du nouveau calcul, et les livrables
+    sont a refaire. durees : ce que dire_fenetre_raccourcie() a rendu.
+
+    A APPELER UNE FOIS LES LIVRABLES ECRITS. La question attend l'ingenieur
+    sans limite de duree (Suivi.demander_fenetre) : une machine redemarree
+    pendant l'attente ne doit rien faire perdre.
+
+    UN CALCUL REJETE NE COUTE QUE SON TEMPS : le modele remet l'etat precedent
+    en place (Modele.recalculer_fenetre_pleine).
+    """
+    dire = journal if journal is not None else print
+    duree, pleine = durees
+    dire(f"    QUESTION : recalculer le plan final sur "
+         f"{_duree_en_mots(pleine)} ? Il en simule {_duree_en_mots(duree)}. "
+         f"Les livrables sont écrits. Le calage attend la réponse à l'étape "
+         f"Suivi du plugin. Sans le plugin : écrire « recalculer » ou "
+         f"« garder » dans le fichier reponse_sens.txt du dossier de suivi.")
+    try:
+        recalculer = suivi.demander_fenetre(duree, pleine)
+    except Exception as e:                                  # noqa: BLE001
+        dire(f"    AVERTISSEMENT : la question n'a pas pu être posée "
+             f"({type(e).__name__}: {e}). Le plan final reste sur "
+             f"{_duree_en_mots(duree)}.")
+        return False
+    if not recalculer:
+        dire(f"    réponse : garder le plan final sur {_duree_en_mots(duree)}.")
+        return False
+    dire(f"    réponse : recalculer le plan final sur "
+         f"{_duree_en_mots(pleine)}.")
+    config = resultat.config
+    calcul = modele.recalculer_fenetre_pleine(
+        lambda c: qualite_acceptable(c, config)[0])
+    resultat.nb_calculs += 1
+    _noter_bilan(suivi, calcul, config, dire)
+    acceptable, motif = qualite_acceptable(calcul, config)
+    if not acceptable:
+        dire(f"    AVERTISSEMENT : dernier calcul rejeté — {motif}. Le plan "
+             f"final garde ses résultats sur {_duree_en_mots(duree)}.")
+        return False
+    resultat.diagnostics_finaux, resultat.series_finales = [], []
+    resultat.motif = ""
+    resultat.alertes_chaine = [a for a in resultat.alertes_chaine
+                               if not a.startswith(DEBUT_ALERTE_FENETRE)]
+    _verifier_globalement(modele, sections, cibles, config, resultat, dire)
+    return True
 
 
 def _verifier_globalement(modele, sections, cibles, config, resultat, dire):

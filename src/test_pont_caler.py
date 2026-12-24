@@ -199,6 +199,11 @@ class _Banc:
                 self.pentes = {}
                 self.plan_a_remplacer = None
 
+            def fenetre_raccourcie(self):
+                # Le plan final a sa duree d'origine : aucune question de fin.
+                # Le cas inverse est dans src/test_fenetre_pleine.py.
+                return None
+
             def nettoyer_reliquats(self):
                 banc.appels.append(["pilote.nettoyer_reliquats"])
                 m = banc.sc["menage"]

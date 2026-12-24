@@ -187,3 +187,59 @@ def test_une_reponse_qui_ne_s_ecrit_pas_est_dite(atelier, monkeypatch):
     (_titre, message), = erreurs
     assert "partage coupe" in message and "attend" in message
     assert len(ingenieur.boites) == 1
+
+
+# ---------------------------------------------------------------------------
+# La question de fin : recalculer le plan final sur la duree d'origine ?
+# (decision du 24/12/2026 ; la chaine : src/test_fenetre_pleine.py)
+# ---------------------------------------------------------------------------
+
+def _calage_termine_qui_demande(at):
+    s = at.suivi(["A1", "A2"])
+    s.question = {"type": "fenetre", "duree_h": 26.4, "pleine_h": 48.0}
+    s._ecrire_etat()
+    return s
+
+
+@pytest.mark.parametrize("recalculer, mot", [(True, "recalculer"),
+                                             (False, "garder")])
+def test_la_question_de_fin_dit_les_deux_durees(atelier, monkeypatch,
+                                                recalculer, mot):
+    ingenieur = _Ingenieur(monkeypatch, continuer=recalculer)
+    _calage_termine_qui_demande(atelier)
+
+    atelier.page._peindre_suivi()
+
+    (_titre, texte, oui, non), = ingenieur.boites
+    texte = texte.replace("\u00a0", " ")
+    assert "<b>26 h 24</b>, pour <b>48 h</b>" in texte
+    assert (oui, non) == ("Recalculer le plan final", "Garder le plan final")
+    assert _reponse(atelier) == mot
+    banniere = atelier.page.label_suivi_banniere.text().replace("\u00a0", " ")
+    assert "26 h 24, pour 48 h" in banniere
+    assert "référence" not in banniere, "la banniere du sens, pas celle-ci"
+
+
+def test_recalculer_est_refuse_tant_que_hecras_est_ouvert(atelier, monkeypatch):
+    ingenieur = _Ingenieur(monkeypatch, continuer=True, hecras=True)
+    _calage_termine_qui_demande(atelier)
+
+    atelier.page._peindre_suivi()
+
+    assert _reponse(atelier) is None and len(ingenieur.refus) == 1
+
+
+def test_fermer_la_boite_de_fin_garde_le_plan_final(atelier, monkeypatch):
+    defauts = []
+
+    def fermer(boite):
+        defauts.append((boite.defaultButton().text(),
+                        boite.escapeButton().text()))
+        return 0
+    monkeypatch.setattr(socle.QMessageBox, "exec", fermer)
+    _calage_termine_qui_demande(atelier)
+
+    atelier.page._peindre_suivi()
+
+    assert defauts == [("Garder le plan final", "Garder le plan final")]
+    assert _reponse(atelier) == "garder"

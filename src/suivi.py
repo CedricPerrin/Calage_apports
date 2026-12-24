@@ -59,6 +59,8 @@ ETAT_PRECEDENT = "avancement_precedent.json"
 # Jumeaux de noyau.REPONSE_SENS et noyau.repondre_sens, meme raison.
 REPONSE_SENS = "reponse_sens.txt"
 REPONSES_SENS = {"continuer": True, "arreter": False}
+# Le meme fichier porte la reponse a la question de fin (demander_fenetre).
+REPONSES_FENETRE = {"recalculer": True, "garder": False}
 
 # Excel refuse ces caracteres dans un nom d'onglet, et le limite a 31 signes.
 CARACTERES_INTERDITS_ONGLET = set("[]:*?/\\")
@@ -398,8 +400,24 @@ class Suivi:
         restee d'un calage precedent est retiree avant de poser la question.
         Un partage qui ne repond pas (OSError) ne fait pas echouer l'attente.
         """
+        return self._demander({"sections": sections}, REPONSES_SENS, periode_s)
+
+    def demander_fenetre(self, duree_h, pleine_h, periode_s=2.0):
+        """
+        Demande si le plan final est recalcule sur la duree d'origine, et
+        ATTEND la reponse : True (recalculer) ou False (garder). Decision de
+        Cedric du 24/12/2026. Meme attente que demander_sens().
+        """
+        return self._demander({"type": "fenetre",
+                               "duree_h": round(float(duree_h), 4),
+                               "pleine_h": round(float(pleine_h), 4)},
+                              REPONSES_FENETRE, periode_s)
+
+    def _demander(self, question, reponses, periode_s):
+        """Publie la question, attend l'un des mots de « reponses », et rend
+        sa valeur — voir demander_sens()."""
         chemin = self.dossier / REPONSE_SENS
-        self.question = {"sections": sections}
+        self.question = question
         posee, reponse = False, None
         try:
             while reponse is None:
@@ -407,7 +425,7 @@ class Suivi:
                     if posee:
                         # Ecrite par le plugin, ou a la main depuis une
                         # console : BOM, UTF-16 de PowerShell et casse admis.
-                        reponse = REPONSES_SENS.get(
+                        reponse = reponses.get(
                             chemin.read_bytes().decode("utf-8-sig", "ignore")
                             .replace("\x00", "").strip().lower())
                     else:

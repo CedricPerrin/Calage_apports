@@ -2033,7 +2033,8 @@ def commande_caler(args):
     Sous_dossier_suivi) est le seul moyen de savoir ou en est le calcul
     pendant qu'il tourne.
     """
-    from calage import caler
+    from calage import (caler, dire_fenetre_raccourcie,
+                        proposer_fenetre_pleine)
     from criteres import pas_serie_h
     from pilote_hecras import symbole_decimal
     from suivi import Suivi
@@ -2167,9 +2168,21 @@ def commande_caler(args):
                      journal=_dire_horodate,
                      etape_reference=etape_reference)
 
+    dossier_resultats = dossier_sortie / sous_resultats
+    rapport = None
+    durees = dire_fenetre_raccourcie(pilote, resultat, _dire_horodate)
+    if durees:
+        # LES LIVRABLES AVANT LA QUESTION, LE VERDICT APRES : l'attente peut
+        # durer, et un verdict publie dirait le calage termine.
+        rapport = _produire_rapport(pilote, chemin_template, resultat,
+                                    dossier_resultats)
+        if proposer_fenetre_pleine(pilote, sections, cibles, resultat, suivi,
+                                   durees, _dire_horodate):
+            rapport = None
     _consigner_verdict(suivi, resultat)
-    rapport = _produire_rapport(pilote, chemin_template, resultat,
-                                dossier_sortie / sous_resultats)
+    if rapport is None:
+        rapport = _produire_rapport(pilote, chemin_template, resultat,
+                                    dossier_resultats)
     elaguer = texte("Elaguer_plans_etape", "non").lower() in ("oui", "true", "1")
     menage, elagues = _ranger_plans(pilote, resultat, prefixe_etape,
                                     tous_apports, elaguer)
@@ -2191,8 +2204,7 @@ def commande_caler(args):
         # jusqu'au 11/11/2026, il ne comptait que les reliquats.
         objets_retires=(list((menage or {}).get("reliquats") or [])
                         + elagues),
-        dossier_resultats=(str(dossier_sortie / sous_resultats)
-                          if rapport else None),
+        dossier_resultats=str(dossier_resultats) if rapport else None,
         # ALERTES QUI VISENT LE CALAGE ENTIER, pas un apport. Non bloquantes :
         # elles ne touchent pas « conforme ». Sans ce relais, la coherence du
         # decalage le long de l'axe n'existait que dans le journal texte, que

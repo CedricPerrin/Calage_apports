@@ -3198,6 +3198,46 @@ class PiloteHecRas(Modele):
                 return voulue_min / 60.0
         return None
 
+    def fenetre_raccourcie(self):
+        """Voir calage.Modele.fenetre_raccourcie. A la minute pres."""
+        duree = self._duree_du_plan(self.plan_travail)
+        pleine = getattr(self, "duree_reference_h", None)
+        if duree is None or pleine is None or pleine - duree < 1 / 60 - 1e-6:
+            return None
+        return duree, pleine
+
+    def recalculer_fenetre_pleine(self, juger):
+        """
+        Refait le calcul du plan de travail sur la fenetre de reference — voir
+        calage.Modele.recalculer_fenetre_pleine.
+
+        LE .hdf EST MIS DE COTE, PAS COPIE : un renommage, instantane quelle
+        que soit sa taille. Un calcul rejete le remet en place, avec la duree
+        du plan. TENU OUVERT (QGIS, RAS Mapper), il ne se renomme pas : on le
+        dit, sans rien lancer.
+        """
+        duree, pleine = self.fenetre_raccourcie()
+        garde = self.hdf_resultats.with_name(self.hdf_resultats.name + ".avant")
+        try:
+            os.replace(self.hdf_resultats, garde)
+        except OSError as e:
+            return ResultatCalcul(
+                reussi=False,
+                message=f"{self.hdf_resultats.name} est tenu ouvert par un "
+                        f"autre programme (QGIS, RAS Mapper) : {e}")
+        self.limiter_duree(pleine - 1e-6)
+        calcul = self.calculer()
+        try:
+            if juger(calcul):
+                garde.unlink(missing_ok=True)
+            else:
+                self.limiter_duree(duree - 1e-6)
+                os.replace(garde, self.hdf_resultats)
+        except OSError as e:
+            print(f"   AVERTISSEMENT : resultats d'avant ce calcul restes dans "
+                  f"{garde.name} ({e})", flush=True)
+        return calcul
+
     def retarder(self, heures, apports):
         """
         Retarde tout l'axe temporel du plan de travail — voir

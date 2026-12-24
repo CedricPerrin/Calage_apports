@@ -547,19 +547,31 @@ class PageSuivi(QWidget):
                 or (Path(dossier) / noyau.REPONSE_SENS).exists()
                 or noyau.processus_vivant(etat.get("pid")) is False):
             return
+        # DEUX QUESTIONS, UNE SEULE ATTENTE : le sens d'une ligne apres le
+        # calcul de reference, et, une fois tout cale, un dernier calcul sur la
+        # duree d'origine (24/12/2026). Le bouton par defaut est toujours celui
+        # qui ne lance aucun calcul.
+        fenetre = question.get("type") == "fenetre"
         self._question_ouverte = True
         try:
-            continuer = confirmer(
-                self, "Débit négatif au calcul de référence",
-                noyau.dire_question_sens(question),
-                oui="Continuer le calage", non="Arrêter le calage")
+            if fenetre:
+                continuer = confirmer(
+                    self, "Durée simulée du plan final",
+                    noyau.dire_question_fenetre(question),
+                    oui="Recalculer le plan final", non="Garder le plan final")
+            else:
+                continuer = confirmer(
+                    self, "Débit négatif au calcul de référence",
+                    noyau.dire_question_sens(question),
+                    oui="Continuer le calage", non="Arrêter le calage")
             if continuer and noyau.hecras_ouvert() is True:
                 QMessageBox.warning(
                     self, "HEC-RAS est ouvert",
                     "Fermer HEC-RAS, puis choisir de nouveau. Le calage "
                     "attend toujours la réponse.")
                 return
-            noyau.repondre_sens(dossier, continuer)
+            (noyau.repondre_fenetre if fenetre
+             else noyau.repondre_sens)(dossier, continuer)
         except OSError as e:
             QMessageBox.critical(
                 self, "Réponse non enregistrée",
@@ -760,6 +772,16 @@ class PageSuivi(QWidget):
                     detail=f"Le processus {etat.get('pid')} n'existe plus et le "
                     f"calage n'a pas rendu de verdict. Dernier état connu "
                     f"ci-dessous ; le journal de lancement dit pourquoi.")
+            elif (etat.get("question") or {}).get("type") == "fenetre":
+                q = etat["question"]
+                self._banniere(
+                    ISL_ORANGE, "Apports calés — une réponse attendue",
+                    glyphe="⏸",
+                    detail="Le plan final simule "
+                    f"{noyau.heures_minutes(q.get('duree_h'))}, pour "
+                    f"{noyau.heures_minutes(q.get('pleine_h'))} au plan de "
+                    "départ. Les livrables sont écrits. Le verdict vient après "
+                    "la réponse : recalculer ou garder le plan final.")
             elif etat.get("question"):
                 # LE CALAGE ATTEND UNE REPONSE (_demander_sens). La page le
                 # dit aussi : la boite ne s'ouvre que page a l'ecran, et se

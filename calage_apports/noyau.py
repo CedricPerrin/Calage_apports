@@ -2075,6 +2075,44 @@ def repondre_sens(dossier_suivi, continuer):
         "continuer" if continuer else "arreter", encoding="utf-8")
 
 
+def repondre_fenetre(dossier_suivi, recalculer):
+    """Ecrit la reponse a la question de fin : recalculer, ou garder. Jumeau
+    de suivi.REPONSES_FENETRE."""
+    (Path(dossier_suivi) / REPONSE_SENS).write_text(
+        "recalculer" if recalculer else "garder", encoding="utf-8")
+
+
+def heures_minutes(heures):
+    """« 26 h 24 », « 48 h » : une duree SIMULEE, donnee en heures par la chaine.
+    Espaces insecables : elle ne se coupe pas en fin de ligne."""
+    h, minutes = divmod(int(round(60 * float(heures or 0))), 60)
+    return f"{h}\u00a0h" + (f"\u00a0{minutes:02d}" if minutes else "")
+
+
+def dire_question_fenetre(question):
+    """
+    Ce que la fenetre demande en fin de calage : recalculer le plan final sur
+    la duree d'origine ? Decision de Cedric du 24/12/2026. question : la cle
+    « question » de l'etat, de type « fenetre ». Voir
+    calage.proposer_fenetre_pleine().
+    """
+    duree = heures_minutes(question.get("duree_h"))
+    pleine = heures_minutes(question.get("pleine_h"))
+    return (
+        f"<b>Recalculer le plan final sur {pleine} ?</b><br><br>"
+        "Tous les apports sont calés et les livrables sont écrits.<br>"
+        f"Le plan final simule <b>{duree}</b>, pour <b>{pleine}</b> au plan "
+        "de départ : le calage raccourcit la simulation pour aller plus "
+        "vite.<br><br>"
+        "À l'aval, la crue peut ne pas être passée. Les cartes de maximum "
+        "seraient alors trop basses.<br><br>"
+        f"<b>Recalculer</b> : un calcul HEC-RAS de plus, sur {pleine}, puis "
+        "les livrables sont refaits. Si ce calcul est rejeté, le plan final "
+        "garde ses résultats.<br>"
+        "<b>Garder</b> : rien n'est recalculé. La synthèse donne les deux "
+        "durées.")
+
+
 def sections_de_la_question(question):
     """Les sections de la question, nommees pour l'ecran : « S1 », « S2 »."""
     return ", ".join(f"« {html.escape(str(s.get('nom')))} »"
