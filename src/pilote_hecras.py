@@ -22,6 +22,7 @@ Usage :  python pilote_hecras.py --projet <dossier> --plan p01
 """
 
 import difflib
+import json
 import math
 import os
 import re
@@ -1321,6 +1322,51 @@ def _series_absentes(hdf_resultats):
     return ""
 
 
+def _calcul_inacheve(hdf_resultats, duree_h):
+    """
+    Pourquoi ce calcul N'EST PAS ALLE AU BOUT, ou "" s'il est complet.
+
+    UN CALCUL INSTABLE LAISSE DES SERIES, SIMPLEMENT PLUS COURTES : sans ce
+    controle, l'essai etait juge sur une crue tronquee, et l'apport suivant
+    comblait ce qui manquait (audit du 24/12/2026, C3 : 95 m3/s au lieu de 50,
+    verdict « conforme »).
+
+    L'ATTRIBUT « Solution » FAIT FOI quand HEC-RAS l'a ecrit : « Unsteady
+    Finished Successfully » dans les fichiers reels releves (6.5), « Unsteady
+    Went Unstable » sinon. ABSENT — calcul interrompu —, c'est l'heure de la
+    derniere sortie qui tranche : elle doit atteindre la fin de la simulation,
+    a un pas de sortie pres. duree_h : duree simulee par le plan.
+    """
+    import h5py
+
+    def texte(valeur):
+        return (valeur.decode("utf-8", "replace") if isinstance(valeur, bytes)
+                else str(valeur)).strip()
+
+    try:
+        with h5py.File(hdf_resultats, "r") as h:
+            resume = h.get("Results/Unsteady/Summary")
+            attributs = {} if resume is None else {
+                c: texte(v) for c, v in resume.attrs.items()}
+            temps_h = (24.0 * np.ravel(h[f"{CHEMIN_SERIES_HDF}/Time"][()])
+                       if f"{CHEMIN_SERIES_HDF}/Time" in h else np.array([]))
+    except (OSError, KeyError) as e:
+        return f"fin du calcul illisible ({e})"
+    solution = attributs.get("Solution", "")
+    if "finished successfully" in solution.lower():
+        return ""
+    arret = (f"les resultats s'arretent a {temps_h[-1]:.1f} h"
+             + (f" sur {duree_h:g} h simulees" if duree_h else "")
+             if temps_h.size else "heure de fin inconnue")
+    if solution:
+        return f"HEC-RAS dit « {solution} », {arret}"
+    if temps_h.size > 1 and duree_h:
+        pas_h = float(np.max(np.diff(temps_h)))
+        if temps_h[-1] < duree_h - pas_h - 1e-6:
+            return arret
+    return ""
+
+
 def _sans_tableau_des_temps(lignes):
     """
     Le compte rendu HEC-RAS sans le TABLEAU DES TEMPS qui le termine.
@@ -1540,10 +1586,92 @@ def orphelins_du_calcul(avant, apres):
     Isole pour etre testable sans lancer HEC-RAS : c'est la regle de choix
     qui doit etre juste, pas l'appel systeme. Un processus deja present avant
     le calcul n'est JAMAIS retenu — ce serait une session de l'utilisateur.
+
+    CE NE SONT QUE DES CANDIDATS : l'ingenieur a pu ouvrir HEC-RAS pendant le
+    calcul. Voir processus_du_calcul(), qui choisit lesquels fermer.
     """
     if avant is None or apres is None:
         return {}
     return {pid: nom for pid, nom in apres.items() if pid not in avant}
+
+
+# Un HEC-RAS lance par le controleur COM ne nomme pas son projet : il se
+# reconnait a l'option que Windows lui donne, et a son heure de naissance.
+DELAI_LANCEMENT_COM_S = 60
+
+
+def details_processus(pids):
+    """
+    {pid: (ligne de commande, heure de creation)} des processus demandes, ou
+    None si Windows ne le dit pas. Heure en secondes, comme time.time().
+
+    PAR CIM ET PAS PAR psutil, qui n'est pas dans l'environnement que le plugin
+    installe. Une demi-seconde (mesure sur poste, 24/12/2026), et seulement
+    quand un HEC-RAS est apparu.
+    """
+    script = (
+        "[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+        "Get-CimInstance Win32_Process -Filter '"
+        + " OR ".join(f"ProcessId={int(p)}" for p in pids)
+        + "' | ForEach-Object { [pscustomobject]@{ pid=$_.ProcessId;"
+          " commande=[string]$_.CommandLine; ne=([DateTimeOffset]"
+          "$_.CreationDate).ToUnixTimeMilliseconds()/1000.0 } }"
+          " | ConvertTo-Json -Compress")
+    try:
+        sortie = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+            capture_output=True, timeout=30,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+        lus = json.loads(sortie.decode("utf-8-sig", "replace") or "[]")
+        return {int(p["pid"]): (p["commande"] or "", float(p["ne"]))
+                for p in (lus if isinstance(lus, list) else [lus])}
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError,
+            TypeError):
+        return None
+
+
+def est_interface(commande):
+    """
+    Est-ce l'INTERFACE de HEC-RAS (ou RAS Mapper), ouverte par l'ingenieur, et
+    non un moteur de calcul ? Un calcul lance en ligne porte « -c », un calcul
+    par COM « -Embedding » : lignes relevees sur poste le 24/12/2026.
+    """
+    c = commande.lower()
+    if re.search(r"(^|[\\/\"])rasmapper\.exe", c):
+        return True
+    return (re.search(r"(^|[\\/\"])ras\.exe", c) is not None
+            and re.search(r"\s-(c|embedding)\b", c) is None)
+
+
+def processus_du_calcul(candidats, details, projets, depart):
+    """
+    Parmi les HEC-RAS apparus pendant le calcul, ceux que NOTRE calcul a
+    lances : les seuls que la chaine ait le droit de fermer.
+
+    « APPARU PENDANT LE CALCUL » NE VEUT PAS DIRE « A NOUS » (audit du
+    24/12/2026, C4). Un calcul dure une a deux heures : une session ouverte
+    entre-temps sur une autre etude, ou les calculs d'une autre extension,
+    etaient tues de force, travail non enregistre compris.
+
+    EST A NOUS ce qui NOMME LE PROJET dans sa ligne de commande sans etre
+    l'interface, ou un HEC-RAS lance par COM (-Embedding) dans la minute qui
+    suit notre lancement. Les processus fils partent avec (taskkill /T). Dans
+    le doute — details illisibles —, on ne ferme rien.
+
+    candidats : {pid: nom} ; details : voir details_processus() ; projets :
+    debuts de chemin du projet, sans l'extension ; depart : heure du lancement.
+    """
+    prefixes = [str(p).lower().replace("/", "\\") + "." for p in projets]
+    a_nous = {}
+    for pid, nom in candidats.items():
+        commande, ne = (details or {}).get(pid, ("", 0.0))
+        c = commande.lower().replace("/", "\\")
+        nomme = (any(p in c for p in prefixes) and not est_interface(commande))
+        par_com = ("-embedding" in c
+                   and 0 <= ne - depart + 1 <= DELAI_LANCEMENT_COM_S)
+        if nomme or par_com:
+            a_nous[pid] = nom
+    return a_nous
 
 
 def fermer_processus(pids):
@@ -3571,7 +3699,37 @@ class PiloteHecRas(Modele):
         _ecrire_texte(chemin, "".join(lignes))
         _controler_relecture(chemin, nom_apport, info["debut"], valeurs, avant)
 
-    def _fermer_orphelins(self, processus_avant):
+    def _hecras_du_calcul(self, processus_avant, depart):
+        """
+        Les HEC-RAS lances par notre calcul et encore vivants : {pid: nom} —
+        voir processus_du_calcul(). Une interface ouverte par l'ingenieur est
+        epargnee, et SIGNALEE une fois : elle peut reecrire le projet.
+        """
+        candidats = orphelins_du_calcul(processus_avant, pids_hecras())
+        if not candidats:
+            return {}
+        details = details_processus(candidats)
+        # LES DEUX ECRITURES DU CHEMIN : lecteur reseau, et son nom complet que
+        # ras-commander passe a HEC-RAS (Path.resolve).
+        projets = {self.dossier / self.nom_projet}
+        try:
+            projets.add(self.dossier.resolve() / self.nom_projet)
+        except OSError:
+            pass
+        ouvertes = [f"{candidats[p]} (PID {p})" for p, (c, _) in
+                    (details or {}).items() if p in candidats
+                    and est_interface(c)]
+        if details is None:
+            ouvertes = [f"{nom} (PID {p})" for p, nom in candidats.items()]
+        if ouvertes and not getattr(self, "_interface_dite", False):
+            self._interface_dite = True
+            print(f"AVERTISSEMENT : HEC-RAS ouvert pendant le calage, et laisse "
+                  f"ouvert : {', '.join(ouvertes)}. S'il porte sur ce projet, "
+                  f"le fermer SANS enregistrer : il reecrirait les fichiers du "
+                  f"calage.", flush=True)
+        return processus_du_calcul(candidats, details, projets, depart)
+
+    def _fermer_orphelins(self, processus_avant, depart):
         """
         Ferme les HEC-RAS que NOTRE calcul a laisses derriere lui.
 
@@ -3581,11 +3739,11 @@ class PiloteHecRas(Modele):
         projet pendant l'essai suivant : c'est ce qui a vide un plan de sa
         geometrie et de son debit. La chaine ne fermait rien.
 
-        Ne ferme QUE ce qui est apparu pendant le calcul : une session
-        ouverte par l'utilisateur sur un autre projet est epargnee. L'echec
-        de la fermeture n'interrompt jamais le calage.
+        Ne ferme QUE ce que ce calcul a lance (_hecras_du_calcul) : une
+        session ouverte par l'utilisateur, avant ou PENDANT le calcul, est
+        epargnee. L'echec de la fermeture n'interrompt jamais le calage.
         """
-        restants = orphelins_du_calcul(processus_avant, pids_hecras())
+        restants = self._hecras_du_calcul(processus_avant, depart)
         if not restants:
             return []
         fermes = fermer_processus(restants)
@@ -3737,15 +3895,15 @@ class PiloteHecRas(Modele):
         # fausse stagnation apres avoir consomme tous ses essais.
         avant = (self.hdf_resultats.stat().st_mtime_ns
                  if self.hdf_resultats.exists() else None)
-        # Photographie des processus HEC-RAS AVANT le calcul : ce qui aura
-        # surgi entre-temps et sera encore vivant apres est un orphelin de
-        # NOTRE calcul, et de personne d'autre.
+        # Photographie des processus HEC-RAS AVANT le calcul : seul ce qui
+        # aura surgi entre-temps peut etre un orphelin de NOTRE calcul. Lequel
+        # l'est, _hecras_du_calcul() le dit.
         processus_avant = pids_hecras() if self.fermer_orphelins else None
         plan = self.dossier / f"{self.nom_projet}.p{self.plan_travail}"
         # PENDANT LE CALCUL : voir plan_detourne(). compute_plan ne rend la
         # main qu'a la fin ; ce fil arrete un HEC-RAS parti sur d'autres plans
-        # avant qu'il ne les recalcule tous. Il ne ferme que les HEC-RAS nes
-        # depuis le lancement, jamais une session de l'utilisateur.
+        # avant qu'il ne les recalcule tous. Il ne ferme que les HEC-RAS
+        # lances par ce calcul, jamais une session de l'utilisateur.
         depart = _heure_du_dossier(self.dossier)
         pids_au_depart = (processus_avant if processus_avant is not None
                           else pids_hecras())
@@ -3757,7 +3915,7 @@ class PiloteHecRas(Modele):
                                       self.plan_travail, depart)
                 if autre:
                     detourne.append((autre, fermer_processus(
-                        orphelins_du_calcul(pids_au_depart, pids_hecras()))))
+                        self._hecras_du_calcul(pids_au_depart, debut))))
                     return
 
         fil = threading.Thread(target=surveiller, daemon=True)
@@ -3796,7 +3954,7 @@ class PiloteHecRas(Modele):
         finally:
             fin.set()
             fil.join(60)
-        self._fermer_orphelins(processus_avant)
+        self._fermer_orphelins(processus_avant, debut)
         self._surveiller_geometrie("apres le calcul")
 
         duree = time.time() - debut
@@ -3857,6 +4015,13 @@ class PiloteHecRas(Modele):
         if ecriture:
             return ResultatCalcul(reussi=False, duree_s=duree,
                                   message=ecriture)
+        inacheve = _calcul_inacheve(self.hdf_resultats,
+                                    self._duree_du_plan(self.plan_travail))
+        if inacheve:
+            return ResultatCalcul(
+                reussi=False, duree_s=duree,
+                message=f"calcul INACHEVE : {inacheve}. "
+                        + _messages_hecras(self.hdf_resultats))
 
         bilan, non_lu = float("nan"), ""
         try:

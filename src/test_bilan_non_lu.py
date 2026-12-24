@@ -51,11 +51,12 @@ def _pilote_bouchonne(monkeypatch, tmp_path, comptes):
     monkeypatch.setattr(p, "_manques_avant_calcul", lambda: [], raising=False)
     monkeypatch.setattr(p, "_surveiller_geometrie", lambda m: None, raising=False)
     monkeypatch.setattr(p, "_par_ras_commander", lambda *a, **k: None, raising=False)
-    monkeypatch.setattr(p, "_fermer_orphelins", lambda a: None, raising=False)
+    monkeypatch.setattr(p, "_fermer_orphelins", lambda *a: None, raising=False)
     monkeypatch.setattr(pilote_hecras, "par_controleur", lambda v: False)
     monkeypatch.setattr(pilote_hecras, "plan_detourne", lambda *a: None)
     monkeypatch.setattr(pilote_hecras, "_series_absentes", lambda h: "")
     monkeypatch.setattr(pilote_hecras, "_erreur_ecriture_geometrie", lambda h: "")
+    monkeypatch.setattr(pilote_hecras, "_calcul_inacheve", lambda h, d: "")
     return p
 
 
