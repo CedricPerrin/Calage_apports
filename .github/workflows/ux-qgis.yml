@@ -104,6 +104,10 @@ jobs:
       - run: python -m pytest src/test_pont_lecture.py src/test_pilote_recadence.py src/test_lecture_hdf.py src/test_recadencage_ecart.py src/test_defauts_mineurs.py src/test_exceptions_brutes.py -q
       # Audit du 24/12/2026 : reprise d'un calage (C1, C2), calcul inachevé (C3), HEC-RAS à fermer (C4).
       - run: python -m pytest src/test_reprise.py src/test_fin_de_calcul.py src/test_bilan_non_lu.py -q
+      # Suite de l'audit : apports justes ou arrêt qui le dit, refus avant calcul, fichiers intacts.
+      - run: python -m pytest src/test_apports_justes.py src/test_protections.py -q
+      # Filets qui n'étaient joués par personne (m13).
+      - run: python -m pytest src/test_bilan_masse_artefact.py src/test_pk_croisements.py src/test_reparation_trace.py -q
 
   qgis:
     runs-on: ubuntu-latest

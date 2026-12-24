@@ -36,8 +36,9 @@ import numpy as np
 import pandas as pd
 
 from calage import (ETAPE_AVEC_APPORTS, ETAPE_SANS_APPORT,
-                    LONGUEUR_MAX_TITRE_PLAN, Modele, PREFIXE_ETAPE_APPORT,
-                    ResultatCalcul, titre_etape)
+                    ETAPE_SANS_APPORT_COURTE, LONGUEUR_MAX_TITRE_PLAN, Modele,
+                    PREFIXE_ETAPE_APPORT, ResultatCalcul,
+                    SUFFIXE_ETAPE_REPRISE, titre_etape)
 
 # LE PLAFOND DE ras-commander, AFFIRME ICI PARCE QUE C'EST ICI QU'IL S'APPLIQUE.
 # jalonner() passe le titre d'etape a clone_plan(new_title=) et
@@ -1093,7 +1094,8 @@ def terrain_de_geometrie(fichier_geometrie):
             return None
         nom = brut.decode("utf-8", "replace") if isinstance(brut, bytes) \
             else str(brut)
-        chemin = (g.parent / nom.strip()).resolve()
+        # HEC-RAS ecrit « .\\Terrain\\T.hdf » ; pathlib lit « / » partout.
+        chemin = (g.parent / nom.strip().replace("\\", "/")).resolve()
         return (chemin, chemin.stat().st_mtime) if chemin.is_file() else None
     except Exception:                                        # noqa: BLE001
         return None
@@ -1270,6 +1272,46 @@ def cartographier_hydrogrammes(fichier_unsteady, nom_zone_2d=None,
             "autres_zones": [],
         }
     return carte
+
+
+def options_du_debit(fichier_unsteady, info):
+    """
+    Ce qui fait que HEC-RAS n'injecte pas le TABLEAU d'une condition limite :
+    multiplicateur, debit minimal, lecture dans un DSS, heure de depart fixe.
+    Une phrase par option active, [] quand le tableau est injecte tel quel.
+
+    La chaine n'ecrit et ne livre que le tableau. Un multiplicateur de 1,5
+    laisse dans un plan livrait 25 m3/s quand HEC-RAS en injectait 37,5,
+    verdict conforme (audit du 24/12/2026, M5).
+
+    info : l'entree de la condition dans cartographier_hydrogrammes().
+    """
+    lignes = _lire_lignes(fichier_unsteady)
+    debut = next(i for i in range(info["debut"], -1, -1)
+                 if lignes[i].startswith(MOTIF_LOCALISATION))
+    fin = next((i for i in range(info["debut"], len(lignes))
+                if lignes[i].startswith(MOTIF_LOCALISATION)), len(lignes))
+    champs = dict(l.split("=", 1) for l in lignes[debut:fin] if "=" in l)
+
+    def valeur(cle, defaut):
+        try:
+            return float(champs.get(cle, defaut))
+        except ValueError:
+            return defaut
+
+    def vrai(cle):
+        return champs.get(cle, "").strip().lower() == "true"
+
+    options = []
+    if (facteur := valeur("Flow Hydrograph QMult", 1.0)) != 1.0:
+        options.append(f"multiplicateur de {facteur:g}")
+    if (plancher := valeur("Flow Hydrograph QMin", 0.0)) > 0.0:
+        options.append(f"débit minimal de {plancher:g} m³/s")
+    if vrai("Use DSS"):
+        options.append("débit lu dans un fichier DSS")
+    if vrai("Use Fixed Start Time"):
+        options.append("heure de départ fixe")
+    return options
 
 
 def lire_hydrogramme_unsteady(fichier_unsteady, debut, fin):
@@ -2068,6 +2110,9 @@ class PiloteHecRas(Modele):
         # Releve par preparer(), verifie a chaque jalonner(). None = pas
         # encore releve, ou geometrie illisible : le controle s'abstient.
         self.objets_geometrie = None
+        # Sections que le calage lira, posees par l'appelant apres la
+        # construction : preparer() verifie qu'elles existent.
+        self.sections_a_lire = ()
         self.originaux = {}            # hydrogrammes de reference, non quantifies
         self.hdf_resultats = None
         self.nb_calculs = 0
@@ -2222,6 +2267,7 @@ class PiloteHecRas(Modele):
         # sept lignes de reference disparaissaient au milieu d'un calage de
         # 26 heures, et l'on ne l'aurait su qu'a la lecture suivante.
         self.objets_geometrie = self._objets_geometrie()
+        self._exiger_sections()
         # TERRAIN DU DEPART : un terrain reecrit en cours de calage fait
         # refaire les tables 2D (et, en 7.0.2, a vide les reference lines du
         # .hdf le 13/11/2026). Surtout, les etapes ne tournent plus sur le
@@ -2299,6 +2345,8 @@ class PiloteHecRas(Modele):
                 f"le debit ne bougerait alors jamais et la boucle tournerait "
                 f"pour rien.")
 
+        self._refuser_options_du_debit()
+
         # AVANT de retenir les hydrogrammes d'origine : le re-cadencage
         # deplace les tableaux dans le fichier et change leurs valeurs.
         self._recadencer_apports()
@@ -2311,6 +2359,46 @@ class PiloteHecRas(Modele):
             f"{self.nom_projet}.p{self.plan_travail}.hdf")
         self._appliquer_pentes_deposees()
         return self.carte
+
+    def _exiger_sections(self):
+        """
+        Refuse le calage quand une section a lire n'est plus dans la
+        geometrie. HEC-RAS, ouvert pendant la composition, peut les effacer en
+        reecrivant sa geometrie : on ne le voyait qu'apres le calcul de
+        reference (audit du 24/12/2026, M11).
+        """
+        if self.objets_geometrie is None or not self.sections_a_lire:
+            return
+        absentes = sorted(set(self.sections_a_lire) - self.objets_geometrie[0])
+        if absentes:
+            raise ValueError(
+                f"section(s) de controle absente(s) de la geometrie "
+                f"{self._geometrie_du_plan(self.plan_travail).name} : "
+                f"{', '.join(absentes)}. HEC-RAS, ouvert pendant la "
+                f"composition, a pu les effacer en enregistrant. Fermer "
+                f"HEC-RAS, recomposer, puis relancer.")
+
+    def _refuser_options_du_debit(self):
+        """
+        Refuse un apport a caler dont HEC-RAS n'injecte pas le tableau, et
+        signale les autres entrees dans ce cas (voir options_du_debit).
+        """
+        refus = []
+        for nom, info in self.carte.items():
+            options = options_du_debit(self.fichier_unsteady, info)
+            if not options:
+                continue
+            if nom in (self.apports_a_caler or ()):
+                refus.append(f"« {nom} » ({', '.join(options)})")
+            else:
+                print(f"AVERTISSEMENT : l'entree « {nom} » porte une option de "
+                      f"debit ({', '.join(options)}). HEC-RAS l'applique ; le "
+                      f"calage la garde telle quelle.", flush=True)
+        if refus:
+            raise ValueError(
+                f"HEC-RAS n'injecterait pas le débit calé : "
+                f"{' ; '.join(refus)}. Retirer cette option dans les données "
+                f"de débit de HEC-RAS (Unsteady Flow Data), puis relancer.")
 
     def _recadencer_apports(self):
         """
@@ -2908,6 +2996,16 @@ class PiloteHecRas(Modele):
         sauvegarde (audit du 11/10/2026).
         """
         efface, designes = [], set()
+        try:
+            self._effacer_homonymes(titre, efface, designes)
+        finally:
+            # MEME SI UN FICHIER RESISTE : le .prj ne declare que ce qui reste.
+            if efface:
+                self._nettoyer_prj()
+        return efface
+
+    def _effacer_homonymes(self, titre, efface, designes):
+        """Le corps de _remplacer_homonymes ; complete « efface »."""
         for chemin in sorted(self.dossier.glob(f"{self.nom_projet}.p[0-9][0-9]")):
             numero = chemin.suffix[2:]
             if numero == str(self.plan_travail).zfill(2) or (
@@ -2926,16 +3024,12 @@ class PiloteHecRas(Modele):
             self._effacer_objet(f"p{numero}")
             self._retirer_resultats_rasmap(numero)
             efface.append(f"p{numero}")
-        if not efface:
-            return []
         for objet in sorted(designes, reverse=True):          # u avant g
             lettre, numero = objet[0], objet[1:]
             cle = "Flow File" if lettre == "u" else "Geom File"
             if not self._utilise_par_un_plan(cle, lettre, numero):
                 self._effacer_objet(objet)
                 efface.append(objet)
-        self._nettoyer_prj()
-        return efface
 
     def _utilise_par_un_plan(self, cle, prefixe, numero):
         """Un plan encore present designe-t-il ce fichier ?"""
@@ -3487,8 +3581,9 @@ class PiloteHecRas(Modele):
           - LE PLAN DE REFERENCE ET LE PLAN COURANT SONT INTOUCHABLES, comme
             partout ailleurs dans cette classe.
           - ON NE RECONNAIT QUE NOS PROPRES TITRES, EXACTS. Un plan dont le
-            titre n'est ni « <prefixe>-sans » ni « <prefixe>-<apport> » pour
-            un apport de la liste reste, quel qu'il soit. PAS DE TEST SUR LE
+            titre n'est ni « <prefixe>-sans », ni « <prefixe>-<apport> », ni
+            « <prefixe>-sans <apport> » (depart d'une reprise) pour un apport
+            de la liste reste, quel qu'il soit. PAS DE TEST SUR LE
             DEBUT DU TITRE : « Q100-… » emporterait les plans du scenario
             « Q100-V2 ».
 
@@ -3510,6 +3605,13 @@ class PiloteHecRas(Modele):
         depart = titre_etape(ETAPE_SANS_APPORT, prefixe)
         etapes = {depart} | {titre_etape(f"{PREFIXE_ETAPE_APPORT}{a}", prefixe)
                              for a in apports}
+        # Le plan de depart d'une REPRISE (pont_hecras._depart_du_calage).
+        for a in apports:
+            try:
+                etapes.add(titre_etape(f"{ETAPE_SANS_APPORT_COURTE} {a}"
+                                       f"{SUFFIXE_ETAPE_REPRISE}", prefixe))
+            except ValueError:
+                pass            # trop long : aucune reprise n'a pu le porter
 
         titres = {}
         for chemin in sorted(
@@ -3545,16 +3647,18 @@ class PiloteHecRas(Modele):
                     "simule": True}
 
         supprimes = []
-        for numero in a_retirer:
-            self._effacer_objet(f"p{numero}")
-            supprimes.append(f"p{numero}")
-        for objet in sorted(designes):
-            lettre, numero = objet[0], objet[1:]
-            cle = "Flow File" if lettre == "u" else "Geom File"
-            if not self._utilise_par_un_plan(cle, lettre, numero):
-                self._effacer_objet(objet)
-                supprimes.append(objet)
-        self._nettoyer_prj()
+        try:
+            for numero in a_retirer:
+                self._effacer_objet(f"p{numero}")
+                supprimes.append(f"p{numero}")
+            for objet in sorted(designes):
+                lettre, numero = objet[0], objet[1:]
+                cle = "Flow File" if lettre == "u" else "Geom File"
+                if not self._utilise_par_un_plan(cle, lettre, numero):
+                    self._effacer_objet(objet)
+                    supprimes.append(objet)
+        finally:
+            self._nettoyer_prj()
         return {"final": final, "etapes": a_retirer, "supprimes": supprimes,
                 "simule": False}
 
@@ -3568,10 +3672,15 @@ class PiloteHecRas(Modele):
         HEC-RAS depose par plan calcule — resultats, run file, journal de
         calcul, conditions initiales — et le journal que la chaine ecrit
         elle-meme a cote.
+
+        LES RESULTATS D'ABORD, L'OBJET LUI-MEME EN DERNIER. Un .hdf ouvert dans
+        QGIS ou RAS Mapper ne s'efface pas : le .pNN partait avant lui, et le
+        .prj declarait un plan absent (audit du 24/12/2026, M8). Rien n'est
+        alors touche, et l'erreur nomme le fichier.
         """
         numero = objet[1:]
         if objet.startswith("p"):
-            motifs = [f".p{numero}", f".p{numero}.hdf", f".p{numero}.tmp.hdf",
+            motifs = [f".p{numero}.hdf", f".p{numero}.tmp.hdf",
                       # .snapshot.hdf : cliche de reprise, ecrit en cours de
                       # calcul. Oublie de cette liste, il laissait 16 Mo par
                       # essai derriere lui.
@@ -3580,15 +3689,22 @@ class PiloteHecRas(Modele):
                       f".p{numero}.computeMsgs.txt",
                       f".b{numero}", f".bco{numero}", f".x{numero}",
                       f".O{numero}", f".r{numero}",
-                      f".ic{numero}", f".ic.o{numero}"]
+                      f".ic{numero}", f".ic.o{numero}", f".p{numero}"]
         elif objet.startswith("g"):
-            motifs = [f".g{numero}", f".g{numero}.hdf"]
+            motifs = [f".g{numero}.hdf", f".g{numero}"]
         else:
-            motifs = [f".u{numero}", f".u{numero}.hdf"]
+            motifs = [f".u{numero}.hdf", f".u{numero}"]
         for suffixe in motifs:
             chemin = self.dossier / f"{self.nom_projet}{suffixe}"
-            if chemin.is_file():
+            if not chemin.is_file():
+                continue
+            try:
                 chemin.unlink()
+            except PermissionError as e:
+                raise PermissionError(
+                    f"« {chemin.name} » est ouvert dans un autre logiciel "
+                    f"(QGIS, RAS Mapper, HEC-RAS…) : « {objet} » n'est pas "
+                    f"effacé. Fermer ce fichier.") from e
         if objet.startswith("p"):
             # Journal de calcul ecrit par la chaine : il ne porte pas le nom du
             # projet, un glob sur les motifs ci-dessus ne l'aurait pas vu.

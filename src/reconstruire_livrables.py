@@ -54,7 +54,7 @@ import parametres                                              # noqa: E402
 from pilote_hecras import (cartographier_hydrogrammes,          # noqa: E402
                            lire_hydrogramme_unsteady)
 from pont_hecras import (_cibles_depuis_classeur,               # noqa: E402
-                         _profil_pour_livrables, lire_serie_hdf)
+                         _nombre_parametre, _profil_pour_livrables, lire_serie_hdf)
 
 
 class ModeleFige:
@@ -190,11 +190,7 @@ def main():
     suivi = Path(args.suivi) if args.suivi else template.parent / "suivi"
 
     def nombre(cle, defaut):
-        v = valeurs.get(cle)
-        try:
-            return float(v) if v is not None and not pd.isna(v) else defaut
-        except (TypeError, ValueError):
-            return defaut
+        return _nombre_parametre(valeurs, cle, defaut)
 
     config = Configuration(
         nb_max_essais=int(nombre("Nb_max_iterations_par_apport", 6)),
@@ -211,6 +207,13 @@ def main():
     if len(fenetres) != len(apports):
         raise SystemExit(
             f"{len(fenetres)} fenetre(s) au journal pour {len(apports)} "
+            f"apport(s) : le journal ne decrit pas ce classeur.")
+    # LES Dt AUSSI : la fenetre est dite en heures de simulation, la cible se
+    # lit sur « fenetre - Dt ». Sans eux, le rapport refait jugeait la cible
+    # au mauvais endroit des que Dt etait grand (audit du 24/12/2026, m12).
+    if len(decalages) != len(apports):
+        raise SystemExit(
+            f"{len(decalages)} decalage(s) au journal pour {len(apports)} "
             f"apport(s) : le journal ne decrit pas ce classeur.")
     historiques = historiques_du_suivi(suivi / "iterations.xlsx", apports)
     avancement = json.loads((suivi / "avancement.json").read_text(encoding="utf-8"))
@@ -230,14 +233,16 @@ def main():
         d = diagnostiquer(t_c, q_c, t_s, q_s,
                           tolerance_volume=config.tolerance_volume,
                           tolerance_pic=config.tolerance_pic,
-                          r_min=config.r_min, fenetre=fenetres[i])
+                          r_min=config.r_min, fenetre=fenetres[i],
+                          decalage_fenetre_h=decalages[i])
         hist = historiques.get(apport, [])
         resultat.apports.append(ResultatApport(
             nom_apport=apport, nom_section=section, valide=bool(d.converge),
             facteur=float("nan"), diagnostic=d, essais=len(hist),
             duree_s=float(consigne.get(apport, {}).get("duree_s") or 0.0),
             motif="" if d.converge else "concordance non atteinte a la relecture",
-            historique=hist, fenetre_principale=fenetres[i]))
+            historique=hist, fenetre_principale=fenetres[i],
+            decalage_fenetre_h=decalages[i]))
         resultat.diagnostics_finaux.append(d)
         resultat.series_finales.append((t_c, q_c, t_s, q_s))
         resultat.nb_calculs += len(hist)

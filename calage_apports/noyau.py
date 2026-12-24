@@ -366,6 +366,11 @@ PAQUETS_HECRAS = (
     # du journal, la ou personne ne le lit (releve le 31/08/2026, second
     # poste). Windows seulement, voir _CODE_VERIF.
     ("win32gui", "pywin32"),
+    # PSUTIL N'EST QUE DANS UN EXTRA DE ras-commander, donc pip ne le pose pas.
+    # Son compute_plan() refuse pourtant de lancer un calcul sans lui : sur un
+    # poste neuf, « Installer… » reussissait et le premier calcul echouait
+    # (audit du 24/12/2026, M4).
+    ("psutil", "psutil"),
 )
 
 
@@ -567,7 +572,10 @@ def emplacement_venv_hecras():
     return dossier_donnees_plugin() / "venv-hecras"
 
 
-PYTHON_MINIMUM = (3, 9)
+# CELUI DE ras-commander, qui l'exige depuis la 0.99 au moins. 3.9 etait
+# accepte : pip refusait alors ras-commander, apres la creation de
+# l'environnement (audit du 24/12/2026, m11).
+PYTHON_MINIMUM = (3, 10)
 
 # CE QUI DISQUALIFIE UN CANDIDAT SANS MEME L'ESSAYER. Les alias d'execution
 # Windows sont des fichiers de zero octet dont le seul role est d'afficher
@@ -901,6 +909,13 @@ def installer_interpreteur(python_base, journal=None, *, cible=None):
     except Exception as e:                                   # noqa: BLE001
         return None, f"installation impossible : {e}"
     if resultat.returncode != 0:
+        # L'ENVIRONNEMENT RESTE D'UN ESSAI AVEC UN PYTHON TROP ANCIEN : il
+        # est reutilise a chaque clic, et echouerait toujours.
+        if _python_utilisable(interpreteur) is None:
+            return None, (
+                f"l'environnement {cible} emploie un Python inutilisable ou "
+                f"antérieur à {'.'.join(map(str, PYTHON_MINIMUM))}. Renommer "
+                f"ou supprimer ce dossier, puis recommencer.")
         return None, (f"pip a echoue (code {resultat.returncode}) :\n"
                       f"{(resultat.stderr or resultat.stdout or '')[-2000:]}")
     dire("Installation terminée, vérification…")
@@ -1466,7 +1481,8 @@ def composer_classeur(saisie, paquet, suivre=None):
     pentes, motif_pentes = pentes_locales_apports(
         parametres["Dossier_projet_HECRAS"], parametres["Nom_projet"],
         parametres["Geometrie_reference"], paquet["axe"],
-        parametres["Nom_zone_2D"], appariement.get("pk_apports"))
+        parametres["Nom_zone_2D"], appariement.get("pk_apports"),
+        sens=parametres["Sens_axe"], pk_origine=parametres["PK_origine_m"])
 
     # str(), PAS Path : Qt refuse un Path la ou il attend une chaine, et
     # QFileDialog.getOpenFileName leve « argument 3 has unexpected type
@@ -1492,7 +1508,8 @@ def composer_classeur(saisie, paquet, suivre=None):
 
 
 def pentes_locales_apports(dossier_projet, nom_projet, geometrie, chemin_axe,
-                           nom_zone_2d, pk_apports):
+                           nom_zone_2d, pk_apports, sens="amont_aval",
+                           pk_origine=0.0):
     """
     Pente du fond au droit de chaque apport, pour PRE-REMPLIR la colonne
     Pente_m_par_m du classeur.
@@ -1515,9 +1532,9 @@ def pentes_locales_apports(dossier_projet, nom_projet, geometrie, chemin_axe,
     apports n'est jamais remplie ».
 
     geometrie : numero ou nom du fichier de geometrie (« 03 » ou « g03 »).
-    pk_apports : {nom_apport: PK en m}, tel que apparier_paquet le rend — donc
-        deja dans la convention de PK du sens retenu. Le pont ne les recalcule
-        pas.
+    pk_apports : {nom_apport: PK en m}, tel que apparier_paquet le rend.
+    sens, pk_origine : la convention dans laquelle il les a comptes. Le pont y
+        ramene le profil, qui suit le trace de l'axe.
 
     Retourne (pentes, motif) : {nom_apport: pente}, VIDE si la pente n'est pas
     calculable — geometrie non pretraitee par HEC-RAS (pas de .gXX.hdf),
@@ -1538,6 +1555,7 @@ def pentes_locales_apports(dossier_projet, nom_projet, geometrie, chemin_axe,
             "pentes", "--geometrie", str(hdf),
             "--axe", str(chemin_axe),
             *(("--zone", str(nom_zone_2d)) if nom_zone_2d else ()),
+            "--sens", str(sens), f"--pk-origine={float(pk_origine)}",
             "--pk-apports", json.dumps(
                 {str(n): float(pk) for n, pk in pk_apports.items()
                  if pk is not None}))
@@ -2469,6 +2487,11 @@ def prolonger_cibles(chemin_classeur, duree_h):
     Prolonge les hydrogrammes cibles jusqu'a duree_h, EN COMPLETANT PAR DES
     ZEROS. Retourne {"ajoutees", "duree_avant_h", "duree_apres_h", "colonnes"}.
 
+    CHAQUE COLONNE EST COMPLETEE DEPUIS SA PROPRE FIN. Les zeros ne partaient
+    que de la derniere ligne de temps : une colonne plus courte que les autres
+    gardait un trou, que la lecture remplissait par une rampe — 7 % de volume
+    en plus sur un cas d'essai (audit du 24/12/2026, M9).
+
     POURQUOI ZERO ET NON LA DERNIERE VALEUR. Une cible qui s'arrete avant la
     fin de la simulation decrit une crue DEJA RETOMBEE : zero est la mesure,
     pas une commodite. Prolonger a la derniere valeur connue — ce que fait
@@ -2529,14 +2552,25 @@ def prolonger_cibles(chemin_classeur, duree_h):
         ligne += 1
         ajoutees += 1
         feuille.cell(row=ligne, column=col_temps, value=round(instant, 6))
-        for colonne in colonnes:
-            feuille.cell(row=ligne, column=colonne, value=0.0)
 
-    if ajoutees:
+    completees = []
+    for colonne in colonnes:
+        dernier = max((n for n in range(2, ligne + 1) if isinstance(
+            feuille.cell(row=n, column=colonne).value, (int, float))),
+            default=None)
+        # Une colonne sans un seul nombre est une cible pas encore saisie :
+        # des zeros la feraient passer pour remplie.
+        if dernier is None or dernier == ligne:
+            continue
+        for n in range(dernier + 1, ligne + 1):
+            feuille.cell(row=n, column=colonne, value=0.0)
+        completees.append(entetes[colonne - 1])
+
+    if ajoutees or completees:
         classeur.save(chemin_classeur)
     return {"ajoutees": ajoutees, "duree_avant_h": derniere_h,
             "duree_apres_h": instant, "pas_h": pas_h,
-            "colonnes": [entetes[c - 1] for c in colonnes]}
+            "colonnes": completees}
 
 
 def _colonnes_entete(feuille):
@@ -2803,31 +2837,6 @@ def controler_paquet(chemin_classeur):
             f"controle contre le modele non effectue : {e}"))
 
     return anomalies, tableau, prolongation
-
-
-def chemins_du_classeur(chemin_classeur):
-    """
-    Chemins des shapefiles et sens de l'axe, relus DANS le classeur.
-
-    Le plugin doit pouvoir controler un paquet compose lors d'une session
-    precedente : se fier a ce qui est en memoire priverait l'utilisateur de la
-    couche des PK des qu'il rouvre QGIS.
-    """
-    valeurs = lire_parametres(chemin_classeur)
-
-    def chemin(cle):
-        v = valeurs.get(cle)
-        if v is None or not str(v).strip():
-            return None
-        p = Path(str(v))
-        return p if p.exists() else None
-
-    return {
-        "sections": chemin("Fichier_SHP_Sections"),
-        "apports": chemin("Fichier_SHP_Apports"),
-        "axe": chemin("Fichier_SHP_Axe"),
-        "sens": str(valeurs.get("Sens_axe", "amont_aval") or "amont_aval").strip(),
-    }
 
 
 def dossier_suivi_du_classeur(chemin_classeur):

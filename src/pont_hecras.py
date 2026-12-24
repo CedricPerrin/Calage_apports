@@ -642,6 +642,12 @@ def _appliquer_pentes(pilote, chemin_template, apports):
               flush=True)
 
 
+def _convention_pk(valeurs):
+    """(sens de l'axe, PK d'origine en m), tels que les PK sont comptes."""
+    return (_texte_parametre(valeurs, "Sens_axe") or "amont_aval",
+            _nombre_parametre(valeurs, "PK_origine_m", 0.0))
+
+
 def _pentes_deduites(pilote, chemin_template, apports):
     """
     Pente locale du fond au droit de chaque apport, depuis le profil en long.
@@ -684,9 +690,11 @@ def _pentes_deduites(pilote, chemin_template, apports):
             return {}
         # profil_depuis_modele attend la GEOMETRIE de l'axe, pas son chemin.
         geometrie_axe, _ = geo.lire_axe(Path(str(axe)))
-        profil = geo.profil_depuis_modele(
-            str(hdf), geometrie_axe, nom_zone_2d=pilote.nom_zone_2d,
-            avec_ligne_eau=False)
+        profil = geo.profil_dans_le_sens(
+            geo.profil_depuis_modele(
+                str(hdf), geometrie_axe, nom_zone_2d=pilote.nom_zone_2d,
+                avec_ligne_eau=False),
+            geometrie_axe.length, *_convention_pk(valeurs))
 
         pk = dict(zip(tableau["Apport"].astype(str),
                       tableau["PK apport (m)"].astype(float)))
@@ -769,30 +777,20 @@ def _profil_pour_livrables(pilote, chemin_template, resultat):
                   f"{inconnus}, figure non produite", flush=True)
             return rien
 
-        def _nombre(cle, defaut):
-            brut = valeurs.get(cle)
-            try:
-                return defaut if brut is None or pd.isna(brut) else float(brut)
-            except (TypeError, ValueError):
-                return defaut
-
         # Les trois reglages du classeur qui commandent le profil restaient
         # lettre morte, faute d'appel : le pas d'echantillonnage, l'origine des
         # PK, et la distance au-dela de laquelle l'axe est tenu pour sorti du
         # maillage.
-        pk_origine = _nombre("PK_origine_m", 0.0)
         axe, _ = geo.lire_axe(Path(str(fichier_axe)))
         profil = geo.profil_depuis_modele(
             str(hdf), axe, nom_zone_2d=pilote.nom_zone_2d,
-            pas=_nombre("Pas_profil_m", 25.0), pk_origine=pk_origine,
-            distance_max_m=_nombre("Distance_max_axe_maillage_m", None))
+            pas=_nombre_parametre(valeurs, "Pas_profil_m", 25.0),
+            distance_max_m=_nombre_parametre(
+                valeurs, "Distance_max_axe_maillage_m", None))
 
-        # MEME CONVENTION DE PK que controler_geometrie, qui applique Sens_axe
-        # (calculer_pk : « longueur - s » quand l'axe est dessine de l'aval
-        # vers l'amont). Le profil, lui, suit toujours le sens du trace.
-        if str(valeurs.get("Sens_axe", "amont_aval")).strip() == "aval_amont":
-            profil = profil.assign(
-                pk_m=axe.length - (profil["pk_m"] - pk_origine) + pk_origine)
+        # MEME CONVENTION DE PK que controler_geometrie.
+        profil = geo.profil_dans_le_sens(profil, axe.length,
+                                         *_convention_pk(valeurs))
 
         print(f"   profil en long de synthese : {len(profil)} points, "
               f"PK {float(profil['pk_m'].min()):.0f} → "
@@ -866,7 +864,7 @@ def _controler_apports_dans_unsteady(chemin_template):
     """
     import pandas as pd
     import controle_donnees as cd
-    from pilote_hecras import cartographier_hydrogrammes
+    from pilote_hecras import cartographier_hydrogrammes, options_du_debit
 
     try:
         valeurs = parametres.lire(chemin_template)
@@ -898,15 +896,22 @@ def _controler_apports_dans_unsteady(chemin_template):
 
     zone = str(valeurs.get("Nom_zone_2D", "")).strip() or None
     try:
-        presentes = set(cartographier_hydrogrammes(fichier, zone))
+        presentes = cartographier_hydrogrammes(fichier, zone)
+        anomalies = [
+            (cd.ERREUR,
+             f"apport « {a} » : HEC-RAS n'injecterait pas le débit calé "
+             f"({', '.join(options)}). Retirer cette option dans les données "
+             f"de débit de HEC-RAS (Unsteady Flow Data)")
+            for a in apports if a in presentes
+            and (options := options_du_debit(fichier, presentes[a]))]
     except Exception as e:
         return [(cd.AVERTISSEMENT,
                  f"lecture de {fichier.name} impossible : {e}")]
 
     absents = [a for a in apports if a not in presentes]
     if not absents:
-        return []
-    return [(cd.ERREUR,
+        return anomalies
+    return anomalies + [(cd.ERREUR,
              f"apport(s) sans hydrogramme dans « {fichier.name} » (designe "
              f"par {origine}) : {', '.join(absents)}. Presents : "
              f"{sorted(presentes) or 'aucun'}. Une ligne d'injection presente "
@@ -1224,11 +1229,11 @@ def commande_pentes(args):
     QGIS (voir l'en-tete de ce fichier). L'echec, avale par un except, laissait
     la colonne vide a chaque composition sans jamais rien dire.
 
-    --pk-apports : JSON {nom_apport: PK en m}, dans la MEME convention de PK
-    que celle qui a servi a apparier les objets (Sens_axe). Le pont ne les
-    recalcule pas : il ne connait ni l'axe normalise du plugin ni le sens
-    retenu, et deux conventions differentes placeraient les apports a l'envers
-    du profil.
+    --pk-apports : JSON {nom_apport: PK en m}, tels que l'appariement les a
+    comptes ; --sens et --pk-origine disent dans quelle convention. Le profil,
+    lui, suit le trace de l'axe : il y est ramene ici. Sans cela, un axe trace
+    d'aval en amont, ou un PK d'origine non nul, donnait a chaque apport la
+    pente d'un autre endroit (audit du 24/12/2026, M10).
 
     Repond {"ok": true, "pentes": {...}, "motif": ""}. Une pente non
     calculable n'est PAS une erreur : la case reste vide et le calage la
@@ -1255,9 +1260,11 @@ def commande_pentes(args):
 
     # profil_depuis_modele attend la GEOMETRIE de l'axe, pas son chemin.
     geometrie_axe, _ = geo.lire_axe(axe)
-    profil = geo.profil_depuis_modele(
-        str(hdf), geometrie_axe, nom_zone_2d=args.zone or None,
-        avec_ligne_eau=False)
+    profil = geo.profil_dans_le_sens(
+        geo.profil_depuis_modele(
+            str(hdf), geometrie_axe, nom_zone_2d=args.zone or None,
+            avec_ligne_eau=False),
+        geometrie_axe.length, args.sens, args.pk_origine)
 
     pentes = {str(nom): p for nom, valeur in pk.items()
               if valeur is not None
@@ -1518,13 +1525,26 @@ def _texte_parametre(valeurs, cle, defaut=""):
 
 
 def _nombre_parametre(valeurs, cle, defaut):
-    """Valeur numerique d'un parametre du classeur, defaut si vide ou illisible."""
+    """
+    Valeur numerique d'un parametre du classeur, defaut s'il est vide.
+
+    LA VIRGULE DECIMALE EST LUE, ET UNE VALEUR ILLISIBLE SE DIT (audit du
+    24/12/2026, m5) : « 2,5 » ou « 30h » devenait la valeur par defaut sans un
+    mot, et le calage tournait avec un reglage que personne n'avait demande.
+    """
     import pandas as pd
 
     v = valeurs.get(cle)
+    if v is None or pd.isna(v) or str(v).strip() == "":
+        return defaut
     try:
-        return float(v) if v is not None and not pd.isna(v) else defaut
+        return float(str(v).strip().replace(",", ".")
+                     if isinstance(v, str) else v)
     except (TypeError, ValueError):
+        print(f"AVERTISSEMENT : parametre « {cle} » illisible (« {v} ») : "
+              + (f"la valeur par defaut {defaut:g} est employee"
+                 if defaut is not None else "il est ignore")
+              + ". Ecrire un nombre seul.", flush=True)
         return defaut
 
 
@@ -1562,8 +1582,9 @@ def _cibles_depuis_classeur(chemin_template, journal=None):
     tout de suite qu'echouer des heures plus tard sur le premier apport
     concerne.
 
-    CHAQUE CIBLE PLUS GROSSIERE QUE 6 MIN EST RAMENEE A CE PAS
-    (criteres.PAS_ENTREE_H), celui de l'apport ecrit dans l'unsteady : un HSMF
+    CHAQUE CIBLE PLUS GROSSIERE QUE 6 MIN EST RAMENEE A CE PAS, OU A 5 MIN
+    quand elle est au pas de 10, 15 ou 20 min (criteres.normaliser_entree) —
+    celui de l'apport ecrit dans l'unsteady : un HSMF
     colle a la main arrive au pas de sa source, horaire le plus souvent, et le
     recalage temporel comme la forme injectee dans le modele en heritent telle
     quelle — calage.py les reprend directement sur la base de temps de la
@@ -1575,7 +1596,7 @@ def _cibles_depuis_classeur(chemin_template, journal=None):
     import numpy as np
     import pandas as pd
 
-    from criteres import PAS_ENTREE_H, normaliser_entree
+    from criteres import normaliser_entree, pas_serie_h
 
     # LES FEUILLES ET LES COLONNES, NOMMEES, OU RIEN : pandas dirait « Worksheet
     # named 'Cibles' not found », et next() leverait StopIteration.
@@ -1663,7 +1684,7 @@ def _cibles_depuis_classeur(chemin_template, journal=None):
             # pas a un bout de phrase qui changerait avec la phrase.
             journal(f"AVERTISSEMENT : cible « {nom_cible} » : pas de temps "
                     f"{60 * pas_initial:g} min → converti en "
-                    f"{60 * PAS_ENTREE_H:g} min")
+                    f"{60 * pas_serie_h(t_cible):g} min")
         apports.append(str(ligne[col_apport]))
         sections.append(section)
         cibles.append((t_cible, q_cible))
@@ -2151,6 +2172,7 @@ def commande_caler(args):
     # majoree de 20 %. Elle est appliquee ICI et non a la creation de
     # l'injection : le classeur n'existait pas encore a ce moment-la.
     _appliquer_pentes(pilote, chemin_template, apports)
+    pilote.sections_a_lire = tuple(sections)
 
     print(f"Calage : {len(apports)} apport(s), plan de reference "
          f"{plan_reference}", flush=True)
@@ -2251,7 +2273,12 @@ def construire_analyseur():
     a.add_argument("--zone", default=None, help="zone d'ecoulement 2D")
     a.add_argument("--pk-apports", dest="pk_apports", required=True,
                    help="JSON {nom_apport: PK en m}, dans la convention de PK "
-                        "de l'appelant (Sens_axe)")
+                        "de l'appelant (--sens, --pk-origine)")
+    a.add_argument("--sens", default="amont_aval",
+                   choices=("amont_aval", "aval_amont"),
+                   help="sens de dessin de l'axe (Sens_axe)")
+    a.add_argument("--pk-origine", dest="pk_origine", type=float, default=0.0,
+                   help="PK du debut de l'axe, en m (PK_origine_m)")
     a.set_defaults(fonction=commande_pentes)
 
     a = sous.add_parser("controler-modele",

@@ -27,8 +27,32 @@ Consigne de Cédric du même jour : corriger directement sur `main`, rien de pub
 - **À essayer sur poste** : une reprise réelle ; un calcul rendu instable (libellé de
   « Solution », retour du contrôleur COM en 7.0.2) ; HEC-RAS ouvert pendant un calage ; la
   question de fin, puis « Recalculer le plan final ».
-- **Restent ouverts** : M1 à M5, M7 à M11 et les mineurs, sauf m3. M2 et M3 touchent encore
-  les résultats (durée trop courte, alertes bloquantes ignorées par la boucle).
+
+**Suite, le même jour.** Consigne : « Corrige tout ce qui ne nécessite pas mon arbitrage ».
+
+- **Résultats.** M2 : `calage._corriger_calendrier`, `_prolonger_residuel`,
+  `_fin_de_l_evenement`. M3 : `calage._fenetre_non_simulee` (couverture seule ; un décalage
+  plus long que la fenêtre reste jugé à la fin, comme avant). M5 :
+  `pilote_hecras.options_du_debit`, au contrôle et dans `preparer()`. M7 :
+  `calage._fenetre_de_la_cible`. M9 : `noyau.prolonger_cibles`, colonne par colonne. M10 :
+  `geometrie.profil_dans_le_sens`. m2 : `criteres._pas_de_densification`. m5 :
+  `pont_hecras._nombre_parametre`. m6 : `ResultatCalage.bilan_masse_pct`. m12 :
+  `reconstruire_livrables`.
+- **Protections.** M1 : `plugin._lancement_sans_etat`. M4 : `psutil` dans `PAQUETS_HECRAS`. M8 :
+  `PiloteHecRas._effacer_objet`, le `.hdf` d'abord. M11 : refus de composer HEC-RAS ouvert,
+  `PiloteHecRas._exiger_sections`. m7 : `geometrie.ecrire_dans_geometrie` rend le fichier tel
+  quel en cas d'échec. m8 : `plugin._lignes_nommees`. m9 : `elaguer_etapes`. m10 : message
+  « Projection supposée ». m11 : `PYTHON_MINIMUM = (3, 10)`.
+- **Entretien.** m13 : `reference_pilote_recadence.json` refigé (retard du changement de format
+  des débits du 16/12 ; écart maximal 0,005 m³/s, seule différence) ; trois filets oubliés
+  rejoignent la CI ; `terrain_de_geometrie` lit aussi le chemin hors de Windows. m14 :
+  `noyau.chemins_du_classeur` retiré ; `_coherence_decalage` reste, le banc s'en sert.
+- **Références** : là où l'ancien et le nouveau s'accordent à la tolérance du filet, l'ancien
+  reste au bit près. Changent : la colonne du bilan de masse (tous les cas), les durées de
+  `douze_apports…` (un calcul de plus), la figure du profil de `debit_de_base…` (écart de
+  12,7 % à 0), les réglages illisibles dits au journal, les arguments `sens` et `pk_origine`.
+- **Tests** : `src/test_apports_justes.py`, `src/test_protections.py`, trois cas de fenêtre.
+- **Attendent une décision** : m1 et m4 (voir `STATUT.txt` § 1).
 
 ## 16 décembre 2026 (correctifs de l'audit de code, sans montée de version, non poussés)
 

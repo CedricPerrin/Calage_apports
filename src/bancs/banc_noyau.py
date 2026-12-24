@@ -59,7 +59,7 @@ def site_packages(venv):
     ailleurs — et le « 3.x » ne se devine pas. sysconfig ne repond pas
     non plus : sur les distributions qui le corrigent, il rend
     « local/lib/python3.x/dist-packages », que venv ne cree pas, et
-    get_preferred_scheme demande 3.10 quand PYTHON_MINIMUM est (3, 9).
+    get_preferred_scheme demande 3.10, comme PYTHON_MINIMUM.
     On lit donc la disposition sur le venv lui-meme.
 
     DEUX BANCS EN ONT BESOIN — les 9 et 10 — et une seule definition les

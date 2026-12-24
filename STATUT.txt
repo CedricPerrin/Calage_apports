@@ -27,8 +27,23 @@ ARCHIVE. Les quatre defauts critiques de l'audit du 24/12/2026 (C1 a C4) et deux
 decisions de Cedric du meme jour : alerte quand l'apport depasse la cible (2.1),
 dernier calcul propose sur la duree d'origine (2.6). Regles en 2.1, 2.3, 2.6 et
 2.7 ; detail et limites dans CHECKPOINT.md. JAMAIS ESSAYE SUR UN CALCUL HEC-RAS
-REEL. Les onze majeurs et quatorze mineurs de l'audit restent ouverts, sauf M6
-et m3.
+REEL.
+  SUITE, LE MEME JOUR (« Corrige tout ce qui ne necessite pas mon arbitrage ») :
+  les majeurs et les mineurs de l'audit, sauf deux qui attendent une decision —
+  m1 (refuser au lancement une colonne de temps en desordre ; choix tenu en 5.7)
+  et m4 (une fenetre imposee se lit-elle en heures de la cible ou de la
+  simulation ?). Ce qui change pour l'ingenieur :
+    - DUREE SIMULEE (2.6) : allongee quand le modele route plus lentement que
+      les cibles ; un calcul trop court est refait, memes apports. Ce qui n'a pas
+      pu etre simule est dit dans la synthese ;
+    - ARRET (2.4) des qu'un essai couvre moins de 90 % de la fenetre jugee ;
+    - REFUS avant tout calcul : multiplicateur, debit minimal, DSS ou heure fixe
+      sur un apport a caler ; section absente de la geometrie ; composition avec
+      HEC-RAS ouvert ;
+    - CIBLES au pas de 10, 15 ou 20 min : 5 min au lieu de 6, la pointe reste ;
+    - PROFIL EN LONG, PENTES et TABLEAU DE BORD corriges : une etude livree avec
+      un Dt de plusieurs heures, un axe trace d'aval en amont ou un PK d'origine
+      non nul est a relire (figure du profil, colonne Pente_m_par_m).
 
 VERSION 0.9.40 — 18 NOVEMBRE 2026, POUSSEE DIRECTEMENT SUR main. DEMANDE DE
 L'UTILISATEUR DU 18/11 : « rajouter une ligne dans les parametres pour indiquer a
@@ -2320,6 +2335,10 @@ tolerances ont ete declarees NON CONFORMES apres 26 h de calcul (section
 
 2.4  CE QUI ARRETE LA RECHERCHE SUR UN APPORT
 --------------------------------------------------------------------------
+  0. (24/12/2026) MOINS DE 90 % DE LA FENETRE JUGEE SIMULEE : arret des le
+     premier essai, avant de regarder les trois grandeurs. Elles sont justes sur
+     le morceau simule, et la duree ne change pas d'un essai a l'autre
+     (calage._fenetre_non_simulee, meme seuil que criteres.COUVERTURE_MIN) ;
   1. CONCORDANCE atteinte (volume, pointe et forme simultanement) ;
   2. AVANT TOUT CALCUL, la section recoit DEJA au moins autant que la cible
      (max de l'ecart <= 0) : un apport ne sait qu'ajouter du debit. C'est le
@@ -2570,6 +2589,17 @@ APRES CORRECTIF, PLUS AUCUNE FENETRE JUGEE N'EST TRONQUEE sur ce modele : la
 plus haute borne jugee tombe a 35,5 h sous le plafond de 36, et seul le
 dernier apport perd 1,5 h de MARGE (voir 2.2 bis). Le manque de 3 h annonce
 le 31/08 au matin etait un artefact du bug, ou tf valait 81,5 h a SUH12.
+
+LE CALENDRIER EST UNE PREVISION, CORRIGEE AU FIL DE L'EAU (24/12/2026, audit
+M2). A apports nuls, le Dt d'une section aval n'est pas le bon : un modele qui
+route plus lentement que les cibles sortait de la duree prevue, et le dernier
+apport perdait 10 % de volume, verdict conforme. Deux gestes :
+  - _corriger_calendrier reporte sur la section suivante l'ecart entre le Dt
+    mesure et celui de la reference, au-dela de marge_duree_h ;
+  - _prolonger_residuel refait le calcul precedent, memes apports, quand plus de
+    2,5 % du volume de l'apport (la moitie de la tolerance) tombe apres sa fin.
+    Un calcul de plus, nomme au journal. Au plafond du plan de depart, rien a
+    refaire : la synthese le dit.
 
 LE CALENDRIER EST ETABLI SUR LE CALCUL DE REFERENCE, et pas ailleurs
 (calage._calendrier_durees). Dans la boucle, le residuel de l'apport N se lit

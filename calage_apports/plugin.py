@@ -25,7 +25,7 @@ import os
 import shutil
 import tempfile
 import traceback
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from qgis.core import (
@@ -814,7 +814,7 @@ centaines de Mo et quelques minutes, pendant lesquelles QGIS reste utilisable.</
 </ol>
 <p><b>Et s'il n'y a aucun Python sur le poste ?</b> Le diagnostic le dit au
 lieu d'ouvrir un sélecteur de fichier devant lequel on n'a rien à répondre :
-installer Python 3.9 ou plus depuis <tt>python.org</tt> en cochant <i>Add
+installer Python 3.10 ou plus depuis <tt>python.org</tt> en cochant <i>Add
 python.exe to PATH</i>, puis relancer QGIS. Le Python livré <i>avec QGIS</i>
 convient également, et le bouton le propose de lui-même.</p>
 <p>Les <tt>python.exe</tt> de <tt>WindowsApps</tt> n'en sont pas : ce sont des
@@ -3081,6 +3081,12 @@ class DialogueParametrage(QDialog):
             return
 
         self.crs_modele = reponse.get("crs") or "EPSG:2154"
+        if not reponse.get("crs"):
+            self._signaler(
+                "Projection supposée",
+                "Le modèle HEC-RAS ne dit pas sa projection : Lambert-93 "
+                "(EPSG:2154) est pris. Vérifier que les couches tombent au "
+                "bon endroit sur la carte.", Qgis.MessageLevel.Warning, 0)
         self.geom_couches = numero_geom
         projet = QgsProject.instance()
 
@@ -4100,6 +4106,32 @@ class DialogueParametrage(QDialog):
                 "<b>Plans d’étape conservés.</b> Vous pourrez consulter les résultats "
                 "intermédiaires et reprendre une séquence interrompue.")
 
+    @staticmethod
+    def _lignes_nommees(couche_s, couche_a):
+        """
+        (sections, injections) en GeoDataFrame, chaque ligne nommee.
+
+        LES MEMES NOMS DANS LE MODELE ET DANS LE PAQUET : une ligne sans nom
+        s'ecrivait « SC2 » dans la geometrie et « Sections de contrôle
+        (HEC-RAS)_02 » dans l'Excel (audit du 24/12/2026, m8).
+        """
+        # Noms deja presents dans L'UNE OU L'AUTRE couche : une entite SANS
+        # NOM ne doit pas en reprendre un deja utilise par sa voisine, sous
+        # peine de rendre l'appariement indecidable. Les noms deja presents
+        # dans le modele, eux, ne sont plus a eviter : le remplacement est
+        # desormais systematique.
+        deja = set()
+        for source in (couche_s, couche_a):
+            deja |= {str(e["nom"]) for e in source.getFeatures() if e["nom"]}
+        lignes = []
+        for couche, prefixe in ((couche_s, PREFIXE_SECTION),
+                                (couche_a, PREFIXE_APPORT)):
+            gdf = couche_vers_gdf(couche, prefixe_defaut=prefixe,
+                                  noms_pris=deja)
+            deja |= set(gdf["nom"])
+            lignes.append(gdf)
+        return lignes
+
     def _ecrire_dans_geometrie(self):
         """
         Écrit les sections et injections des couches CHARGÉES (onglet 1,
@@ -4149,23 +4181,9 @@ class DialogueParametrage(QDialog):
         geometrie = dossier / f"{projet}.g{numero_geom}"
         unsteady = dossier / f"{projet}.u{self._unsteady_effective()}"
 
-        # Noms deja presents dans L'UNE OU L'AUTRE couche : une entite SANS
-        # NOM ne doit pas en reprendre un deja utilise par sa voisine, sous
-        # peine de rendre l'appariement indecidable. Les noms deja presents
-        # dans le modele, eux, ne sont plus a eviter : le remplacement est
-        # desormais systematique.
-        deja = set()
-        for source in (couche_s, couche_a):
-            deja |= {str(e["nom"]) for e in source.getFeatures() if e["nom"]}
-
         resume = []
-        for couche, genre in ((couche_s, "sections"), (couche_a, "injections")):
-            gdf = couche_vers_gdf(
-                couche,
-                prefixe_defaut=(PREFIXE_SECTION if genre == "sections"
-                                else PREFIXE_APPORT),
-                noms_pris=deja)
-            deja |= set(gdf["nom"])
+        for gdf, genre in zip(self._lignes_nommees(couche_s, couche_a),
+                              ("sections", "injections")):
             if gdf.empty:
                 resume.append(f"aucune couche « {genre} » à écrire")
                 continue
@@ -4520,6 +4538,9 @@ class DialogueParametrage(QDialog):
         try:
             dossier = self._dossier_suivi()
             etat = noyau.lire_avancement(dossier) if dossier else None
+            lance = self._lancement_sans_etat(etat)
+            if lance is not None:
+                return lance
             if not etat or etat.get("termine"):
                 return None
             return etat if noyau.processus_vivant(etat.get("pid")) else None
@@ -4527,6 +4548,32 @@ class DialogueParametrage(QDialog):
             # Ne jamais empecher l'action a cause du garde-fou lui-meme.
             journaliser("Detection d'un calage en cours", e)
             return None
+
+    def _lancement_sans_etat(self, etat):
+        """
+        Le calage que cette fenetre vient de lancer et qui n'a encore rien
+        ecrit, sous la forme d'un etat ; None sinon.
+
+        Il s'ecoule une dizaine de secondes avant son premier avancement.json :
+        deux clics rapproches lancaient deux calages sur les memes plans, et le
+        second effacait ceux du premier (audit du 24/12/2026, M1). Passe
+        DELAI_PREMIER_ETAT_S, il est tenu pour mort au demarrage — le PID de
+        Popen ne permet pas de le dire plus tot (voir page_suivi).
+        """
+        if not self.instant_lance:
+            return None
+        depuis = datetime.now() - self.instant_lance
+        if depuis.total_seconds() > DELAI_PREMIER_ETAT_S:
+            return None
+        try:
+            debut = datetime.fromisoformat((etat or {})["debut"])
+        except (KeyError, TypeError, ValueError):
+            debut = None
+        # Une seconde : « debut » est ecrit a la seconde (voir page_suivi).
+        if debut is not None and debut >= self.instant_lance - timedelta(
+                seconds=1):
+            return None
+        return {"titre": "Calage lancé à l'instant", "pid": self.pid_lance}
 
     def _confirmer_malgre_calage(self, consequence, geste="Continuer"):
         """
@@ -5365,9 +5412,8 @@ class DialogueParametrage(QDialog):
             return
         self._signaler(
             "Prolongation",
-            f"{bilan['ajoutees']} pas de temps ajoutés à "
-            f"{compte(len(bilan['colonnes']), 'colonne')}, de "
-            f"{nombre(bilan['duree_avant_h'], 2)} h à {nombre(bilan['duree_apres_h'], 2)} h, "
+            f"{compte(len(bilan['colonnes']), 'colonne complétée', 'colonnes complétées')} par des zéros "
+            f"jusqu'à {nombre(bilan['duree_apres_h'], 2)} h, "
             f"au pas de {format(60 * bilan['pas_h'], 'g').replace('.', ',')} min. Cliquer de nouveau "
             f"« {BOUTON_GEOMETRIE} » (étape Paramètres) pour vérifier.", Qgis.MessageLevel.Success, 0)
 
@@ -5649,6 +5695,14 @@ class DialogueParametrage(QDialog):
                 dossier_sortie=dossier_sortie)
             if refus:
                 raise ValueError(refus)
+            # HEC-RAS OUVERT : ON REFUSE ICI AUSSI (audit du 24/12/2026, M11).
+            # En se fermant, il propose d'enregistrer sa geometrie en memoire :
+            # les sections ecrites ci-dessous disparaissaient.
+            if noyau.hecras_ouvert() is True:
+                raise ValueError(
+                    "HEC-RAS est ouvert sur ce poste. En se fermant, il peut "
+                    "effacer les sections écrites dans la géométrie. Fermer "
+                    f"HEC-RAS, puis cliquer de nouveau « {BOUTON_GEOMETRIE} ».")
 
             # Ecrit les couches QGIS dans la geometrie HEC-RAS AVANT de
             # composer le paquet : les sections doivent etre DANS le modele
@@ -5663,8 +5717,8 @@ class DialogueParametrage(QDialog):
             # ne doit pas heriter du message « deja reecrite ».
             geometrie_reecrite = True
 
-            g_sections = couche_vers_gdf(c_sections)
-            g_apports = couche_vers_gdf(c_injections)
+            g_sections, g_apports = self._lignes_nommees(c_sections,
+                                                         c_injections)
             champ_axe = self.champ_axe.currentField() or None
             g_axe = couche_vers_gdf(axe, champ_nom=champ_axe)
 

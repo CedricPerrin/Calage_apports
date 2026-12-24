@@ -379,7 +379,7 @@ class PageAide(QWidget):
                     "des fichiers vides dont le seul rôle est d'afficher "
                     "« Python was not found ». Ils occupent le PATH sans rien "
                     "exécuter.\n\n"
-                    "Installer Python 3.9 ou plus depuis python.org, en "
+                    "Installer Python 3.10 ou plus depuis python.org, en "
                     "cochant « Add python.exe to PATH », puis relancer QGIS. "
                     "Le Python fourni avec QGIS convient aussi : il se trouve "
                     "dans « apps\\Python3xx\\python.exe » de l'installation "

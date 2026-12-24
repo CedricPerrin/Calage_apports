@@ -22,6 +22,7 @@ dependent, et elles sont importees paresseusement.
 Usage :  python geometrie.py        (auto-test sur des shapefiles fabriques)
 """
 
+import os
 import re
 from pathlib import Path
 
@@ -209,6 +210,20 @@ def sens_depuis_profil(profil):
 
 DEMI_FENETRE_PENTE_M = 200.0
 MAJORATION_PENTE = 1.20
+
+
+def profil_dans_le_sens(profil, longueur_axe, sens, pk_origine=0.0):
+    """
+    Le profil en long, PK comptes comme calculer_pk() compte ceux des objets.
+
+    profil_depuis_modele() suit le TRACE de l'axe, depuis 0 ; les PK des
+    sections et des apports suivent Sens_axe et PK_origine_m. Les confronter
+    sans cette conversion place un objet a l'envers du profil.
+    """
+    s = profil["pk_m"]
+    if sens == "aval_amont":
+        s = longueur_axe - s
+    return profil.assign(pk_m=s + pk_origine)
 
 
 def pente_locale(profil, pk, demi_fenetre_m=DEMI_FENETRE_PENTE_M,
@@ -1063,7 +1078,8 @@ def ecrire_dans_geometrie(fichier_geometrie, gdf_sections=None, gdf_apports=None
     from pilote_hecras import _encodage        # voir noms_objets_geometrie
 
     chemin = Path(fichier_geometrie)
-    encodage = _encodage(chemin.read_bytes())
+    origine, dates = chemin.read_bytes(), chemin.stat()
+    encodage = _encodage(origine)
     for gdf in (gdf_sections, gdf_apports):
         for nom in ([] if gdf is None else gdf["nom"]):
             try:
@@ -1092,10 +1108,16 @@ def ecrire_dans_geometrie(fichier_geometrie, gdf_sections=None, gdf_apports=None
                       for n, g in zip(gdf_apports["nom"], gdf_apports.geometry)]
             bilan["apports"] = GeomBcLines.add_bc_lines(
                 fichier_geometrie, lignes, replace_existing=remplacer)
-    finally:
         if encodage != "utf-8":
             chemin.write_bytes(
                 chemin.read_bytes().decode("utf-8").encode(encodage))
+    except BaseException:
+        # TOUT OU RIEN. Les sections sont supprimees puis reecrites : un echec
+        # entre les deux les laissait perdues (audit du 24/12/2026, m7). La
+        # date revient aussi, sinon HEC-RAS referait ses tables 2D.
+        chemin.write_bytes(origine)
+        os.utime(chemin, ns=(dates.st_atime_ns, dates.st_mtime_ns))
+        raise
 
     return bilan
 

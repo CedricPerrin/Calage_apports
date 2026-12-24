@@ -23,6 +23,11 @@ import numpy as np
 # la cible s'y projette valeur pour valeur. 6 minutes = 0,1 h.
 PAS_ENTREE_H = 0.1
 
+# Part de l'evenement que le calcul doit couvrir pour etre compare a la cible.
+# En dessous, alerte bloquante ; calage.py arrete la recherche sur le meme
+# seuil.
+COUVERTURE_MIN = 0.9
+
 # Pas de la grille de reechantillonnage utilisee pour le recalage temporel.
 # Expose parce que tout code qui veut TRACER les series recalees a besoin du
 # meme pas et de la meme origine pour reconstruire l'axe des temps.
@@ -80,10 +85,28 @@ def pas_serie_h(temps):
     return float(np.median(np.diff(temps)))
 
 
+def _pas_de_densification(pas_initial_h, pas_h):
+    """
+    Le plus grand pas d'un nombre entier de minutes, au plus pas_h, dont le
+    pas d'origine est un multiple : 6 min pour 30 min et 1 h, 5 min pour 10,
+    15 et 20 min. pas_h quand il n'y en a pas.
+
+    LES INSTANTS SAISIS DOIVENT RESTER SUR LA GRILLE. A 6 min, une cible au
+    quart d'heure y perdait un point sur deux, et sa pointe avec : jusqu'a
+    -3,5 % sur une montee de 45 min (audit du 24/12/2026, m2).
+    """
+    for minutes in range(int(round(60 * pas_h)), 0, -1):
+        rapport = 60 * pas_initial_h / minutes
+        if abs(rapport - round(rapport)) < 1e-6:
+            return minutes / 60
+    return pas_h
+
+
 def normaliser_entree(temps, debit, pas_h=PAS_ENTREE_H):
     """
     Ramene un hydrogramme D'ENTREE au pas pas_h AU PLUS GROSSIER (6 min par
-    defaut).
+    defaut ; 5 min quand le pas d'origine le demande, voir
+    _pas_de_densification).
 
     Retourne (temps, debit, pas_initial_h). pas_initial_h vaut None quand la
     serie ressort inchangee : c'est ce qui permet a l'appelant de ne
@@ -105,7 +128,8 @@ def normaliser_entree(temps, debit, pas_h=PAS_ENTREE_H):
     pas_initial = pas_serie_h(temps)
     if pas_initial <= pas_h + 1e-9:
         return temps, debit, None
-    grille, valeurs = reechantillonner(temps, debit, pas_h)
+    grille, valeurs = reechantillonner(
+        temps, debit, _pas_de_densification(pas_initial, pas_h))
     return grille, valeurs, pas_initial
 
 
@@ -534,7 +558,7 @@ class _Comparaison:
 
 def diagnostiquer(temps_cible, debit_cible, temps_calcule, debit_calcule,
                   pas_h=PAS_RECALAGE_H,
-                  couverture_min=0.9, tolerance_volume=0.05,
+                  couverture_min=COUVERTURE_MIN, tolerance_volume=0.05,
                   tolerance_pic=0.02, r_min=0.97, fenetre=None,
                   part_apport=None, decalage_fenetre_h=None):
     """

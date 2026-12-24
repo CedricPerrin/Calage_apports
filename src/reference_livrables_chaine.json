@@ -3448,10 +3448,15 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 5]],
+          "nombres": [
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9"
+          ],
+          "types": [[1, 1, "str"], [2, 5, "float"]],
+          "~styles": [[1, 5, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"], [4, "Validé"], [5, "Validé"]],
@@ -4530,10 +4535,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 2]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 2, "float"]],
+          "~styles": [[1, 2, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"]],
@@ -6603,27 +6608,27 @@
        },
        "C": {
         "textes": [[4, "Pointe (% cible)"], [8, "Résiduel (apports à zéro) — section"]],
-        "lignes_nombres": [[5, 5], [9, 139]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 132,
+         "n": 192,
          "trous": [],
-         "sha": "561ae893dfd7c0a5535a45e3",
+         "sha": "b7d62492edebb527217f4da5",
          "stats": [
           "f:0x1.9000000000000p+6",
-          "f:0x1.2d77318fc5048p-9",
-          "f:0x1.2d77318fc5048p-9",
+          "f:0x0.0p+0",
+          "f:0x0.0p+0",
           "f:0x1.3f60ebedfa440p+7",
-          "f:0x1.cb8bf6fd21ff3p+12",
-          "f:0x1.eb7728b439582p+17",
-          "f:0x1.8d72f5ad0358dp+19"
+          "f:0x1.cb8c495182a99p+12",
+          "f:0x1.eb7893cd35a86p+17",
+          "f:0x1.8d72f5ad32a35p+19"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 139, "float"]],
+        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 174, "float"], [175, 199, "int"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 139, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "D": {
@@ -6653,27 +6658,27 @@
        },
        "E": {
         "textes": [[4, "Décalage diagnostic (h)"], [8, "Résiduel (apports à zéro) — écart (cible décalée − section)"]],
-        "lignes_nombres": [[5, 5], [9, 139]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 132,
+         "n": 192,
          "trous": [],
-         "sha": "68df911233589e52ff15aa42",
+         "sha": "4338974cd17e338e963f8bdf",
          "stats": [
           "f:-0x1.999999999999ap+0",
-          "f:0x1.69ba5e353f7cfp+0",
+          "f:0x1.3d07c84b5dcc6p-5",
           "f:-0x1.999999999999ap+0",
           "f:0x1.2b5844d013a93p+5",
-          "f:0x1.05d1f7ced9168p+11",
-          "f:0x1.31377113404eap+16",
-          "f:0x1.b244331b2baa9p+15"
+          "f:0x1.08a5851eb851fp+11",
+          "f:0x1.3e3ff39581062p+16",
+          "f:0x1.b26451e1fab16p+15"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "float"], [8, 8, "str"], [9, 139, "float"]],
+        "types": [[4, 4, "str"], [5, 5, "float"], [8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 139, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "F": {
@@ -6689,25 +6694,25 @@
        },
        "G": {
         "textes": [[8, "Essai 1 — section"]],
-        "lignes_nombres": [[9, 146]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 138,
+         "n": 191,
          "trous": [],
-         "sha": "504184b9c5943cf97a95bbbf",
+         "sha": "07b690f733ad8e125531d6cc",
          "stats": [
           "f:0x1.b95a858793dd9p+5",
-          "f:0x1.205bc01a36e2fp-10",
-          "f:0x1.205bc01a36e2fp-10",
+          "f:0x1.3dd97f62b6ae8p-5",
+          "f:0x1.3dd97f62b6ae8p-5",
           "f:0x1.85e3bcd35a858p+7",
-          "f:0x1.240dc083126eap+13",
-          "f:0x1.38cff4c985f07p+18",
-          "f:0x1.35da1d26d0740p+20"
+          "f:0x1.24c2b780346ddp+13",
+          "f:0x1.3c0cc9c0ebee0p+18",
+          "f:0x1.35db1eb00d0e0p+20"
          ]
         },
-        "types": [[8, 8, "str"], [9, 146, "float"]],
+        "types": [[8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 146, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "H": {
@@ -6735,25 +6740,17 @@
        },
        "I": {
         "textes": [[8, "Essai 1 — écart (cible décalée − section)"]],
-        "lignes_nombres": [[9, 146]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 138,
+         "n": 191,
          "trous": [],
-         "sha": "a26d9e3c850e1b17ec82bb80",
-         "stats": [
-          "f:0x0.0p+0",
-          "f:0x1.e16f0068db8bbp-1",
-          "f:0x0.0p+0",
-          "f:0x1.55604189374bcp+0",
-          "f:0x1.f92bd3c361134p+2",
-          "f:0x1.09f0ce703afb8p+10",
-          "f:0x1.20aaf86c0cee8p+3"
-         ]
+         "sha": "5a6c80cfd71bc7f4a4b70452",
+         "stats": ["f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0"]
         },
-        "types": [[8, 8, "str"], [9, 139, "int"], [140, 146, "float"]],
+        "types": [[8, 8, "str"], [9, 199, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 146, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "J": {
@@ -6762,18 +6759,18 @@
         "nombres": {
          "n": 241,
          "trous": [],
-         "sha": "725841360372f5d4fac53a5f",
+         "sha": "c318606c2bd6a2c5a83a0586",
          "stats": [
           "f:0x1.a25a1cac08312p+4",
           "f:0x0.0p+0",
           "f:0x0.0p+0",
           "f:0x1.2b5844d013a93p+5",
-          "f:0x1.059ec49ba5e35p+11",
-          "f:0x1.2908e154c985ep+16",
-          "f:0x1.b23f1462d9bf0p+15"
+          "f:0x1.087251eb851ebp+11",
+          "f:0x1.35fac76c8b439p+16",
+          "f:0x1.b25f3329a8c5ep+15"
          ]
         },
-        "types": [[8, 8, "str"], [9, 139, "float"], [140, 249, "int"]],
+        "types": [[8, 8, "str"], [9, 199, "float"], [200, 249, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
          [9, 249, ["General", false, 11.0, null, null, null, null]]
@@ -6905,27 +6902,27 @@
        },
        "C": {
         "textes": [[4, "Pointe (% cible)"], [8, "Résiduel (apports à zéro) — section"]],
-        "lignes_nombres": [[5, 5], [9, 146]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 139,
+         "n": 192,
          "trous": [],
-         "sha": "2b7c83f21635cc3a518ab8b1",
+         "sha": "bd4943895180371d18a4a75d",
          "stats": [
           "f:0x1.9000000000000p+6",
-          "f:0x1.205bc01a36e2fp-10",
-          "f:0x1.205bc01a36e2fp-10",
+          "f:0x1.3dd97f62b6ae8p-5",
+          "f:0x1.3dd97f62b6ae8p-5",
           "f:0x1.85e3bcd35a858p+7",
-          "f:0x1.272dc083126e9p+13",
-          "f:0x1.420962cd9e83ep+18",
-          "f:0x1.384b1d26d0740p+20"
+          "f:0x1.27e2b780346dcp+13",
+          "f:0x1.454bdf7ced916p+18",
+          "f:0x1.384c1eb00d0e1p+20"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 146, "float"]],
+        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 146, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "D": {
@@ -6955,27 +6952,27 @@
        },
        "E": {
         "textes": [[4, "Décalage diagnostic (h)"], [8, "Résiduel (apports à zéro) — écart (cible décalée − section)"]],
-        "lignes_nombres": [[5, 5], [9, 146]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 139,
+         "n": 192,
          "trous": [],
-         "sha": "841ec4201e3a1475a12f7814",
+         "sha": "bd7546fe19200bcc6f507aa1",
          "stats": [
           "f:-0x1.ccccccccccccdp+0",
-          "f:0x1.c57a786c22681p+0",
+          "f:0x1.b8bac710cb296p-5",
           "f:-0x1.ccccccccccccdp+0",
           "f:0x1.2f919ce075f70p+5",
-          "f:0x1.30e9de69ad42cp+11",
-          "f:0x1.951b702de00d2p+16",
-          "f:0x1.085fa32964fe3p+16"
+          "f:0x1.31cbbb2fec56dp+11",
+          "f:0x1.99fd086594af5p+16",
+          "f:0x1.084db66ffce82p+16"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "float"], [8, 8, "str"], [9, 146, "float"]],
+        "types": [[4, 4, "str"], [5, 5, "float"], [8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 146, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "F": {
@@ -6991,25 +6988,25 @@
        },
        "G": {
         "textes": [[8, "Essai 1 — section"]],
-        "lignes_nombres": [[9, 154]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 146,
+         "n": 191,
          "trous": [],
-         "sha": "792461fc912ef5c39ad6df4b",
+         "sha": "d75157a9342c22e0302818eb",
          "stats": [
           "f:0x1.2bf487fcb923ap+6",
-          "f:0x1.0624dd2f1a9fcp-11",
-          "f:0x1.0624dd2f1a9fcp-11",
+          "f:0x1.7ae147ae147aep-4",
+          "f:0x1.7ae147ae147aep-4",
           "f:0x1.d10e631f8a090p+7",
-          "f:0x1.7039dcfaacd9fp+13",
-          "f:0x1.9bb52ec083127p+18",
-          "f:0x1.d2654e5746909p+20"
+          "f:0x1.71273f487fcb8p+13",
+          "f:0x1.a02870d013a93p+18",
+          "f:0x1.d26700101a922p+20"
          ]
         },
-        "types": [[8, 8, "str"], [9, 154, "float"]],
+        "types": [[8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 154, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "H": {
@@ -7037,25 +7034,17 @@
        },
        "I": {
         "textes": [[8, "Essai 1 — écart (cible décalée − section)"]],
-        "lignes_nombres": [[9, 154]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 146,
+         "n": 191,
          "trous": [],
-         "sha": "605bd72a7af304b26588343a",
-         "stats": [
-          "f:0x0.0p+0",
-          "f:0x1.2594af4f0d845p+0",
-          "f:0x0.0p+0",
-          "f:0x1.ad9e83e425aeep+0",
-          "f:0x1.6601a36e2eb1cp+3",
-          "f:0x1.8dc40d1b71759p+10",
-          "f:0x1.fc676b43c5d26p+3"
-         ]
+         "sha": "5a6c80cfd71bc7f4a4b70452",
+         "stats": ["f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0"]
         },
-        "types": [[8, 8, "str"], [9, 146, "int"], [147, 154, "float"]],
+        "types": [[8, 8, "str"], [9, 199, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 154, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "J": {
@@ -7064,18 +7053,18 @@
         "nombres": {
          "n": 241,
          "trous": [],
-         "sha": "404d508fd79643795f21c9ca",
+         "sha": "64b7f3ddb4bb86516a5af829",
          "stats": [
           "f:0x1.3d1cac083126fp+4",
           "f:0x0.0p+0",
           "f:0x0.0p+0",
           "f:0x1.2f919ce075f70p+5",
-          "f:0x1.30b044d013a93p+11",
-          "f:0x1.8b94213a92a31p+16",
-          "f:0x1.085c65b8c1272p+16"
+          "f:0x1.3192219652bd4p+11",
+          "f:0x1.906eaa8c154cap+16",
+          "f:0x1.084a78ff59111p+16"
          ]
         },
-        "types": [[8, 8, "str"], [9, 146, "float"], [147, 249, "int"]],
+        "types": [[8, 8, "str"], [9, 199, "float"], [200, 249, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
          [9, 249, ["General", false, 11.0, null, null, null, null]]
@@ -7207,27 +7196,27 @@
        },
        "C": {
         "textes": [[4, "Pointe (% cible)"], [8, "Résiduel (apports à zéro) — section"]],
-        "lignes_nombres": [[5, 5], [9, 154]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 147,
+         "n": 192,
          "trous": [],
-         "sha": "4ff7296708dde89eaadbd3ad",
+         "sha": "a5ae0d4316efd85e1002ec1d",
          "stats": [
           "f:0x1.9000000000000p+6",
-          "f:0x1.0624dd2f1a9fcp-11",
-          "f:0x1.0624dd2f1a9fcp-11",
+          "f:0x1.7ae147ae147aep-4",
+          "f:0x1.7ae147ae147aep-4",
           "f:0x1.d10e631f8a090p+7",
-          "f:0x1.7359dcfaacd9fp+13",
-          "f:0x1.a74ffda858794p+18",
-          "f:0x1.d4d64e5746908p+20"
+          "f:0x1.74473f487fcbap+13",
+          "f:0x1.abcaaaca57a78p+18",
+          "f:0x1.d4d800101a922p+20"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 154, "float"]],
+        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 154, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "D": {
@@ -7257,27 +7246,27 @@
        },
        "E": {
         "textes": [[4, "Décalage diagnostic (h)"], [8, "Résiduel (apports à zéro) — écart (cible décalée − section)"]],
-        "lignes_nombres": [[5, 5], [9, 154]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 147,
+         "n": 192,
          "trous": [],
-         "sha": "2e2c651643df67c6fbd3cd02",
+         "sha": "06aaca645e4f43db1545f050",
          "stats": [
           "f:-0x1.0000000000000p+1",
-          "f:0x1.08bac710cb296p+1",
+          "f:0x1.b4395810624ddp-4",
           "f:-0x1.0000000000000p+1",
           "f:0x1.43119ce075f70p+5",
-          "f:0x1.5b50c710cb296p+11",
-          "f:0x1.e804aff972472p+16",
-          "f:0x1.420d4cccbc86bp+16"
+          "f:0x1.5c04f4f0d844dp+11",
+          "f:0x1.ec6f7de00d1b7p+16",
+          "f:0x1.41ed4e71804afp+16"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 154, "float"]],
+        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 154, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "F": {
@@ -7293,25 +7282,25 @@
        },
        "G": {
         "textes": [[8, "Essai 1 — section"]],
-        "lignes_nombres": [[9, 161]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 153,
+         "n": 191,
          "trous": [],
-         "sha": "86e470f12a049cec5c6df260",
+         "sha": "c61d273ea8ea65ec3a920c55",
          "stats": [
           "f:0x1.879096bb98c7ep+6",
-          "f:0x1.a36e2eb1c432dp-13",
-          "f:0x1.a36e2eb1c432dp-13",
+          "f:0x1.978d4fdf3b646p-3",
+          "f:0x1.978d4fdf3b646p-3",
           "f:0x1.105353f7ced91p+8",
-          "f:0x1.c6fe1096bb98cp+13",
-          "f:0x1.097fe4ebedfa4p+19",
-          "f:0x1.51debb45af381p+21"
+          "f:0x1.c81879db22d0fp+13",
+          "f:0x1.0c4620f34d6a1p+19",
+          "f:0x1.51dff510ddd79p+21"
          ]
         },
-        "types": [[8, 8, "str"], [9, 161, "float"]],
+        "types": [[8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 161, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "H": {
@@ -7339,25 +7328,17 @@
        },
        "I": {
         "textes": [[8, "Essai 1 — écart (cible décalée − section)"]],
-        "lignes_nombres": [[9, 161]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 153,
+         "n": 191,
          "trous": [],
-         "sha": "74f78e58ee1c0e156c9ab1ca",
-         "stats": [
-          "f:0x0.0p+0",
-          "f:0x1.728f5c28f5c29p+0",
-          "f:0x0.0p+0",
-          "f:0x1.f73eab367a0f9p+0",
-          "f:0x1.7be353f7ced91p+3",
-          "f:0x1.bc93bb2fec56dp+10",
-          "f:0x1.45799ade682acp+4"
-         ]
+         "sha": "5a6c80cfd71bc7f4a4b70452",
+         "stats": ["f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0"]
         },
-        "types": [[8, 8, "str"], [9, 154, "int"], [155, 161, "float"]],
+        "types": [[8, 8, "str"], [9, 199, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 161, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "J": {
@@ -7366,18 +7347,18 @@
         "nombres": {
          "n": 241,
          "trous": [],
-         "sha": "f52ba785a92d61c7ee51a41c",
+         "sha": "329abc8729675ba52ae63721",
          "stats": [
           "f:0x1.6e70a3d70a3d7p+4",
           "f:0x0.0p+0",
           "f:0x0.0p+0",
           "f:0x1.43119ce075f70p+5",
-          "f:0x1.5b10c710cb297p+11",
-          "f:0x1.dd2a29c0ebee0p+16",
-          "f:0x1.42094cccbc86cp+16"
+          "f:0x1.5bc4f4f0d844ep+11",
+          "f:0x1.e18f563886595p+16",
+          "f:0x1.41e94e71804b0p+16"
          ]
         },
-        "types": [[8, 8, "str"], [9, 154, "float"], [155, 249, "int"]],
+        "types": [[8, 8, "str"], [9, 199, "float"], [200, 249, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
          [9, 249, ["General", false, 11.0, null, null, null, null]]
@@ -7509,27 +7490,27 @@
        },
        "C": {
         "textes": [[4, "Pointe (% cible)"], [8, "Résiduel (apports à zéro) — section"]],
-        "lignes_nombres": [[5, 5], [9, 161]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 154,
+         "n": 192,
          "trous": [],
-         "sha": "ed6940c309f4571fa03526a5",
+         "sha": "da7fee183732c6c39f1a2ba6",
          "stats": [
           "f:0x1.9000000000000p+6",
-          "f:0x1.a36e2eb1c432dp-13",
-          "f:0x1.a36e2eb1c432dp-13",
+          "f:0x1.978d4fdf3b646p-3",
+          "f:0x1.978d4fdf3b646p-3",
           "f:0x1.105353f7ced91p+8",
-          "f:0x1.ca1e1096bb98cp+13",
-          "f:0x1.10a85d2e48e8ap+19",
-          "f:0x1.53173b45af381p+21"
+          "f:0x1.cb3879db22d0ep+13",
+          "f:0x1.137302dab9f55p+19",
+          "f:0x1.53187510ddd79p+21"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 161, "float"]],
+        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 161, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "D": {
@@ -7559,27 +7540,27 @@
        },
        "E": {
         "textes": [[4, "Décalage diagnostic (h)"], [8, "Résiduel (apports à zéro) — écart (cible décalée − section)"]],
-        "lignes_nombres": [[5, 5], [9, 161]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 154,
+         "n": 192,
          "trous": [],
-         "sha": "f879d8f785311077e1ebf14c",
+         "sha": "c239c71b926fcf9e886f49ec",
          "stats": [
           "f:-0x1.3333333333333p+1",
-          "f:0x1.31a6b50b0f27cp+1",
+          "f:0x1.65fd8adab9f56p-3",
           "f:-0x1.3333333333333p+1",
           "f:0x1.7794467381d7ep+5",
-          "f:0x1.78a713404ea4bp+11",
-          "f:0x1.ff139ae147ae1p+16",
-          "f:0x1.7c57f87105d1bp+16"
+          "f:0x1.794d98c7e2824p+11",
+          "f:0x1.01a8a4779a6b5p+17",
+          "f:0x1.7c335a2e6acc7p+16"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "float"], [8, 8, "str"], [9, 161, "float"]],
+        "types": [[4, 4, "str"], [5, 5, "float"], [8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 161, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "F": {
@@ -7595,25 +7576,25 @@
        },
        "G": {
         "textes": [[8, "Essai 1 — section"]],
-        "lignes_nombres": [[9, 169]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 161,
+         "n": 191,
          "trous": [],
-         "sha": "07b814cc76e7ea2e003a16c8",
+         "sha": "79e0ece190ad440b03f9448d",
          "stats": [
           "f:0x1.19fe00d1b7176p+7",
-          "f:0x1.a36e2eb1c432dp-14",
-          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x1.7ec56d5cfaacep-2",
+          "f:0x1.7ec56d5cfaacep-2",
           "f:0x1.3a78ce703afb8p+8",
-          "f:0x1.128a51eb851ecp+14",
-          "f:0x1.47e9b6e8a71dep+19",
-          "f:0x1.d8c4711f0858fp+21"
+          "f:0x1.132c55e9e1b08p+14",
+          "f:0x1.4b36fbb8bac71p+19",
+          "f:0x1.d8c627b62acdep+21"
          ]
         },
-        "types": [[8, 8, "str"], [9, 169, "float"]],
+        "types": [[8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 169, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "H": {
@@ -7641,25 +7622,17 @@
        },
        "I": {
         "textes": [[8, "Essai 1 — écart (cible décalée − section)"]],
-        "lignes_nombres": [[9, 169]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 161,
+         "n": 191,
          "trous": [],
-         "sha": "05755ab442e09bf40c9d399a",
-         "stats": [
-          "f:0x0.0p+0",
-          "f:0x1.a03afb7e90ff9p+0",
-          "f:0x0.0p+0",
-          "f:0x1.235dcc63f1412p+1",
-          "f:0x1.ef97f62b6ae7dp+3",
-          "f:0x1.306b3eab367a0p+11",
-          "f:0x1.e583d5f5c0610p+4"
-         ]
+         "sha": "5a6c80cfd71bc7f4a4b70452",
+         "stats": ["f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0"]
         },
-        "types": [[8, 8, "str"], [9, 161, "int"], [162, 169, "float"]],
+        "types": [[8, 8, "str"], [9, 199, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 169, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "J": {
@@ -7668,18 +7641,18 @@
         "nombres": {
          "n": 241,
          "trous": [],
-         "sha": "436765f710fd9c13565134da",
+         "sha": "4e668a97647c2e1e9fa20cb4",
          "stats": [
           "f:0x1.58d6d5cfaacdap+5",
           "f:0x0.0p+0",
           "f:0x0.0p+0",
           "f:0x1.7794467381d7ep+5",
-          "f:0x1.785a467381d7dp+11",
-          "f:0x1.f34e62474538fp+16",
-          "f:0x1.7c5235e1a9a8cp+16"
+          "f:0x1.7900cbfb15b57p+11",
+          "f:0x1.f786dc28f5c29p+16",
+          "f:0x1.7c2d979f0ea39p+16"
          ]
         },
-        "types": [[8, 8, "str"], [9, 161, "float"], [162, 249, "int"]],
+        "types": [[8, 8, "str"], [9, 199, "float"], [200, 249, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
          [9, 249, ["General", false, 11.0, null, null, null, null]]
@@ -7811,27 +7784,27 @@
        },
        "C": {
         "textes": [[4, "Pointe (% cible)"], [8, "Résiduel (apports à zéro) — section"]],
-        "lignes_nombres": [[5, 5], [9, 169]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 162,
+         "n": 192,
          "trous": [],
-         "sha": "30ca22a8d5df4dfece98ea56",
+         "sha": "13fdfb8c8430aabf601fdcd1",
          "stats": [
           "f:0x1.9000000000000p+6",
-          "f:0x1.a36e2eb1c432dp-14",
-          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x1.7ec56d5cfaacep-2",
+          "f:0x1.7ec56d5cfaacep-2",
           "f:0x1.3a78ce703afb8p+8",
-          "f:0x1.141a51eb851ecp+14",
-          "f:0x1.508a89780346ep+19",
-          "f:0x1.d9fcf11f0858fp+21"
+          "f:0x1.14bc55e9e1b08p+14",
+          "f:0x1.53dcde6809d4ap+19",
+          "f:0x1.d9fea7b62acdep+21"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 169, "float"]],
+        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 169, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "D": {
@@ -7861,27 +7834,27 @@
        },
        "E": {
         "textes": [[4, "Décalage diagnostic (h)"], [8, "Résiduel (apports à zéro) — écart (cible décalée − section)"]],
-        "lignes_nombres": [[5, 5], [9, 169]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 162,
+         "n": 192,
          "trous": [],
-         "sha": "47548b7cbbe182509c9322fd",
+         "sha": "6b767bcfd1344736a5dfd1c6",
          "stats": [
           "f:-0x1.4cccccccccccdp+1",
-          "f:0x1.5d8e219652bd4p+1",
+          "f:0x1.425aee631f8a1p-2",
           "f:-0x1.4cccccccccccdp+1",
           "f:0x1.6a75f6fd21ff3p+5",
-          "f:0x1.b3e23bcd35a85p+11",
-          "f:0x1.4f4e477ced917p+17",
-          "f:0x1.c961ecfa4f3c1p+16"
+          "f:0x1.b4458e219652cp+11",
+          "f:0x1.50da717f62b6ap+17",
+          "f:0x1.c92890cef16a5p+16"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "float"], [8, 8, "str"], [9, 169, "float"]],
+        "types": [[4, 4, "str"], [5, 5, "float"], [8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 169, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "F": {
@@ -7897,25 +7870,25 @@
        },
        "G": {
         "textes": [[8, "Essai 1 — section"]],
-        "lignes_nombres": [[9, 176]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 168,
+         "n": 191,
          "trous": [],
-         "sha": "fc7f0397b0679c8af715b8b6",
+         "sha": "06e3f8dadfc78e14beb8e2ce",
          "stats": [
           "f:0x1.568cd9e83e426p+7",
-          "f:0x0.0p+0",
-          "f:0x0.0p+0",
+          "f:0x1.60902de00d1b7p-1",
+          "f:0x1.60902de00d1b7p-1",
           "f:0x1.66def34d6a162p+8",
-          "f:0x1.48fc34538ef35p+14",
-          "f:0x1.9a096b0068db9p+19",
-          "f:0x1.438a347584445p+22"
+          "f:0x1.49aaa24dd2f1bp+14",
+          "f:0x1.9db9554bc6a7fp+19",
+          "f:0x1.438b58c032febp+22"
          ]
         },
-        "types": [[8, 8, "str"], [9, 174, "float"], [175, 176, "int"]],
+        "types": [[8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 176, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "H": {
@@ -7943,25 +7916,17 @@
        },
        "I": {
         "textes": [[8, "Essai 1 — écart (cible décalée − section)"]],
-        "lignes_nombres": [[9, 176]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 168,
+         "n": 191,
          "trous": [],
-         "sha": "fa61f0fdf4651818cc4d82bb",
-         "stats": [
-          "f:0x0.0p+0",
-          "f:0x1.fcd35a858793ep+0",
-          "f:0x0.0p+0",
-          "f:0x1.4e17c1bda511ap+1",
-          "f:0x1.00305532617c2p+4",
-          "f:0x1.49e166cf41f22p+11",
-          "f:0x1.276a31b4d8e54p+5"
-         ]
+         "sha": "5a6c80cfd71bc7f4a4b70452",
+         "stats": ["f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0"]
         },
-        "types": [[8, 8, "str"], [9, 169, "int"], [170, 176, "float"]],
+        "types": [[8, 8, "str"], [9, 199, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 176, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "J": {
@@ -7970,18 +7935,18 @@
         "nombres": {
          "n": 241,
          "trous": [],
-         "sha": "5fac9c035c2d9b9ca87d8ca3",
+         "sha": "e2d2dba7add2e4fc677c6a35",
          "stats": [
           "f:0x1.e476c8b439581p+4",
           "f:0x0.0p+0",
           "f:0x0.0p+0",
           "f:0x1.6a75f6fd21ff3p+5",
-          "f:0x1.b38f089a02752p+11",
-          "f:0x1.487ebe8db8badp+17",
-          "f:0x1.c95b2a6af3131p+16"
+          "f:0x1.b3f25aee631f8p+11",
+          "f:0x1.4a095b46dc5d7p+17",
+          "f:0x1.c921ce3f95415p+16"
          ]
         },
-        "types": [[8, 8, "str"], [9, 169, "float"], [170, 249, "int"]],
+        "types": [[8, 8, "str"], [9, 199, "float"], [200, 249, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
          [9, 249, ["General", false, 11.0, null, null, null, null]]
@@ -8113,27 +8078,27 @@
        },
        "C": {
         "textes": [[4, "Pointe (% cible)"], [8, "Résiduel (apports à zéro) — section"]],
-        "lignes_nombres": [[5, 5], [9, 176]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 169,
+         "n": 192,
          "trous": [],
-         "sha": "a4e1e1547993a85844c0cd08",
+         "sha": "632ffc17d07ea2c85c722058",
          "stats": [
           "f:0x1.9000000000000p+6",
-          "f:0x0.0p+0",
-          "f:0x0.0p+0",
+          "f:0x1.60902de00d1b7p-1",
+          "f:0x1.60902de00d1b7p-1",
           "f:0x1.66def34d6a162p+8",
-          "f:0x1.4a8c34538ef35p+14",
-          "f:0x1.a45dcca305532p+19",
-          "f:0x1.4426747584445p+22"
+          "f:0x1.4b3aa24dd2f1bp+14",
+          "f:0x1.a8132a5e353f8p+19",
+          "f:0x1.442798c032fecp+22"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 174, "float"], [175, 176, "int"]],
+        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 176, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "D": {
@@ -8163,27 +8128,27 @@
        },
        "E": {
         "textes": [[4, "Décalage diagnostic (h)"], [8, "Résiduel (apports à zéro) — écart (cible décalée − section)"]],
-        "lignes_nombres": [[5, 5], [9, 176]],
+        "lignes_nombres": [[5, 5], [9, 199]],
         "nombres": {
-         "n": 169,
+         "n": 192,
          "trous": [],
-         "sha": "30c789d3d5679aceefd36055",
+         "sha": "d0377026cccc5bb0ebdf9df9",
          "stats": [
           "f:-0x1.8000000000000p+1",
-          "f:0x1.8c710cb295e9ep+1",
+          "f:0x1.d07c84b5dcc64p-2",
           "f:-0x1.8000000000000p+1",
           "f:0x1.ab985f06f6944p+5",
-          "f:0x1.cbf8e56041894p+11",
-          "f:0x1.572ca1f559b3ep+17",
-          "f:0x1.00ec20c0b5bd4p+17"
+          "f:0x1.cc0b8c7e28241p+11",
+          "f:0x1.57cceaa64c2f8p+17",
+          "f:0x1.00cbf31c54091p+17"
          ]
         },
-        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 176, "float"]],
+        "types": [[4, 4, "str"], [5, 5, "int"], [8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
          [5, 5, ["General", false, 11.0, null, null, null, null]],
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 176, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "F": {
@@ -8199,25 +8164,25 @@
        },
        "G": {
         "textes": [[8, "Essai 1 — section"]],
-        "lignes_nombres": [[9, 176]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 168,
+         "n": 191,
          "trous": [],
-         "sha": "c068d72096d459d2eda4048e",
+         "sha": "df6226ead2bd72a2d03b4fb2",
          "stats": [
           "f:0x1.bf84ea4a8c155p+7",
-          "f:0x1.8c710cb295e9ep+1",
-          "f:0x1.8c710cb295e9ep+1",
+          "f:0x1.2467381d7dbf5p+0",
+          "f:0x1.2467381d7dbf5p+0",
           "f:0x1.95748e8a71de7p+8",
-          "f:0x1.826f502de00d2p+14",
-          "f:0x1.ee08974c985f0p+19",
-          "f:0x1.aed709751db1fp+22"
+          "f:0x1.832012bd3c361p+14",
+          "f:0x1.f1e07f6f0068ep+19",
+          "f:0x1.aed878af683e1p+22"
          ]
         },
-        "types": [[8, 8, "str"], [9, 176, "float"]],
+        "types": [[8, 8, "str"], [9, 199, "float"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 176, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "H": {
@@ -8245,17 +8210,17 @@
        },
        "I": {
         "textes": [[8, "Essai 1 — écart (cible décalée − section)"]],
-        "lignes_nombres": [[9, 176]],
+        "lignes_nombres": [[9, 199]],
         "nombres": {
-         "n": 168,
+         "n": 191,
          "trous": [],
-         "sha": "d457efc0edd106bb2ab6c7b0",
+         "sha": "5a6c80cfd71bc7f4a4b70452",
          "stats": ["f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0"]
         },
-        "types": [[8, 8, "str"], [9, 176, "int"]],
+        "types": [[8, 8, "str"], [9, 199, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
-         [9, 176, ["General", false, 11.0, null, null, null, null]]
+         [9, 199, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "J": {
@@ -8264,18 +8229,18 @@
         "nombres": {
          "n": 241,
          "trous": [],
-         "sha": "de45755bba5aae19d1f53e7f",
+         "sha": "d4e0d67c36ca7850b26dec61",
          "stats": [
           "f:0x1.a3e00d1b71759p+5",
           "f:0x0.0p+0",
           "f:0x0.0p+0",
           "f:0x1.ab985f06f6944p+5",
-          "f:0x1.cb98e56041893p+11",
-          "f:0x1.4ffcbe5fd8adbp+17",
-          "f:0x1.00e7a0c0b5bd4p+17"
+          "f:0x1.cbab8c7e28241p+11",
+          "f:0x1.509cbc74538f0p+17",
+          "f:0x1.00c7731c54092p+17"
          ]
         },
-        "types": [[8, 8, "str"], [9, 176, "float"], [177, 249, "int"]],
+        "types": [[8, 8, "str"], [9, 199, "float"], [200, 249, "int"]],
         "styles": [
          [8, 8, ["General", true, null, null, null, null, null]],
          [9, 249, ["General", false, 11.0, null, null, null, null]]
@@ -8347,11 +8312,11 @@
      "AVERTISSEMENT — l'apport « A4 » est prolonge a 0.7 m3/s sur 28 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
      "AVERTISSEMENT — l'apport « A5 » est prolonge a 0.8 m3/s sur 27 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
      "AVERTISSEMENT — l'apport « A6 » est prolonge a 1.8 m3/s sur 25 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
-     "AVERTISSEMENT — l'apport « A7 » est prolonge a 1.0 m3/s sur 24 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
-     "AVERTISSEMENT — l'apport « A8 » est prolonge a 1.2 m3/s sur 22 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
-     "AVERTISSEMENT — l'apport « A9 » est prolonge a 2.8 m3/s sur 20 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
-     "AVERTISSEMENT — l'apport « A10 » est prolonge a 1.3 m3/s sur 19 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
-     "AVERTISSEMENT — l'apport « A11 » est prolonge a 3.6 m3/s sur 17 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
+     "AVERTISSEMENT — l'apport « A7 » est prolonge a 0.9 m3/s sur 21 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
+     "AVERTISSEMENT — l'apport « A8 » est prolonge a 0.9 m3/s sur 21 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
+     "AVERTISSEMENT — l'apport « A9 » est prolonge a 1.1 m3/s sur 20 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
+     "AVERTISSEMENT — l'apport « A10 » est prolonge a 1.1 m3/s sur 19 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
+     "AVERTISSEMENT — l'apport « A11 » est prolonge a 1.4 m3/s sur 17 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
      "AVERTISSEMENT — l'apport « A12 » est prolonge a 1.4 m3/s sur 16 h au-dela de la fenetre simulee. Sans effet sur ce calcul, mais ce debit serait injecte si la fenetre etait allongee.",
      "<DOSSIER>/livrables/profil_en_long.png",
      "<DOSSIER>/livrables/tableaux_calage.xlsx",
@@ -8458,31 +8423,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "6f25d2c3a7da941d82d53d7e",
+           "sha": "ef35a941801a6340d2a17870",
            "stats": [
             "f:0x1.3d5df4a6c801dp-14",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
             "f:0x1.3fff768a102e8p+4",
-            "f:0x1.47d36144aba2cp+9",
-            "f:0x1.28a36f00aa2fdp+14",
-            "f:0x1.1d033c73a27b2p+13"
+            "f:0x1.47d36c25925bbp+9",
+            "f:0x1.28a3aab136ce1p+14",
+            "f:0x1.1d033c73a3704p+13"
            ]
           }
          }
@@ -8574,15 +8539,15 @@
           "y": {
            "n": 481,
            "trous": [],
-           "sha": "6e157d67bb59c3a34d90a76d",
+           "sha": "b4f9c1e09b8f8756a953019a",
            "stats": [
             "f:0x1.3d5df4a6c801dp-14",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
             "f:0x1.3ffe56fd5e43ap+4",
-            "f:0x1.47c2483aae0e4p+10",
-            "f:0x1.236814bb7ae31p+16",
-            "f:0x1.1cd0098cff0ebp+14"
+            "f:0x1.47c1f40857284p+10",
+            "f:0x1.2365f3001b661p+16",
+            "f:0x1.1cd0098ceec3ap+14"
            ]
           }
          }
@@ -8718,31 +8683,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "ff0c3005d69152ed4f18ef3f",
+           "sha": "b7845c6e5752e10f3eb55df7",
            "stats": [
             "f:0x1.022ef679818c4p-2",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
             "f:0x1.5678843963ea5p+5",
-            "f:0x1.775320f4985c4p+10",
-            "f:0x1.5d7803db1161fp+15",
-            "f:0x1.5d49306b07b50p+15"
+            "f:0x1.775326650bb8bp+10",
+            "f:0x1.5d7821b357b12p+15",
+            "f:0x1.5d49306b07f24p+15"
            ]
           }
          }
@@ -8851,15 +8816,15 @@
           "y": {
            "n": 479,
            "trous": [],
-           "sha": "ff69962b469be7acaf1318df",
+           "sha": "41a8c66c70592e935ec9c0f2",
            "stats": [
             "f:0x1.022ef679818c4p-2",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
             "f:0x1.5677f8066e47bp+5",
-            "f:0x1.773b44e3ae21bp+11",
-            "f:0x1.5777ea5a1cccfp+17",
-            "f:0x1.5d0fd4e045142p+16"
+            "f:0x1.773b1b6d5ba47p+11",
+            "f:0x1.5776de430df3cp+17",
+            "f:0x1.5d0fd4e041108p+16"
            ]
           }
          }
@@ -8995,31 +8960,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "a9cc916126070b27d8ef4617",
+           "sha": "fbe3f9c054fe5d2866c67d1a",
            "stats": [
             "f:0x1.b07dfc849b2d0p+0",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
             "f:0x1.110645845f706p+6",
-            "f:0x1.40720d73b23f6p+11",
-            "f:0x1.34d559ef9bb18p+16",
-            "f:0x1.daf2d4dd3bc10p+16"
+            "f:0x1.4072102bebed9p+11",
+            "f:0x1.34d568dbbed92p+16",
+            "f:0x1.daf2d4dd3bdfap+16"
            ]
           }
          }
@@ -9053,7 +9018,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.2b4ca11bfd450p+4"],
-        "~bornes_y": ["f:-0x1.b4d6b50c05e0ep+1", "f:0x1.1eacfc24fad98p+6"]
+        "~bornes_y": ["f:-0x1.b4d6b8b93b2f3p+1", "f:0x1.1eacfc24fad98p+6"]
        },
        {
         "ordre": ["ligne", "ligne", "collection"],
@@ -9128,15 +9093,15 @@
           "y": {
            "n": 477,
            "trous": [],
-           "sha": "0d3b9ab7730d2d14dff96d60",
+           "sha": "2d945525f237dd16977acd30",
            "stats": [
             "f:0x1.b07dfc849b2d0p+0",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
             "f:0x1.110643eb5819cp+6",
-            "f:0x1.40538c088e1c0p+12",
-            "f:0x1.2fb44b67c9b27p+18",
-            "f:0x1.daaab1a470d46p+17"
+            "f:0x1.4053779ed1585p+12",
+            "f:0x1.2fb3c7bd0754bp+18",
+            "f:0x1.daaab1a46eda4p+17"
            ]
           }
          }
@@ -9189,7 +9154,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.24f5c28f5c290p+4"],
-        "~bornes_y": ["f:-0x1.b4d6b50c05e0ep+1", "f:0x1.1eacfc24fad98p+6"]
+        "~bornes_y": ["f:-0x1.b4d6b8b93b2f3p+1", "f:0x1.1eacfc24fad98p+6"]
        }
       ]
      }
@@ -9272,31 +9237,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f28b6752930dcfea8a0964fb",
+           "sha": "22c669e496e64a31b93dfeb4",
            "stats": [
             "f:0x1.2db4fa3437f8cp+3",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
             "f:0x1.8148a707e5592p+6",
-            "f:0x1.e27d48d12c470p+11",
-            "f:0x1.d405e8d7220aep+16",
-            "f:0x1.f8335256dd1a0p+17"
+            "f:0x1.e27d4b8965f53p+11",
+            "f:0x1.d405f7c345328p+16",
+            "f:0x1.f8335256dd295p+17"
            ]
           }
          }
@@ -9330,7 +9295,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.41b1d5acb6f47p+4"],
-        "~bornes_y": ["f:-0x1.343999ce3fd39p+2", "f:0x1.948c4895d68e0p+6"]
+        "~bornes_y": ["f:-0x1.343a10c5d5850p+2", "f:0x1.948c48f07acf5p+6"]
        },
        {
         "ordre": ["ligne", "ligne", "collection"],
@@ -9405,15 +9370,15 @@
           "y": {
            "n": 473,
            "trous": [],
-           "sha": "702039036cbb37ebc0cf4212",
+           "sha": "36e60d3f1250dded71608910",
            "stats": [
             "f:0x1.2db4fa3437f8cp+3",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
             "f:0x1.81476e55b8b6cp+6",
-            "f:0x1.e2184268c3a43p+12",
-            "f:0x1.cc4c369d41fa2p+18",
-            "f:0x1.f7e3cddd09dbbp+18"
+            "f:0x1.e2182ea1dfd64p+12",
+            "f:0x1.cc4bb7ac678e8p+18",
+            "f:0x1.f7e3cddd08e63p+18"
            ]
           }
          }
@@ -9466,7 +9431,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.34f5c28f5c290p+4"],
-        "~bornes_y": ["f:-0x1.343999ce3fd39p+2", "f:0x1.948c4895d68e0p+6"]
+        "~bornes_y": ["f:-0x1.343a10c5d5850p+2", "f:0x1.948c48f07acf5p+6"]
        }
       ]
      }
@@ -9549,31 +9514,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "314c0e44494e2dd6e8000d09",
+           "sha": "920e02c0616f2e13d0206c52",
            "stats": [
             "f:0x1.1aad82e8a3afcp+4",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.fb514a29fa328p+6",
-            "f:0x1.5283e93956774p+12",
-            "f:0x1.55d6a47238489p+17",
-            "f:0x1.d19237ade9c2fp+18"
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.fb514a29fa329p+6",
+            "f:0x1.5283ea95734e6p+12",
+            "f:0x1.55d6abe849dc7p+17",
+            "f:0x1.d19237ade9ca9p+18"
            ]
           }
          }
@@ -9607,7 +9572,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.58170a3d70a3ep+4"],
-        "~bornes_y": ["f:-0x1.95d9e84a17527p+2", "f:0x1.0a5779dc31911p+7"]
+        "~bornes_y": ["f:-0x1.95da93477fcc9p+2", "f:0x1.0a577a1d5526ap+7"]
        },
        {
         "ordre": ["ligne", "ligne", "collection"],
@@ -9682,15 +9647,15 @@
           "y": {
            "n": 471,
            "trous": [],
-           "sha": "fc05b6c93b57dd4dd69b050e",
+           "sha": "8e72b957a8f904b3a67b0375",
            "stats": [
             "f:0x1.1aad82e8a3afcp+4",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.fb506eea46236p+6",
-            "f:0x1.522b460585c6dp+13",
-            "f:0x1.506986f1bb5a7p+19",
-            "f:0x1.d144f508570cdp+19"
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.fb506eea46237p+6",
+            "f:0x1.522b3c4aca1d5p+13",
+            "f:0x1.506948a5df964p+19",
+            "f:0x1.d144f5085693fp+19"
            ]
           }
          }
@@ -9743,7 +9708,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.4828f5c28f5c3p+4"],
-        "~bornes_y": ["f:-0x1.95d9e84a17527p+2", "f:0x1.0a5779dc31911p+7"]
+        "~bornes_y": ["f:-0x1.95da93477fcc9p+2", "f:0x1.0a577a1d5526ap+7"]
        }
       ]
      }
@@ -9826,31 +9791,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "d25c1f8191a6fd2a809693ae",
+           "sha": "66090eba4cdb4d6fc9c6bcb1",
            "stats": [
             "f:0x1.d05b1cd5078cep+4",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
             "f:0x1.3f60ee7357190p+7",
-            "f:0x1.c54c45108f617p+12",
-            "f:0x1.dd1c264ef1739p+17",
-            "f:0x1.8890f3089c60dp+19"
+            "f:0x1.c54c466cac389p+12",
+            "f:0x1.dd1c2dc503076p+17",
+            "f:0x1.8890f3089c64bp+19"
            ]
           }
          }
@@ -9884,7 +9849,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.6e7c3ece2a535p+4"],
-        "~bornes_y": ["f:-0x1.ff00c41440eb9p+2", "f:0x1.4f58fa18dcdd9p+7"]
+        "~bornes_y": ["f:-0x1.ff016f11a965bp+2", "f:0x1.4f58fa5a00732p+7"]
        },
        {
         "ordre": ["ligne", "ligne", "collection"],
@@ -9959,15 +9924,15 @@
           "y": {
            "n": 469,
            "trous": [],
-           "sha": "3d70c5743f51cb503acffc5c",
+           "sha": "2c6df636d343c7516df6cb72",
            "stats": [
             "f:0x1.d05b1cd5078cep+4",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.b8703bb42ef4ep-19",
+            "f:0x1.b8703bb42ef4ep-19",
             "f:0x1.3f60cb0819d25p+7",
-            "f:0x1.c4c01e10d6a96p+13",
-            "f:0x1.d5d5d96989ddep+19",
-            "f:0x1.8849e93138caep+20"
+            "f:0x1.c4c0147ed13d5p+13",
+            "f:0x1.d5d59c48f9d98p+19",
+            "f:0x1.8849e931388f7p+20"
            ]
           }
          }
@@ -10020,7 +9985,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.5cf5c28f5c290p+4"],
-        "~bornes_y": ["f:-0x1.ff00c41440eb9p+2", "f:0x1.4f58fa18dcdd9p+7"]
+        "~bornes_y": ["f:-0x1.ff016f11a965bp+2", "f:0x1.4f58fa5a00732p+7"]
        }
       ]
      }
@@ -10032,7 +9997,7 @@
       "suptitre": null,
       "textes": [
        {
-        "texte": "pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.60 h | fenetre 0.01-24.21 h",
+        "texte": "pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.60 h | fenetre 0.01-27.40 h",
         "position": ["f:0x1.0000000000000p-1", "f:0x1.47ae147ae147bp-8"],
         "couleur": "#1e8449ff",
         "rotation": 0.0,
@@ -10103,31 +10068,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "a841fa17700fbd83f8fbbc8b",
+           "sha": "041b37c1b4061221c18843d5",
            "stats": [
             "f:0x1.b95a9b5aa249fp+5",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.3d76ef8616dafp-5",
+            "f:0x1.3d76ef8616dafp-5",
             "f:0x1.85e3bc5708d80p+7",
-            "f:0x1.240dd366852d6p+13",
-            "f:0x1.38d04b3d09d58p+18",
-            "f:0x1.35da1cd450d5cp+20"
+            "f:0x1.24c2b74aabbb8p+13",
+            "f:0x1.3c0cc85335f14p+18",
+            "f:0x1.35db1e5da2373p+20"
            ]
           }
          }
@@ -10161,7 +10126,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.88147ae147ae2p+4"],
-        "~bornes_y": ["f:-0x1.37e906c04841dp+3", "f:0x1.99625247f1195p+7"]
+        "~bornes_y": ["f:-0x1.37e63e95ef5cap+3", "f:0x1.9962502956ee0p+7"]
        },
        {
         "ordre": ["ligne", "ligne", "collection"],
@@ -10236,15 +10201,15 @@
           "y": {
            "n": 465,
            "trous": [],
-           "sha": "af88cc0b8b8b108a1282471a",
+           "sha": "41385041396aa0186e5fbc0f",
            "stats": [
             "f:0x1.b95a9b5aa249fp+5",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.3d76ef8616dafp-5",
+            "f:0x1.3d76ef8616dafp-5",
             "f:0x1.85e2c6202c57ap+7",
-            "f:0x1.238fffa6d9e2ep+14",
-            "f:0x1.341fd05310e96p+20",
-            "f:0x1.358b01c91f73bp+21"
+            "f:0x1.2451c8fd60829p+14",
+            "f:0x1.37aec4ff7af82p+20",
+            "f:0x1.358c088bd1e6fp+21"
            ]
           }
          }
@@ -10297,7 +10262,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.6e8f5c28f5c2ap+4"],
-        "~bornes_y": ["f:-0x1.37e906c04841dp+3", "f:0x1.99625247f1195p+7"]
+        "~bornes_y": ["f:-0x1.37e63e95ef5cap+3", "f:0x1.9962502956ee0p+7"]
        }
       ]
      }
@@ -10309,7 +10274,7 @@
       "suptitre": null,
       "textes": [
        {
-        "texte": "pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.80 h | fenetre 0.01-25.80 h",
+        "texte": "pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.80 h | fenetre 0.01-26.80 h",
         "position": ["f:0x1.0000000000000p-1", "f:0x1.47ae147ae147bp-8"],
         "couleur": "#1e8449ff",
         "rotation": 0.0,
@@ -10380,31 +10345,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "2c3c1d19fc757aef4ee7090c",
+           "sha": "43b0b5ef21b0d8a40dd97775",
            "stats": [
             "f:0x1.2bf47eba11e98p+6",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.7aeb1ef63d968p-4",
+            "f:0x1.7aeb1ef63d968p-4",
             "f:0x1.d10e65793fe8ap+7",
-            "f:0x1.7039e4ad3976dp+13",
-            "f:0x1.9bb5537b3e69ep+18",
-            "f:0x1.d2654e1327ac7p+20"
+            "f:0x1.71273f84700c1p+13",
+            "f:0x1.a02871b57933ap+18",
+            "f:0x1.d266ffcb8928ep+20"
            ]
           }
          }
@@ -10438,7 +10403,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.9e79af72015d9p+4"],
-        "~bornes_y": ["f:-0x1.740b27a8744f2p+3", "f:0x1.e84f1d78aaeadp+7"]
+        "~bornes_y": ["f:-0x1.740818550a8ecp+3", "f:0x1.e84f1b23d9142p+7"]
        },
        {
         "ordre": ["ligne", "ligne", "collection"],
@@ -10513,15 +10478,15 @@
           "y": {
            "n": 463,
            "trous": [],
-           "sha": "d8503e352076c51489f721c2",
+           "sha": "4da8bc8eebbcce114563b0b5",
            "stats": [
             "f:0x1.2bf47eba11e98p+6",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.7aeb1ef63d968p-4",
+            "f:0x1.7aeb1ef63d968p-4",
             "f:0x1.d10dcac2d9b02p+7",
-            "f:0x1.6f90635e82056p+14",
-            "f:0x1.95c9db92bbecbp+20",
-            "f:0x1.d1e145e5ec85ep+21"
+            "f:0x1.709bdc05972a4p+14",
+            "f:0x1.9b000b272bf34p+20",
+            "f:0x1.d1e303dfe91c3p+21"
            ]
           }
          }
@@ -10574,7 +10539,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.835c28f5c28f7p+4"],
-        "~bornes_y": ["f:-0x1.740b27a8744f2p+3", "f:0x1.e84f1d78aaeadp+7"]
+        "~bornes_y": ["f:-0x1.740818550a8ecp+3", "f:0x1.e84f1b23d9142p+7"]
        }
       ]
      }
@@ -10586,7 +10551,7 @@
       "suptitre": null,
       "textes": [
        {
-        "texte": "pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.00 h | fenetre 0.01-27.60 h",
+        "texte": "pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.00 h | fenetre 0.01-28.20 h",
         "position": ["f:0x1.0000000000000p-1", "f:0x1.47ae147ae147bp-8"],
         "couleur": "#1e8449ff",
         "rotation": 0.0,
@@ -10657,31 +10622,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "8c8c4d9f4e75d26d843ccba8",
+           "sha": "970407eeba00ffb59f0c971e",
            "stats": [
             "f:0x1.87909d6821364p+6",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.978d97000c864p-3",
+            "f:0x1.978d97000c864p-3",
             "f:0x1.1053557ba2c8ep+8",
-            "f:0x1.c6fe14b87f0c1p+13",
-            "f:0x1.097feda859cf8p+19",
-            "f:0x1.51debc7bbaf25p+21"
+            "f:0x1.c8187b10d470fp+13",
+            "f:0x1.0c46226efe860p+19",
+            "f:0x1.51dff6478c4a1p+21"
            ]
           }
          }
@@ -10715,7 +10680,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.b811eb851eb86p+4"],
-        "~bornes_y": ["f:-0x1.b3b82c0d45a33p+3", "f:0x1.1df1199e7ed49p+8"]
+        "~bornes_y": ["f:-0x1.b3b4dbb960587p+3", "f:0x1.1df1185b52ae0p+8"]
        },
        {
         "ordre": ["ligne", "ligne", "collection"],
@@ -10790,15 +10755,15 @@
           "y": {
            "n": 461,
            "trous": [],
-           "sha": "27ed743cad77632d1f978fe0",
+           "sha": "c8cf1e2da44226e69e5611f6",
            "stats": [
             "f:0x1.87909d6821364p+6",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.978d97000c864p-3",
+            "f:0x1.978d97000c864p-3",
             "f:0x1.105341582d418p+8",
-            "f:0x1.c6222bb353b88p+14",
-            "f:0x1.05d670f2050e4p+21",
-            "f:0x1.5175e3252c799p+22"
+            "f:0x1.c77bd5f57566bp+14",
+            "f:0x1.096ac738b2edcp+21",
+            "f:0x1.51772e1f81eaap+22"
            ]
           }
          }
@@ -10851,7 +10816,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.99c28f5c28f5dp+4"],
-        "~bornes_y": ["f:-0x1.b3b82c0d45a33p+3", "f:0x1.1df1199e7ed49p+8"]
+        "~bornes_y": ["f:-0x1.b3b4dbb960587p+3", "f:0x1.1df1185b52ae0p+8"]
        }
       ]
      }
@@ -10863,7 +10828,7 @@
       "suptitre": null,
       "textes": [
        {
-        "texte": "pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.40 h | fenetre 0.01-28.80 h",
+        "texte": "pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.40 h | fenetre 0.01-29.40 h",
         "position": ["f:0x1.0000000000000p-1", "f:0x1.47ae147ae147bp-8"],
         "couleur": "#1e8449ff",
         "rotation": 0.0,
@@ -10934,31 +10899,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "409afd76eebdc1849a9a02c8",
+           "sha": "83cd86f906f9e82efcf8f8d0",
            "stats": [
             "f:0x1.19fe0504a67ebp+7",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.7eba04c0475d0p-2",
+            "f:0x1.7eba04c0475d0p-2",
             "f:0x1.3a78cceb24bdbp+8",
-            "f:0x1.128a52a29ddb1p+14",
-            "f:0x1.47e9b8a2fd81ap+19",
-            "f:0x1.d8c472c4094d6p+21"
+            "f:0x1.132c56348c529p+14",
+            "f:0x1.4b36fb207e7b5p+19",
+            "f:0x1.d8c6295bf5776p+21"
            ]
           }
          }
@@ -10992,7 +10957,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.d1aa27983c133p+4"],
-        "~bornes_y": ["f:-0x1.f727518c7bf7bp+3", "f:0x1.4a320a39fa7c1p+8"]
+        "~bornes_y": ["f:-0x1.f723c58a83f32p+3", "f:0x1.4a3208e0121d9p+8"]
        },
        {
         "ordre": ["ligne", "ligne", "collection"],
@@ -11067,15 +11032,15 @@
           "y": {
            "n": 457,
            "trous": [],
-           "sha": "ec4d0745e420286351db2bd2",
+           "sha": "98ede30c5d61bda31f361912",
            "stats": [
             "f:0x1.19fe0504a67ebp+7",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.7eba04c0475d0p-2",
+            "f:0x1.7eba04c0475d0p-2",
             "f:0x1.3a78475935408p+8",
-            "f:0x1.11eec7a38810fp+15",
-            "f:0x1.437d8d9a8f296p+21",
-            "f:0x1.d802aa00d0909p+22"
+            "f:0x1.12c93f0c6cfd0p+15",
+            "f:0x1.483a5e5427459p+21",
+            "f:0x1.d80490f6ebc89p+22"
            ]
           }
          }
@@ -11128,7 +11093,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.ab5c28f5c28f7p+4"],
-        "~bornes_y": ["f:-0x1.f727518c7bf7bp+3", "f:0x1.4a320a39fa7c1p+8"]
+        "~bornes_y": ["f:-0x1.f723c58a83f32p+3", "f:0x1.4a3208e0121d9p+8"]
        }
       ]
      }
@@ -11140,7 +11105,7 @@
       "suptitre": null,
       "textes": [
        {
-        "texte": "pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.60 h | fenetre 0.01-30.60 h",
+        "texte": "pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.60 h | fenetre 0.01-30.80 h",
         "position": ["f:0x1.0000000000000p-1", "f:0x1.47ae147ae147bp-8"],
         "couleur": "#1e8449ff",
         "rotation": 0.0,
@@ -11211,31 +11176,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "83f8fbff3af393f8b17ab0b6",
+           "sha": "41ac8a2b41612228b1110b63",
            "stats": [
             "f:0x1.568ce04509569p+7",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.60902fec5053ap-1",
+            "f:0x1.60902fec5053ap-1",
             "f:0x1.66def17e1fe6ep+8",
-            "f:0x1.48fc33f68ea70p+14",
-            "f:0x1.9a0968c812f66p+19",
-            "f:0x1.438a34c6505d6p+22"
+            "f:0x1.49aaa1ca4386ep+14",
+            "f:0x1.9db95239d8757p+19",
+            "f:0x1.438b59103f1afp+22"
            ]
           }
          }
@@ -11269,7 +11234,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.eb4263ab596e0p+4"],
-        "~bornes_y": ["f:-0x1.1f1892d56d500p+4", "f:0x1.78d07d6de89a8p+8"]
+        "~bornes_y": ["f:-0x1.1f16b14ec3f33p+4", "f:0x1.78d07bff08197p+8"]
        },
        {
         "ordre": ["ligne", "ligne", "collection"],
@@ -11344,15 +11309,15 @@
           "y": {
            "n": 455,
            "trous": [],
-           "sha": "329c0e86719d6dea46400473",
+           "sha": "148fb7146f05e41fcb24c0ab",
            "stats": [
             "f:0x1.568ce04509569p+7",
-            "f:0x1.6138ef4e8f111p-15",
-            "f:0x1.6138ef4e8f111p-15",
+            "f:0x1.60902fec5053ap-1",
+            "f:0x1.60902fec5053ap-1",
             "f:0x1.66deae8ce84e4p+8",
-            "f:0x1.483f7ed51dff2p+15",
-            "f:0x1.94bae158580e8p+21",
-            "f:0x1.42fe857dea21ep+23"
+            "f:0x1.49533620ce5bcp+15",
+            "f:0x1.9afe91810b79cp+21",
+            "f:0x1.42fff399ca771p+23"
            ]
           }
          }
@@ -11405,7 +11370,7 @@
          "taille": 9.0
         },
         "bornes_x": ["f:0x1.47ae147ae147bp-7", "f:0x1.c1c28f5c28f5dp+4"],
-        "~bornes_y": ["f:-0x1.1f1892d56d500p+4", "f:0x1.78d07d6de89a8p+8"]
+        "~bornes_y": ["f:-0x1.1f16b14ec3f33p+4", "f:0x1.78d07bff08197p+8"]
        }
       ]
      }
@@ -11488,31 +11453,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "f420033f32cd6f0b2c05d415",
+           "sha": "e98626346ebea126e3ca767e",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
+            "f:0x1.3004444444444p+5",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.0b396de8ca11cp+5",
-            "f:0x1.5ed64189374bcp+11",
-            "f:0x1.34c36d3490b9cp+18",
-            "f:0x1.e9c0d30703654p+15"
+            "f:0x1.3004444444444p+5",
+            "f:0x1.c5c4ed3a06d3cp+11",
+            "f:0x1.c5b5a58bf258dp+18",
+            "f:0x1.6832c7f3c25c2p+16"
            ]
           },
           "y": {
-           "n": 168,
+           "n": 191,
            "trous": [],
-           "sha": "e76efcf72a76460c728a4e42",
+           "sha": "d1fc75398002dea30ae5dbeb",
            "stats": [
             "f:0x1.bf84e58fb34b4p+7",
-            "f:0x1.8c719fcdb75fbp+1",
-            "f:0x1.8c719fcdb75fbp+1",
+            "f:0x1.2467a333fedecp+0",
+            "f:0x1.2467a333fedecp+0",
             "f:0x1.95749168c85bap+8",
-            "f:0x1.826f5006db46dp+14",
-            "f:0x1.ee0896dfb1498p+19",
-            "f:0x1.aed7094f26025p+22"
+            "f:0x1.832012a232a0ap+14",
+            "f:0x1.f1e07f3739ebfp+19",
+            "f:0x1.aed87889e7a04p+22"
            ]
           }
          }
@@ -11621,15 +11586,15 @@
           "y": {
            "n": 451,
            "trous": [],
-           "sha": "b4c7a1a7fc607f5cc4507e81",
+           "sha": "ae9f7624358b83ab2d5981ce",
            "stats": [
             "f:0x1.bf84e58fb34b4p+7",
-            "f:0x1.8c719fcdb75fbp+1",
-            "f:0x1.8c719fcdb75fbp+1",
+            "f:0x1.2467a333fedecp+0",
+            "f:0x1.2467a333fedecp+0",
             "f:0x1.9573de9b27a2bp+8",
-            "f:0x1.8446f7c0ac91ap+15",
-            "f:0x1.f8ff6b5bcc02cp+21",
-            "f:0x1.adfccfad13f7dp+23"
+            "f:0x1.82cabffb72b6bp+15",
+            "f:0x1.efab1618ed448p+21",
+            "f:0x1.adf64b03c1458p+23"
            ]
           }
          }
@@ -11899,35 +11864,35 @@
           "legende": "_"
          },
          {
-          "emprise": ["f:0x1.77ae147ae147bp+2", "f:0x0.0p+0", "f:0x1.8851eb851eb85p+2", "f:0x1.9001065da3f35p+6"],
+          "emprise": ["f:0x1.77ae147ae147bp+2", "f:0x0.0p+0", "f:0x1.8851eb851eb85p+2", "f:0x1.90010c4c4c2a6p+6"],
           "fond": "#117a65ff",
           "alpha": null,
           "zorder": 1,
           "legende": "_"
          },
          {
-          "emprise": ["f:0x1.b7ae147ae147bp+2", "f:0x0.0p+0", "f:0x1.c851eb851eb85p+2", "f:0x1.90013dae5b26ep+6"],
+          "emprise": ["f:0x1.b7ae147ae147bp+2", "f:0x0.0p+0", "f:0x1.c851eb851eb85p+2", "f:0x1.9001400250ed0p+6"],
           "fond": "#117a65ff",
           "alpha": null,
           "zorder": 1,
           "legende": "_"
          },
          {
-          "emprise": ["f:0x1.f7ae147ae147bp+2", "f:0x0.0p+0", "f:0x1.0428f5c28f5c3p+3", "f:0x1.900174c71ec3bp+6"],
+          "emprise": ["f:0x1.f7ae147ae147bp+2", "f:0x0.0p+0", "f:0x1.0428f5c28f5c3p+3", "f:0x1.9001761af4d3bp+6"],
           "fond": "#117a65ff",
           "alpha": null,
           "zorder": 1,
           "legende": "_"
          },
          {
-          "emprise": ["f:0x1.1bd70a3d70a3dp+3", "f:0x0.0p+0", "f:0x1.2428f5c28f5c2p+3", "f:0x1.900213e5fc75cp+6"],
+          "emprise": ["f:0x1.1bd70a3d70a3dp+3", "f:0x0.0p+0", "f:0x1.2428f5c28f5c2p+3", "f:0x1.900215519d194p+6"],
           "fond": "#117a65ff",
           "alpha": null,
           "zorder": 1,
           "legende": "_"
          },
          {
-          "emprise": ["f:0x1.3bd70a3d70a3dp+3", "f:0x0.0p+0", "f:0x1.4428f5c28f5c2p+3", "f:0x1.900247c1adc8ap+6"],
+          "emprise": ["f:0x1.3bd70a3d70a3dp+3", "f:0x0.0p+0", "f:0x1.4428f5c28f5c2p+3", "f:0x1.9002483480261p+6"],
           "fond": "#117a65ff",
           "alpha": null,
           "zorder": 1,
@@ -12302,31 +12267,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 122,
+           "n": 138,
            "trous": [],
-           "sha": "b9e1875a7a121779d66deb98",
+           "sha": "b8e771d83be8239e07d24f8c",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.83478263ab598p+4",
+            "f:0x1.b677fa89e60f1p+4",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.83478263ab598p+4",
-            "f:0x1.714732846ff52p+10",
-            "f:0x1.d90a362a53492p+16",
-            "f:0x1.75f806e61874dp+14"
+            "f:0x1.b677fa89e60f1p+4",
+            "f:0x1.d8e583126e97ap+10",
+            "f:0x1.564b8165b7a33p+17",
+            "f:0x1.0ef8c1332c804p+15"
            ]
           },
           "y": {
-           "n": 122,
+           "n": 138,
            "trous": [],
-           "sha": "8efd2fc06cdb16ac25d06d5d",
+           "sha": "3bb0e3cbcccf952de14e1e19",
            "stats": [
             "f:0x1.a25a19e03d070p+4",
-            "f:0x1.0ba5082ed2b33p+0",
-            "f:0x1.0ba5082ed2b33p+0",
+            "f:0x1.e17165467f600p-1",
+            "f:0x1.e17165467f600p-1",
             "f:0x1.2b5851eea38f0p+5",
-            "f:0x1.03e5f40561ee7p+11",
-            "f:0x1.22311973dbdbcp+16",
-            "f:0x1.b212bca8fd642p+15"
+            "f:0x1.069b59603999ap+11",
+            "f:0x1.2d30a38a69eb3p+16",
+            "f:0x1.b2511a059d56fp+15"
            ]
           }
          },
@@ -12339,31 +12304,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 130,
+           "n": 135,
            "trous": [],
-           "sha": "969f25ec4911d1626293c3ea",
+           "sha": "2299c6fb3dcf352f111d121f",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.9cdfbe76c8b45p+4",
+            "f:0x1.acdee402bb0d1p+4",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.9cdfbe76c8b45p+4",
-            "f:0x1.a37cd70a3d70bp+10",
-            "f:0x1.1e2851a740da8p+17",
-            "f:0x1.c4c6ba8ef3e2cp+14"
+            "f:0x1.acdee402bb0d1p+4",
+            "f:0x1.c47e47ae147afp+10",
+            "f:0x1.4074d0a3d70a5p+17",
+            "f:0x1.fb4047cdae3ebp+14"
            ]
           },
           "y": {
-           "n": 130,
+           "n": 135,
            "trous": [],
-           "sha": "247122beed4015a8d703963c",
+           "sha": "77b0e6b0da7f60aba6ef9dd6",
            "stats": [
             "f:0x1.3d1cc43303122p+4",
-            "f:0x1.39b0cd4b2eed1p+0",
-            "f:0x1.39b0cd4b2eed1p+0",
+            "f:0x1.ecafb669196e6p-1",
+            "f:0x1.ecafb669196e6p-1",
             "f:0x1.2f919146ae5b4p+5",
-            "f:0x1.2eb5cbde32b87p+11",
-            "f:0x1.8343430090a19p+16",
-            "f:0x1.083bfb61b5dbap+16"
+            "f:0x1.2f5fd4acf2feep+11",
+            "f:0x1.860574123ddddp+16",
+            "f:0x1.0841a7baeed34p+16"
            ]
           }
          },
@@ -12376,31 +12341,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 139,
+           "n": 142,
            "trous": [],
-           "sha": "2d922598fb5fcc6f909f6322",
+           "sha": "ae87574dd4537f56763ecb38",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.b9ab020c49ba7p+4",
+            "f:0x1.c344189374bc8p+4",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.b9ab020c49ba7p+4",
-            "f:0x1.dfcc2f1a9fbe9p+10",
-            "f:0x1.5dca00369d037p+17",
-            "f:0x1.14ecbe71c0a52p+15"
+            "f:0x1.c344189374bc8p+4",
+            "f:0x1.f4ccfbe76c8b5p+10",
+            "f:0x1.74ed1500aec34p+17",
+            "f:0x1.274e4dd05eddfp+15"
            ]
           },
           "y": {
-           "n": 139,
+           "n": 142,
            "trous": [],
-           "sha": "c4345ba4472d3825332f85dd",
+           "sha": "43d9baeeb11ae95894e8fefe",
            "stats": [
             "f:0x1.6e707ab83d330p+4",
-            "f:0x1.78f77e28936ffp+1",
-            "f:0x1.53442a29407bcp+0",
+            "f:0x1.1b22e42aa86d1p+0",
+            "f:0x1.1b22e42aa86d1p+0",
             "f:0x1.43118b5d86000p+5",
-            "f:0x1.58f2cbc04d9fap+11",
-            "f:0x1.d3b7ad7198ccap+16",
-            "f:0x1.41dfdd97cd534p+16"
+            "f:0x1.592c45f20eb95p+11",
+            "f:0x1.d4b8303559646p+16",
+            "f:0x1.41dcd39158bdcp+16"
            ]
           }
          },
@@ -12413,31 +12378,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 145,
+           "n": 148,
            "trous": [],
-           "sha": "94796e5c4ebf46284e729349",
+           "sha": "d7bf788f49ec317fb1577921",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.ccdd2f1a9fbe9p+4",
+            "f:0x1.d67645a1cac09p+4",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.ccdd2f1a9fbe9p+4",
-            "f:0x1.05207ae147ae2p+11",
-            "f:0x1.8d0fc147ae148p+17",
-            "f:0x1.3a7b9c7087e0ep+15"
+            "f:0x1.d67645a1cac09p+4",
+            "f:0x1.10140e560418ap+11",
+            "f:0x1.a6376b2846ff6p+17",
+            "f:0x1.4e78fbc7ccf48p+15"
            ]
           },
           "y": {
-           "n": 145,
+           "n": 148,
            "trous": [],
-           "sha": "59a64a2bcf51ef9c752c7064",
+           "sha": "6c35ff6fc2357faea4f56dcc",
            "stats": [
             "f:0x1.58d6d942578e4p+5",
-            "f:0x1.5155093c5022cp+0",
-            "f:0x1.5155093c5022cp+0",
-            "f:0x1.779431fe55638p+5",
-            "f:0x1.75c5e14f634f0p+11",
-            "f:0x1.e73f8eaae786dp+16",
-            "f:0x1.7c1a7d90568d2p+16"
+            "f:0x1.297c233fbeff2p+0",
+            "f:0x1.297c233fbeff2p+0",
+            "f:0x1.779431fe55640p+5",
+            "f:0x1.763a499ed590bp+11",
+            "f:0x1.e95633cd7680dp+16",
+            "f:0x1.7c1ee81cfaf9bp+16"
            ]
           }
          },
@@ -12450,31 +12415,31 @@
           "alpha": null,
           "zorder": 2,
           "x": {
-           "n": 154,
+           "n": 155,
            "trous": [],
-           "sha": "2354fa02a03447fc1f8a404b",
+           "sha": "db5efbf2986e72e22e055cc9",
            "stats": [
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.e9a872b020c4bp+4",
+            "f:0x1.ecdb7a3284700p+4",
             "f:0x1.47ae147ae147bp-7",
-            "f:0x1.e9a872b020c4bp+4",
-            "f:0x1.26a7f8d4fdf3cp+11",
-            "f:0x1.dbab5028f5c2ap+17",
-            "f:0x1.78f53271f069ep+15"
+            "f:0x1.ecdb7a3284700p+4",
+            "f:0x1.2a81afc962fcap+11",
+            "f:0x1.e4fe9740da742p+17",
+            "f:0x1.805eeb25a95d8p+15"
            ]
           },
           "y": {
-           "n": 154,
+           "n": 155,
            "trous": [],
-           "sha": "075426396593cb98297beb02",
+           "sha": "c870e74ad87aafa87d6a55c9",
            "stats": [
             "f:0x1.e476da0316bf0p+4",
-            "f:0x1.defc99cb25f08p+1",
-            "f:0x1.8689c8751705ap+0",
+            "f:0x1.687bf5a5e5d64p+0",
+            "f:0x1.687bf5a5e5d64p+0",
             "f:0x1.6a75de60bd268p+5",
-            "f:0x1.b0cfe70b148e3p+11",
-            "f:0x1.41b8da75e58f6p+17",
-            "f:0x1.c915a57d354f8p+16"
+            "f:0x1.b0b41eb0c0e3ep+11",
+            "f:0x1.4176b49a87106p+17",
+            "f:0x1.c90bc64529b33p+16"
            ]
           }
          },
@@ -13448,7 +13413,7 @@
     "<DOSSIER>/livrables/comparaison_12_S12.png": {"non_vide": true},
     "<DOSSIER>/livrables/profil_en_long.png": {"non_vide": true},
     "<DOSSIER>/livrables/synthese.md": {
-     "texte": "# Calage des apports — note de synthèse\n\n## Conclusion\n\nLe calage est **conforme** : les 12 sections de contrôle restituent l'hydrogramme cible en volume, en débit de pointe et en forme. Écart maximal constaté : 0.0 % sur le volume et 0.0 % sur le débit de pointe.\n\n- Débit de pointe : de 100.0 % à 100.0 % de la cible\n- Volume : de 100.0 % à 100.0 % de la cible\n- Décalage temporel maximal : 3.00 h (surveillé, non corrigé)\n\n## Détail par section\n\n- **S1** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage +0.00 h | fenetre 0.01-15.81 h\n- **S2** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -0.20 h | fenetre 0.01-16.81 h\n- **S3** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -0.40 h | fenetre 0.01-18.41 h\n- **S4** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -0.80 h | fenetre 0.01-19.61 h\n- **S5** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.00 h | fenetre 0.01-21.41 h\n- **S6** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.20 h | fenetre 0.01-23.01 h\n- **S7** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.60 h | fenetre 0.01-24.21 h\n- **S8** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.80 h | fenetre 0.01-25.80 h\n- **S9** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.00 h | fenetre 0.01-27.60 h\n- **S10** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.40 h | fenetre 0.01-28.80 h\n- **S11** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.60 h | fenetre 0.01-30.60 h\n- **S12** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -3.00 h | fenetre 0.01-31.80 h\n\n## Vérifications exigées par le guide méthodologique\n\nConformément à Lang & Lavabre (2007), p. 81, les points suivants ont été contrôlés :\n\n1. Cohérence de forme entre l'hydrogramme de référence et le calcul, évaluée après recalage temporel.\n2. Cohérence fréquentielle, par comparaison du volume et du débit de pointe à la cible HSMF.\n3. Absence de dérive en fréquence vers l'aval, contrôlée par le profil longitudinal des débits de pointe.\n\n## Outils\n\nLe pilotage de HEC-RAS s'appuie sur **ras-commander v0.0.filet** (CLB Engineering Corporation), bibliothèque libre — github.com/gpt-cmdr/ras-commander. Merci de conserver cette mention dans toute publication reprenant ces résultats (rascommander.info/ras/cite/)."
+     "texte": "# Calage des apports — note de synthèse\n\n## Conclusion\n\nLe calage est **conforme** : les 12 sections de contrôle restituent l'hydrogramme cible en volume, en débit de pointe et en forme. Écart maximal constaté : 0.0 % sur le volume et 0.0 % sur le débit de pointe.\n\n- Débit de pointe : de 100.0 % à 100.0 % de la cible\n- Volume : de 100.0 % à 100.0 % de la cible\n- Décalage temporel maximal : 3.00 h (surveillé, non corrigé)\n\n## Détail par section\n\n- **S1** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage +0.00 h | fenetre 0.01-15.81 h\n- **S2** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -0.20 h | fenetre 0.01-16.81 h\n- **S3** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -0.40 h | fenetre 0.01-18.41 h\n- **S4** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -0.80 h | fenetre 0.01-19.61 h\n- **S5** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.00 h | fenetre 0.01-21.41 h\n- **S6** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.20 h | fenetre 0.01-23.01 h\n- **S7** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.60 h | fenetre 0.01-27.40 h\n- **S8** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -1.80 h | fenetre 0.01-26.80 h\n- **S9** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.00 h | fenetre 0.01-28.20 h\n- **S10** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.40 h | fenetre 0.01-29.40 h\n- **S11** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -2.60 h | fenetre 0.01-30.80 h\n- **S12** — OK — pointe 100.0 % | volume 100.0 % | forme 100.0 % | decalage -3.00 h | fenetre 0.01-31.80 h\n\n## Vérifications exigées par le guide méthodologique\n\nConformément à Lang & Lavabre (2007), p. 81, les points suivants ont été contrôlés :\n\n1. Cohérence de forme entre l'hydrogramme de référence et le calcul, évaluée après recalage temporel.\n2. Cohérence fréquentielle, par comparaison du volume et du débit de pointe à la cible HSMF.\n3. Absence de dérive en fréquence vers l'aval, contrôlée par le profil longitudinal des débits de pointe.\n\n## Outils\n\nLe pilotage de HEC-RAS s'appuie sur **ras-commander v0.0.filet** (CLB Engineering Corporation), bibliothèque libre — github.com/gpt-cmdr/ras-commander. Merci de conserver cette mention dans toute publication reprenant ces résultats (rascommander.info/ras/cite/)."
     },
     "<DOSSIER>/livrables/tableaux_calage.xlsx": {
      "classeur": {
@@ -13595,10 +13560,23 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 13]],
+          "nombres": [
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9"
+          ],
+          "types": [[1, 1, "str"], [2, 13, "float"]],
+          "~styles": [[1, 13, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [
@@ -13712,11 +13690,11 @@
            "f:0x1.ce4cccccccccdp+9",
            "f:0x1.15a6666666666p+10",
            "f:0x1.4746666666666p+10",
-           "f:0x1.73b999999999ap+10",
-           "f:0x1.b1ecccccccccdp+10",
-           "f:0x1.ee4cccccccccdp+10",
-           "f:0x1.0b10000000000p+11",
-           "f:0x1.3606666666666p+11",
+           "f:0x1.77a6666666666p+10",
+           "f:0x1.b2e6666666666p+10",
+           "f:0x1.eec6666666666p+10",
+           "f:0x1.0b66666666666p+11",
+           "f:0x1.360cccccccccdp+11",
            "f:0x1.4610000000000p+11"
           ],
           "types": [[1, 1, "str"], [2, 13, "float"]],
@@ -13877,103 +13855,103 @@
          },
          "H": {
           "textes": [[1, "Apport_A7"]],
-          "lignes_nombres": [[2, 123]],
+          "lignes_nombres": [[2, 139]],
           "nombres": {
-           "n": 122,
+           "n": 138,
            "trous": [],
-           "sha": "bec55efd3cb6024b533907ca",
+           "sha": "e2b28ea402d48a6881e2d3c2",
            "stats": [
             "f:0x1.a25a1cac08312p+4",
-            "f:0x1.0b851eb851eb8p+0",
-            "f:0x1.0b851eb851eb8p+0",
+            "f:0x1.e147ae147ae14p-1",
+            "f:0x1.e147ae147ae14p-1",
             "f:0x1.2b5810624dd2fp+5",
-            "f:0x1.03e5db22d0e57p+11",
-            "f:0x1.2230dc6a7ef9fp+16",
-            "f:0x1.b2129e8c26138p+15"
+            "f:0x1.069b333333333p+11",
+            "f:0x1.2d302f5c28f5cp+16",
+            "f:0x1.b250f99d883bap+15"
            ]
           },
-          "types": [[1, 1, "str"], [2, 123, "float"]],
-          "~styles": [[1, 123, ["General", false, 11.0, null, null, null, null]]]
+          "types": [[1, 1, "str"], [2, 139, "float"]],
+          "~styles": [[1, 139, ["General", false, 11.0, null, null, null, null]]]
          },
          "I": {
           "textes": [[1, "Apport_A8"]],
-          "lignes_nombres": [[2, 131]],
+          "lignes_nombres": [[2, 136]],
           "nombres": {
-           "n": 130,
+           "n": 135,
            "trous": [],
-           "sha": "e93d753c74a6093291c68564",
+           "sha": "e79127e6df9eb2b34338b47d",
            "stats": [
             "f:0x1.3d1eb851eb852p+4",
-            "f:0x1.399999999999ap+0",
-            "f:0x1.399999999999ap+0",
+            "f:0x1.ec8b439581062p-1",
+            "f:0x1.ec8b439581062p-1",
             "f:0x1.2f916872b020cp+5",
-            "f:0x1.2eb5ba5e353f8p+11",
-            "f:0x1.8342f2b020c4ap+16",
-            "f:0x1.083bf5d755bcdp+16"
+            "f:0x1.2f5fbe76c8b44p+11",
+            "f:0x1.86050fdf3b646p+16",
+            "f:0x1.0841a1e8815e4p+16"
            ]
           },
-          "types": [[1, 1, "str"], [2, 131, "float"]],
-          "~styles": [[1, 131, ["General", false, 11.0, null, null, null, null]]]
+          "types": [[1, 1, "str"], [2, 136, "float"]],
+          "~styles": [[1, 136, ["General", false, 11.0, null, null, null, null]]]
          },
          "J": {
           "textes": [[1, "Apport_A9"]],
-          "lignes_nombres": [[2, 140]],
+          "lignes_nombres": [[2, 143]],
           "nombres": {
-           "n": 139,
+           "n": 142,
            "trous": [],
-           "sha": "4c864fee80f02b3a5f7227fb",
+           "sha": "c7764f0f074c51069c6ffa6c",
            "stats": [
             "f:0x1.6e6e978d4fdf4p+4",
-            "f:0x1.78f5c28f5c28fp+1",
-            "f:0x1.5333333333333p+0",
+            "f:0x1.1b22d0e560419p+0",
+            "f:0x1.1b22d0e560419p+0",
             "f:0x1.43126e978d4fep+5",
-            "f:0x1.58f2c083126eap+11",
-            "f:0x1.d3b79b645a1cbp+16",
-            "f:0x1.41dfcc0592104p+16"
+            "f:0x1.592c395810625p+11",
+            "f:0x1.d4b81810624dep+16",
+            "f:0x1.41dcc1f40a288p+16"
            ]
           },
-          "types": [[1, 1, "str"], [2, 140, "float"]],
-          "~styles": [[1, 140, ["General", false, 11.0, null, null, null, null]]]
+          "types": [[1, 1, "str"], [2, 143, "float"]],
+          "~styles": [[1, 143, ["General", false, 11.0, null, null, null, null]]]
          },
          "K": {
           "textes": [[1, "Apport_A10"]],
-          "lignes_nombres": [[2, 146]],
+          "lignes_nombres": [[2, 149]],
           "nombres": {
-           "n": 145,
+           "n": 148,
            "trous": [],
-           "sha": "07e3925f426d6b0780111bb2",
+           "sha": "87f87eec4eb8623bb855655f",
            "stats": [
             "f:0x1.58d70a3d70a3dp+5",
-            "f:0x1.516872b020c4ap+0",
-            "f:0x1.516872b020c4ap+0",
+            "f:0x1.2978d4fdf3b64p+0",
+            "f:0x1.2978d4fdf3b64p+0",
             "f:0x1.779374bc6a7f0p+5",
-            "f:0x1.75c5db22d0e56p+11",
-            "f:0x1.e73fb9db22d0ep+16",
-            "f:0x1.7c1a4a7a95c85p+16"
+            "f:0x1.763a45a1cac08p+11",
+            "f:0x1.e95668f5c28f6p+16",
+            "f:0x1.7c1eb5337eb29p+16"
            ]
           },
-          "types": [[1, 1, "str"], [2, 146, "float"]],
-          "~styles": [[1, 146, ["General", false, 11.0, null, null, null, null]]]
+          "types": [[1, 1, "str"], [2, 149, "float"]],
+          "~styles": [[1, 149, ["General", false, 11.0, null, null, null, null]]]
          },
          "L": {
           "textes": [[1, "Apport_A11"]],
-          "lignes_nombres": [[2, 155]],
+          "lignes_nombres": [[2, 156]],
           "nombres": {
-           "n": 154,
+           "n": 155,
            "trous": [],
-           "sha": "42597d7aa2f2e91f747e1b6e",
+           "sha": "f72adc57d024a01dcd3eb1f9",
            "stats": [
             "f:0x1.e476c8b439581p+4",
-            "f:0x1.def9db22d0e56p+1",
-            "f:0x1.86a7ef9db22d1p+0",
+            "f:0x1.6872b020c49bap+0",
+            "f:0x1.6872b020c49bap+0",
             "f:0x1.6a76c8b439581p+5",
-            "f:0x1.b0cfdf3b645a1p+11",
-            "f:0x1.41b8c126e978ep+17",
-            "f:0x1.c915ae1ed5ae2p+16"
+            "f:0x1.b0b4189374bc6p+11",
+            "f:0x1.41769f5c28f5cp+17",
+            "f:0x1.c90bcf28a6118p+16"
            ]
           },
-          "types": [[1, 1, "str"], [2, 155, "float"]],
-          "~styles": [[1, 155, ["General", false, 11.0, null, null, null, null]]]
+          "types": [[1, 1, "str"], [2, 156, "float"]],
+          "~styles": [[1, 156, ["General", false, 11.0, null, null, null, null]]]
          },
          "M": {
           "textes": [[1, "Apport_A12"]],
@@ -14079,11 +14057,11 @@
            "f:0x1.000021deedb7ep+0",
            "f:0x1.000039fc7b54fp+0",
            "f:0x1.000055a3e6b5fp+0",
-           "f:0x1.0000a7ea02876p+0",
-           "f:0x1.0000cb50de2d6p+0",
-           "f:0x1.0000ee93eabaap+0",
-           "f:0x1.0001546a3b2ccp+0",
-           "f:0x1.0001759aaca95p+0",
+           "f:0x1.0000abb5f34e7p+0",
+           "f:0x1.0000ccce4845bp+0",
+           "f:0x1.0000ef6d697d2p+0",
+           "f:0x1.00015552f3e74p+0",
+           "f:0x1.000175e4290e0p+0",
            "f:0x1.0001de284e5eep+0"
           ],
           "types": [[1, 1, "str"], [2, 2, "int"], [3, 13, "float"]],
@@ -17570,10 +17548,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 4]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 4, "float"]],
+          "~styles": [[1, 4, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"], [4, "Validé"]],
@@ -20407,10 +20385,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 4]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 4, "float"]],
+          "~styles": [[1, 4, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "NON VALIDÉ"], [3, "NON VALIDÉ"], [4, "Validé"]],
@@ -22485,10 +22463,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -23955,10 +23933,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -25419,10 +25397,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -26454,10 +26432,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -28211,10 +28189,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 2]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 2, "float"]],
+          "~styles": [[1, 2, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"]],
@@ -31549,10 +31527,15 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 5]],
+          "nombres": [
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9"
+          ],
+          "types": [[1, 1, "str"], [2, 5, "float"]],
+          "~styles": [[1, 5, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "NON VALIDÉ"], [4, "NON VALIDÉ"], [5, "NON VALIDÉ"]],
@@ -32705,10 +32688,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -33740,10 +33723,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -36677,10 +36660,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 4]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 4, "float"]],
+          "~styles": [[1, 4, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"], [4, "Validé"]],
@@ -39115,10 +39098,15 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 5]],
+          "nombres": [
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9",
+           "f:0x1.0624dd2f1a9fcp-9"
+          ],
+          "types": [[1, 1, "str"], [2, 5, "float"]],
+          "~styles": [[1, 5, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"], [4, "Validé"], [5, "Validé"]],
@@ -42262,10 +42250,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -43298,10 +43286,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -44334,10 +44322,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -45369,10 +45357,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -46298,10 +46286,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -47605,7 +47593,7 @@
           "alpha": null,
           "zorder": 2,
           "x": ["f:0x1.4000000000000p+7", "f:0x1.cc00000000000p+10"],
-          "y": ["f:0x1.67fba814ea506p+5", "f:0x1.1878cf26af10dp+6"]
+          "y": ["f:0x1.67fba814ea506p+5", "f:0x1.3bfc2ffb9a79cp+6"]
          },
          {
           "legende": "Calculé",
@@ -47704,8 +47692,8 @@
           "legende": "_"
          },
          {
-          "emprise": ["f:0x1.8280000000000p+10", "f:0x0.0p+0", "f:0x1.0ac0000000000p+11", "f:0x1.952ea52dd3b90p+3"],
-          "fond": "#b9770eff",
+          "emprise": ["f:0x1.8280000000000p+10", "f:0x0.0p+0", "f:0x1.0ac0000000000p+11", "f:0x0.0p+0"],
+          "fond": "#1e8449ff",
           "alpha": null,
           "zorder": 1,
           "legende": "_"
@@ -47722,7 +47710,7 @@
         "textes": [],
         "legende": null,
         "~bornes_x": ["f:-0x1.eeccccccccccdp+7", "f:0x1.18ecccccccccdp+11"],
-        "~bornes_y": ["f:-0x1.7884aa1e2ec59p+2", "f:0x1.b170fa3ceb1bep+3"]
+        "~bornes_y": ["f:-0x1.6000000000000p+2", "f:0x1.6000000000002p+2"]
        }
       ]
      }
@@ -47794,10 +47782,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "NON VALIDÉ"]],
@@ -48804,10 +48792,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],
@@ -49805,10 +49793,10 @@
          },
          "G": {
           "textes": [[1, "Bilan masse (%)"]],
-          "lignes_nombres": [],
-          "nombres": [],
-          "types": [[1, 1, "str"]],
-          "~styles": [[1, 1, ["General", false, 11.0, null, null, null, null]]]
+          "lignes_nombres": [[2, 3]],
+          "nombres": ["f:0x1.0624dd2f1a9fcp-9", "f:0x1.0624dd2f1a9fcp-9"],
+          "types": [[1, 1, "str"], [2, 3, "float"]],
+          "~styles": [[1, 3, ["General", false, 11.0, null, null, null, null]]]
          },
          "H": {
           "textes": [[1, "Statut"], [2, "Validé"], [3, "Validé"]],

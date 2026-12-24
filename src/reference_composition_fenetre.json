@@ -47,7 +47,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "SC"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -59,7 +62,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "A"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -210,7 +216,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "SC"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -222,7 +231,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "A"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -345,7 +357,10 @@
       "sections": "<TMP>/sortie/sections.shp"
      }
     },
-    "nommes": {}
+    "nommes": {
+     "pk_origine": 0.0,
+     "sens": "amont_aval"
+    }
    },
    {
     "appel": "preparer_classeur",
@@ -476,7 +491,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "SC"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -488,7 +506,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "A"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -611,7 +632,10 @@
       "sections": "<TMP>/sortie/sections.shp"
      }
     },
-    "nommes": {}
+    "nommes": {
+     "pk_origine": 0.0,
+     "sens": "amont_aval"
+    }
    },
    {
     "appel": "preparer_classeur",
@@ -798,7 +822,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "SC"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -810,7 +837,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "A"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -960,7 +990,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "SC"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -972,7 +1005,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "A"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -1095,7 +1131,10 @@
       "sections": "<TMP>/sortie/sections.shp"
      }
     },
-    "nommes": {}
+    "nommes": {
+     "pk_origine": 0.0,
+     "sens": "amont_aval"
+    }
    },
    {
     "appel": "preparer_classeur",
@@ -1358,7 +1397,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "SC"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -1370,7 +1412,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "A"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -1520,7 +1565,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "SC"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -1532,7 +1580,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "A"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -1655,7 +1706,10 @@
       "sections": "<TMP>/sortie/sections.shp"
      }
     },
-    "nommes": {}
+    "nommes": {
+     "pk_origine": 0.0,
+     "sens": "amont_aval"
+    }
    },
    {
     "appel": "preparer_classeur",
@@ -1917,7 +1971,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "SC"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -1929,7 +1986,10 @@
      "classeur": null,
      "paquet": null
     },
-    "nommes": {}
+    "nommes": {
+     "noms_pris": "<set>",
+     "prefixe_defaut": "A"
+    }
    },
    {
     "appel": "couche_vers_gdf",
@@ -2052,7 +2112,10 @@
       "sections": "<TMP>/sortie/sections.shp"
      }
     },
-    "nommes": {}
+    "nommes": {
+     "pk_origine": 0.0,
+     "sens": "amont_aval"
+    }
    },
    {
     "appel": "preparer_classeur",

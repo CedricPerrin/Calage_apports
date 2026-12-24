@@ -1,0 +1,175 @@
+"""
+Ce que la chaine refuse avant de calculer, et ce qu'elle laisse intact quand un
+fichier resiste. Audit du 24/12/2026 : M4 et m11 (installation), M5 (options de
+debit), M8 (fichier tenu ouvert), M11 (section disparue), m7 (geometrie), m9
+(plan de depart d'une reprise). Projet HEC-RAS texte fabrique, aucun calcul.
+
+    python -m pytest src/test_protections.py -q
+"""
+import re
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+pytest.importorskip("ras_commander")
+SRC = Path(__file__).resolve().parent
+sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(SRC.parent / "calage_apports"))
+
+import noyau  # noqa: E402
+import pilote_hecras as ph  # noqa: E402
+from test_reprise import (ZONE, _ecrire, _flux, _geometrie, _plan,  # noqa: E402
+                          projet)  # noqa: F401 (fixture)
+
+
+def _pilote(dossier, a_caler=("A1",), **reglages):
+    return ph.PiloteHecRas(dossier, "ESSAI", "p01", version="6.6",
+                           nom_zone_2d=ZONE, pas_travail_h=0.1,
+                           apports_a_caler=list(a_caler),
+                           activer_courant=False, **reglages)
+
+
+# --- M5 : HEC-RAS n'injecterait pas le tableau ------------------------------
+
+@pytest.mark.parametrize("ligne, dit", [
+    ("Flow Hydrograph QMult= 1.5 ", "multiplicateur de 1.5"),
+    ("Flow Hydrograph QMin= 3 ", "débit minimal de 3 m³/s"),
+    ("Use DSS=True", "DSS"),
+    ("Use Fixed Start Time=True", "heure de départ fixe")])
+def test_une_option_de_debit_est_refusee_sur_un_apport_a_caler(
+        projet, capsys, ligne, dit):  # noqa: F811
+    lignes = _flux("reference", 1.0)
+    cle = ligne.split("=")[0]
+    lignes = [l for l in lignes if not l.startswith(cle)]
+    lignes.insert(next(i for i, l in enumerate(lignes) if ",A2" in l), ligne)
+    _ecrire(projet / "ESSAI.u01", lignes)
+
+    with pytest.raises(ValueError, match=dit):
+        _pilote(projet).preparer()
+    # La meme option sur une entree que CE calage ne pilote pas : dite.
+    _pilote(projet, a_caler=("A2",)).preparer()
+    sortie = capsys.readouterr().out
+    assert "AVERTISSEMENT" in sortie and dit in sortie
+
+
+# --- M11 : une section disparue ---------------------------------------------
+
+def test_une_section_absente_arrete_avant_tout_calcul(projet):  # noqa: F811
+    pilote = _pilote(projet)
+    pilote.sections_a_lire = ("SC1",)
+    with pytest.raises(ValueError, match="SC1.*Fermer\\s+HEC-RAS"):
+        pilote.preparer()
+
+
+# --- M8 : un .hdf tenu ouvert -----------------------------------------------
+
+def _plans_declares(dossier):
+    return re.findall(r"^Plan File=(\w+)", (dossier / "ESSAI.prj").read_text(
+        encoding="cp1252"), re.M)
+
+
+def test_un_resultat_ouvert_laisse_le_plan_et_le_prj_intacts(
+        projet, monkeypatch):  # noqa: F811
+    pilote = _pilote(projet)
+    pilote.preparer()
+    hdf = projet / "ESSAI.p20.hdf"
+    hdf.write_bytes(b"resultats")
+    vrai = Path.unlink
+
+    def unlink(self, *a, **k):
+        if self == hdf:
+            raise PermissionError(13, "utilise par un autre processus")
+        return vrai(self, *a, **k)
+
+    monkeypatch.setattr(Path, "unlink", unlink)
+    with pytest.raises(PermissionError, match="ESSAI.p20.hdf.*ouvert"):
+        pilote._remplacer_homonymes("Q100-A1")
+    assert (projet / "ESSAI.p20").is_file()
+    assert "p20" in _plans_declares(projet)
+
+    monkeypatch.undo()
+    assert "p20" in pilote._remplacer_homonymes("Q100-A1")
+    assert not (projet / "ESSAI.p20").is_file()
+    assert "p20" not in _plans_declares(projet)
+
+
+# --- m9 : l'elagage ---------------------------------------------------------
+
+def test_l_elagage_retire_le_plan_de_depart_d_une_reprise(projet):  # noqa: F811
+    for numero, titre in (("21", "Q100-sans A2"), ("22", "Q100"),
+                          ("23", "Q100-V2-A1")):
+        _ecrire(projet / f"ESSAI.p{numero}",
+                _plan(titre, "01", "01", "02JAN2024,1200"))
+    rendu = _pilote(projet).elaguer_etapes("Q100", ["A1", "A2"])
+    assert rendu["etapes"] == ["20", "21"]
+
+
+# --- m7 : une ecriture qui echoue en chemin ---------------------------------
+
+def test_une_geometrie_revient_telle_quelle_si_l_ecriture_echoue(
+        projet, monkeypatch):  # noqa: F811
+    gpd = pytest.importorskip("geopandas")
+    import ras_commander
+    from shapely.geometry import LineString
+
+    import geometrie as geo
+
+    chemin = projet / "ESSAI.g01"
+    _ecrire(chemin, _geometrie("Gère") + [
+        "Reference Line Name=SC1", f"Reference Line Storage Area={ZONE}",
+        "Reference Line Start Position= 0 , 5 ",
+        "Reference Line Middle Position= 1 , 5 ",
+        "Reference Line End Position= 2 , 5 ", "Reference Line Arc= 2 ",
+        "               0               5               2               5",
+        "Reference Line Text Position= 1.79769313486232E+308 , "
+        "1.79769313486232E+308 "])
+    avant, date = chemin.read_bytes(), chemin.stat().st_mtime_ns
+    assert geo.noms_objets_geometrie(chemin)["sections"] == ["SC1"]
+
+    def refuser(*a, **k):
+        assert b"SC1" not in chemin.read_bytes(), "la ligne est deja retiree"
+        raise PermissionError(13, "fichier utilise")
+
+    monkeypatch.setattr(ras_commander.GeomReferenceFeatures,
+                        "add_reference_lines", staticmethod(refuser))
+    sections = gpd.GeoDataFrame({"nom": ["SC1"]}, crs=2154,
+                                geometry=[LineString([(0, 5), (2, 5)])])
+    with pytest.raises(PermissionError):
+        geo.ecrire_dans_geometrie(chemin, sections, nom_zone_2d=ZONE,
+                                  remplacer=True)
+    assert chemin.read_bytes() == avant
+    assert chemin.stat().st_mtime_ns == date
+
+
+# --- M4, m11 : l'installation -----------------------------------------------
+
+def test_l_installation_pose_ce_que_le_calcul_exige():
+    """psutil n'est que dans l'extra « compute » de ras-commander."""
+    from importlib.metadata import requires
+
+    exiges = {re.split(r"[<>=;! ]", r)[0].lower()
+              for r in requires("ras-commander") if 'extra == "compute"' in r}
+    poses = {re.split(r"[<>=]", pip)[0].lower()
+             for _, pip in noyau.PAQUETS_HECRAS}
+    assert exiges <= poses
+
+
+def test_un_environnement_au_python_trop_ancien_se_dit(monkeypatch, tmp_path):
+    assert noyau.PYTHON_MINIMUM == (3, 10)
+    interpreteur = tmp_path / "venv" / "bin" / "python"
+    interpreteur.parent.mkdir(parents=True)
+    interpreteur.write_text("x")
+
+    def lancer(commande, **options):
+        if commande[1:3] == ["-m", "pip"]:
+            return SimpleNamespace(returncode=1, stdout="",
+                                   stderr="No matching distribution found")
+        return SimpleNamespace(returncode=0, stdout="3.9.13\n", stderr="")
+
+    monkeypatch.setattr(noyau.subprocess, "run", lancer)
+    chemin, message = noyau.installer_interpreteur(
+        sys.executable, cible=tmp_path / "venv")
+    assert chemin is None
+    assert "antérieur à 3.10" in message and str(tmp_path / "venv") in message

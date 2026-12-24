@@ -97,6 +97,41 @@ def test_la_fenetre_passe_a_noyau_ce_que_portent_ses_widgets(
     assert not ecrit, "la geometrie a ete ecrite malgre le refus"
 
 
+def test_hecras_ouvert_refuse_la_composition_avant_d_ecrire(
+        fenetre, monkeypatch):
+    """Audit du 24/12/2026, M11 : en se fermant, HEC-RAS enregistre sa
+    geometrie en memoire, et les sections ecrites disparaissent."""
+    ecrit = []
+    monkeypatch.setattr(plugin.noyau, "refus_avant_composition",
+                        lambda **k: None)
+    monkeypatch.setattr(plugin.noyau, "hecras_ouvert", lambda: True)
+    monkeypatch.setattr(fenetre, "_ecrire_dans_geometrie",
+                        lambda: ecrit.append(True))
+
+    fenetre._composer_et_controler_interne()
+
+    assert "HEC-RAS est ouvert" in fenetre.critiques[0][1]
+    assert not ecrit
+
+
+def test_une_ligne_sans_nom_porte_le_meme_partout():
+    """Audit du 24/12/2026, m8 : « SC2 » dans le modele, « Sections de
+    contrôle (HEC-RAS)_02 » dans l'Excel."""
+    pytest.importorskip("geopandas")
+    sections = plugin.construire_couche_lignes_depuis_wkt(
+        "Sections de contrôle (HEC-RAS)",
+        [{"nom": "SC1", "wkt": "LINESTRING(0 0, 1 0)"},
+         {"nom": "", "wkt": "LINESTRING(0 5, 1 5)"}], "EPSG:2154")
+    injections = plugin.construire_couche_lignes_depuis_wkt(
+        "Lignes d'injection (HEC-RAS)",
+        [{"nom": "", "wkt": "LINESTRING(0 2, 1 2)"}], "EPSG:2154")
+    for _ in range(2):                  # la geometrie, puis le paquet
+        noms = [list(g["nom"]) for g in
+                plugin.DialogueParametrage._lignes_nommees(sections,
+                                                           injections)]
+        assert noms == [["SC1", "SC2"], ["A1"]]
+
+
 # ---------------------------------------------------------------------------
 # FILET DE LA COMPOSITION, AU BORD DE noyau.py. Ecrit le 11/11/2026 sur le
 # code INCHANGE, avant que la composition ne passe dans noyau.py (etape B) :
@@ -146,6 +181,13 @@ def _neutre(valeur, tmp):
     return f"<{getattr(valeur, 'nom', type(valeur).__name__)}>"
 
 
+class _Gdf(str):
+    """Doublure d'un GeoDataFrame : un nom lisible, et une colonne « nom »."""
+
+    def __getitem__(self, cle):
+        return [] if cle == "nom" else super().__getitem__(cle)
+
+
 def jouer_composition(nom, fenetre, monkeypatch, tmp):
     """Joue la composition d'un cas ; rend la trace de ce qui s'y passe."""
     cas = CAS_COMPOSITION[nom]
@@ -169,7 +211,8 @@ def jouer_composition(nom, fenetre, monkeypatch, tmp):
         return appel
 
     def couche(nom_couche):
-        return SimpleNamespace(nom=nom_couche, featureCount=lambda: 1)
+        return SimpleNamespace(nom=nom_couche, featureCount=lambda: 1,
+                               getFeatures=lambda: iter(()))
 
     noyau = plugin.noyau
     vrais_parametres = noyau.parametres_calage
@@ -186,9 +229,10 @@ def jouer_composition(nom, fenetre, monkeypatch, tmp):
             (noyau, "controler_paquet",
              ([("AVERTISSEMENT", "une anomalie")], "tableau des PK", None)),
             (plugin, "couche_vers_gdf",
-             lambda c, **k: f"gdf de {c.nom}"),
+             lambda c, **k: _Gdf(f"gdf de {c.nom}")),
             (plugin, "etiqueter_pk_sur_carte", None)):
         monkeypatch.setattr(cible, nom_appel, doublure(nom_appel, rendu))
+    monkeypatch.setattr(noyau, "hecras_ouvert", lambda: False)
     for methode, rendu in (
             ("_ecrire_dans_geometrie", "compte rendu de l'ecriture"),
             ("_rendre_compte_du_controle", None), ("_maj_resume", None),

@@ -72,7 +72,7 @@ from pathlib import Path
 
 import numpy as np
 
-from criteres import diagnostiquer, reserve_identifiabilite
+from criteres import COUVERTURE_MIN, diagnostiquer, reserve_identifiabilite
 
 # NOMS DES ETAPES DU CALAGE. Ils ne servent pas qu'a l'affichage : le modele
 # les reprend tels quels pour titrer ce qu'il conserve — sous HEC-RAS, un plan
@@ -539,6 +539,9 @@ class ResultatCalage:
     config: object = None
     duree_s: float = 0.0
     nb_calculs: int = 0
+    # Bilan de masse du DERNIER calcul retenu : a la fin, celui de l'etat
+    # livre, que toutes les sections partagent.
+    bilan_masse_pct: float = None
     conforme: bool = False
     # NI CONFORME NI EN ECHEC : a la verification finale, aucune section hors
     # de l'objectif degrade, et une au moins hors de l'objectif demande.
@@ -1116,6 +1119,7 @@ class _EtatApport:
     residuel: object = None         # None = la section n'a pas pu etre lue
     manquant: object = None         # cible(t - Dt) - residuel(t)
     decalage_zero: float = None     # Dt : mesure une fois, puis fige
+    fin_evenement: float = None     # heure de fin, si le residuel est coupe
     bornes_fenetre: tuple = None    # fenetre jugee ; None = toute la serie
     cliquet: float = None           # rapport de volume minimal atteignable
     part_apport: float = None       # part de l'apport dans le debit de pointe
@@ -1207,11 +1211,15 @@ def caler(modele, apports, sections, cibles, config=None, suivi=None,
     # sections lisibles ensemble : c'est le seul etat ou le calendrier complet
     # est mesurable.
     #
-    # LA DUREE AINSI OBTENUE EST CONSERVATRICE. A l'etat de reference, la
-    # section N ne recoit que le debit non cale : son deficit est donc PLUS
-    # GRAND qu'il ne le sera quand son tour viendra, les apports amont etant
-    # alors actifs. La fenetre mesurée ici est donc plus large que necessaire —
-    # on simule un peu trop, jamais trop peu.
+    # LA DUREE AINSI OBTENUE N'EST QU'UNE PREVISION. A l'etat de reference, la
+    # section N ne recoit que le debit non cale : son deficit est PLUS GRAND
+    # qu'il ne le sera quand son tour viendra. Mais son Δt, lui, n'y est pas
+    # le bon — il vaut 0 sur une section plate, quand toutes les entrees sont
+    # calees. Un modele qui route plus lentement que les cibles sort alors de
+    # la duree prevue. « On simule un peu trop, jamais trop peu », disait ce
+    # commentaire jusqu'au 24/12/2026 : a 2,5 h de retard par troncon, le
+    # dernier apport perdait 10 % de son volume, verdict conforme (audit, M2).
+    # D'ou _corriger_calendrier, et la mesure de _prolonger_residuel.
     #
     # Δt EST DEDANS : la fenetre est mesuree sur cible(t - Δt) - section(t),
     # dont l'indice est un instant de SIMULATION. Un evenement cible qui
@@ -1233,6 +1241,7 @@ def caler(modele, apports, sections, cibles, config=None, suivi=None,
     # ici, on juge a la fin — voir _coherence_points.
     points_axe = []
     duree_en_vigueur = None    # derniere duree ecrite par limiter_duree()
+    decalages_appris = []      # voir _corriger_calendrier
 
     for i, (apport, section) in enumerate(zip(apports, sections)):
         temps_cible, debit_cible = cibles[i]
@@ -1242,7 +1251,9 @@ def caler(modele, apports, sections, cibles, config=None, suivi=None,
         dire(f"\n=== Apport {i + 1}/{len(apports)} : {apport} -> {section} ===")
 
         # --- etape 1 : estimation initiale --------------------------------
-        _estimer_apport(modele, etat, config, points_axe, dire)
+        prolongee = _estimer_apport(modele, etat, config, points_axe, suivi,
+                                    resultat, dire)
+        duree_en_vigueur = prolongee or duree_en_vigueur
 
         # --- duree simulee ajustee a CET apport ---------------------------
         #
@@ -1250,6 +1261,11 @@ def caler(modele, apports, sections, cibles, config=None, suivi=None,
         # reference. Le calendrier a ete etabli une fois pour toutes sur le
         # calcul de reference (voir _calendrier_durees) : le lire ici plutot
         # que le recalculer evite de le mesurer sur un calcul deja raccourci.
+        # Il est corrige de ce que l'amont cale a appris : voir
+        # _corriger_calendrier.
+        _corriger_calendrier(durees_simulees, i, etat, decalages_appris,
+                             cibles[i], residuels_reference[i], config,
+                             duree_en_vigueur)
         duree_en_vigueur = _ajuster_duree_simulee(
             modele, durees_simulees, i, duree_en_vigueur, config, dire)
 
@@ -1374,8 +1390,7 @@ def _calculer_reference(modele, apports, sections, cibles, config, suivi,
     retard_mesure = False
     while True:
         calcul = modele.calculer()
-        resultat.nb_calculs += 1
-        _noter_bilan(suivi, calcul, config, dire)
+        _compter_calcul(resultat, calcul, suivi, config, dire)
         acceptable, motif_qualite = qualite_acceptable(calcul, config)
         if not acceptable:
             resultat.motif = (
@@ -1516,7 +1531,147 @@ def _sens_accepte(sections, residuels, suivi, resultat, dire):
     return False
 
 
-def _estimer_apport(modele, etat, config, points_axe, dire):
+def _fin_de_l_evenement(etat, config):
+    """
+    Heure de simulation ou finit l'evenement de l'apport quand le calcul qui
+    porte le residuel s'arrete AVANT ; None s'il le couvre.
+
+    LE DEFICIT EST-IL REFERME A LA DERNIERE SORTIE ? Au-dela, il est inconnu :
+    on prolonge sa decroissance (temps mis pour diminuer de moitie). Ne sert
+    qu'a savoir OU l'evenement finit, jamais a estimer l'apport.
+
+    REFAIRE UN CALCUL COUTE UNE HEURE OU DEUX : on ne le demande que si ce qui
+    reste dehors depasse la moitie de la tolerance de volume, sur l'apport
+    lui-meme. La duree rendue, elle, couvre l'evenement comme la fenetre jugee
+    le couvre (fenetre_seuil_haut).
+    """
+    fin = float(etat.temps_residuel[-1])
+    pas = float(np.median(np.diff(etat.temps_residuel)))
+    t = np.asarray(etat.temps_cible, dtype=float)
+    # Rien a gagner au-dela de la cible elle-meme, une fois decalee.
+    dernier = float(t[-1]) + min(0.0, etat.decalage_zero)
+    if config.fenetre_tf_h is not None:
+        dernier = min(dernier, float(config.fenetre_tf_h))
+    if dernier <= fin + pas:
+        return None
+    if config.fenetre_tf_h is not None:
+        return dernier
+    connu = t <= fin
+    t = t[connu]
+    deficit = np.maximum(ecart_a_la_cible(
+        etat.temps_cible, etat.debit_cible, etat.temps_residuel,
+        etat.residuel, etat.decalage_zero)[connu], 0.0)
+    # Un millieme de la pointe : en deca, c'est le bruit d'une interpolation.
+    if t.size < 2 or deficit[-1] <= 1e-3 * float(np.max(etat.debit_cible)):
+        return None
+    double = np.flatnonzero(deficit >= 2.0 * deficit[-1])
+    if not double.size:
+        return dernier          # coupe en pleine montee, ou sur la pointe
+    tau = (t[-1] - t[double[-1]]) / math.log(2.0)
+    dehors = float(deficit[-1]) * tau
+    total = _volume(t, deficit) + dehors
+    if dehors <= 0.5 * config.tolerance_volume * total:
+        return None
+    laisse = (1.0 - config.fenetre_seuil_haut) * total
+    return min(dernier, fin + tau * math.log(max(dehors / laisse, 1.0)))
+
+
+def _fenetre_de_l_apport(temps, manque, debit_cible, config):
+    """fenetre_injection() avec les reglages du calage, sans la marge."""
+    return fenetre_injection(
+        temps, manque,
+        seuil_bas=config.fenetre_seuil_bas,
+        seuil_haut=config.fenetre_seuil_haut,
+        t0_impose=config.fenetre_t0_h,
+        tf_impose=config.fenetre_tf_h,
+        volume_reference=_volume(temps, debit_cible),
+        perte_max=config.tolerance_volume)
+
+
+def _prolonger_residuel(modele, etat, config, suivi, resultat, dire):
+    """
+    LE RESIDUEL S'ARRETE-T-IL AVANT LA FIN DE L'EVENEMENT ? Il se lit dans le
+    calcul de l'apport precedent, dont la duree a ete prevue sur des apports
+    a zero. S'il est trop court, la fin de la crue manque : l'ecart y est nul,
+    l'apport s'arrete net et la fenetre jugee se referme sur la serie tronquee
+    — le verdict reste bon, l'apport est faux (audit du 24/12/2026, M2).
+
+    On refait alors ce calcul, memes apports, plus long. A APPELER AVANT LE
+    JALON : apres, le modele pointe sur un plan neuf.
+
+    Rend la duree ecrite, ou None si rien n'a ete refait. Leve RuntimeError
+    quand le calcul prolonge est rejete : ses resultats ont remplace les
+    precedents, il n'y a plus rien a lire.
+    """
+    if not (config.ajuster_duree and _fenetre_demandee(config)):
+        return None
+    fin = float(etat.temps_residuel[-1])
+    etat.fin_evenement = _fin_de_l_evenement(etat, config)
+    if etat.fin_evenement is None:
+        return None
+    voulue = (etat.fin_evenement + config.fenetre_marge_h
+              + config.marge_duree_h)
+    applique = (_sans_interrompre(modele.limiter_duree, voulue)
+                if etat.i > 0 else None)
+    if not applique or applique <= fin:
+        # AU PLAFOND DU PLAN DE REFERENCE : rien a prolonger, mais a dire.
+        alerte = (f"{etat.section} : la simulation s'arrete a {fin:.1f} h, "
+                  f"l'evenement finit vers {etat.fin_evenement:.1f} h. "
+                  f"L'apport {etat.apport} est cale sans la fin de la crue. "
+                  f"Allonger la simulation du plan de depart.")
+        resultat.alertes_chaine.append(alerte)
+        dire(f"    ATTENTION — {alerte}")
+        return None
+    dire(f"    le calcul precedent s'arrete a {fin:.1f} h, l'evenement de "
+         f"cette section finit vers {etat.fin_evenement:.1f} h : ce calcul "
+         f"est refait sur {applique:.1f} h, memes apports")
+    calcul = modele.calculer()
+    _compter_calcul(resultat, calcul, suivi, config, dire)
+    acceptable, motif = qualite_acceptable(calcul, config)
+    if not acceptable:
+        raise RuntimeError(f"le calcul precedent, refait sur {applique:.1f} "
+                           f"h, est rejete : {motif}")
+    etat.temps_residuel, etat.residuel = modele.lire_section(etat.section)
+    etat.decalage_zero = decalage_minimisant_ecart(
+        etat.temps_cible, etat.debit_cible,
+        etat.temps_residuel, etat.residuel)
+    etat.fin_evenement = _fin_de_l_evenement(etat, config)
+    return applique
+
+
+def _corriger_calendrier(durees_simulees, i, etat, decalages_appris, cible,
+                         residuel_reference, config, duree_en_vigueur):
+    """
+    Allonge la duree prevue de l'etape i de ce que l'amont cale a appris.
+
+    Le calendrier vient de l'etat de reference, ou le Dt d'une section aval
+    n'est pas le bon. L'ecart entre le Dt mesure maintenant et celui de la
+    reference est reporte sur la section suivante, avec sa progression d'un
+    apport a l'autre : un modele qui prend 2,5 h de retard par troncon en
+    aura pris 2,5 de plus a la prochaine section. En deca de marge_duree_h,
+    la marge du calendrier l'absorbe. Une prevision manquee ne coute qu'un
+    calcul (_prolonger_residuel), jamais un apport faux.
+
+    N'allonge que : une duree ne redescend jamais (voir _calendrier_durees).
+    """
+    if durees_simulees[i] is None or etat.residuel is None:
+        return
+    appris = etat.decalage_zero - decalage_minimisant_ecart(
+        *cible, *residuel_reference)
+    precedent = decalages_appris[-1] if decalages_appris else 0.0
+    decalages_appris.append(appris)
+    attendu = appris + max(0.0, appris - precedent)
+    if attendu <= config.marge_duree_h:
+        attendu = 0.0
+    voulues = [durees_simulees[i] + attendu,
+               duree_en_vigueur or 0.0]
+    if etat.fin_evenement is not None:
+        voulues.append(etat.fin_evenement + config.fenetre_marge_h
+                       + config.marge_duree_h)
+    durees_simulees[i] = max(voulues)
+
+
+def _estimer_apport(modele, etat, config, points_axe, suivi, resultat, dire):
     """
     Etape 1 : lit le residuel de la section, ouvre l'etape de l'apport et
     mesure CE QUI MANQUE, apport a zero — le manque, le decalage, la fenetre
@@ -1528,7 +1683,11 @@ def _estimer_apport(modele, etat, config, points_axe, dire):
     points_axe : recoit le point de cet apport (heure du pic cible, Dt
     retenu, largeur de la fenetre jugee), pour la coherence du decalage que
     caler() juge a la fin.
+
+    Rend la duree du calcul precedent quand il a fallu le prolonger (voir
+    _prolonger_residuel), None sinon.
     """
+    prolongee = None
     # L'hydrogramme de depart de l'apport n'a AUCUNE importance : la
     # correction additive le remplace entierement des le premier essai
     # par ce qui manque a la section.
@@ -1542,6 +1701,15 @@ def _estimer_apport(modele, etat, config, points_axe, dire):
     try:
         etat.temps_residuel, etat.residuel = modele.lire_section(etat.section)
         echec_lecture = ""
+        # MESURE UNE SEULE FOIS, ICI, PUIS FIGEE pour tous les essais
+        # suivants (voir decalage_minimisant_ecart). C'est exactement le
+        # geste manuel : lire l'heure du pic dans le calcul a apport nul,
+        # la comparer a celle du pic cible, une fois pour toutes.
+        etat.decalage_zero = decalage_minimisant_ecart(
+            etat.temps_cible, etat.debit_cible,
+            etat.temps_residuel, etat.residuel)
+        prolongee = _prolonger_residuel(modele, etat, config, suivi,
+                                        resultat, dire)
     except Exception as e:                              # noqa: BLE001
         etat.temps_residuel, etat.residuel = None, None
         echec_lecture = f"{type(e).__name__}: {e}"
@@ -1580,15 +1748,7 @@ def _estimer_apport(modele, etat, config, points_axe, dire):
     else:
         # Meme raisonnement que pour les corrections suivantes : le
         # residuel arrive decale, et le soustraire tel quel melerait un
-        # dephasage au deficit reel.
-        #
-        # MESURE UNE SEULE FOIS, ICI, PUIS FIGEE pour tous les essais
-        # suivants (voir decalage_minimisant_ecart). C'est exactement le
-        # geste manuel : lire l'heure du pic dans le calcul a apport nul,
-        # la comparer a celle du pic cible, une fois pour toutes.
-        etat.decalage_zero = decalage_minimisant_ecart(
-            etat.temps_cible, etat.debit_cible,
-            etat.temps_residuel, etat.residuel)
+        # dephasage au deficit reel. Dt vient d'etre mesure et fige, plus haut.
         etat.manquant = ecart_a_la_cible(etat.temps_cible, etat.debit_cible,
                                          etat.temps_residuel, etat.residuel,
                                          etat.decalage_zero)
@@ -1626,14 +1786,8 @@ def _estimer_apport(modele, etat, config, points_axe, dire):
         # Configuration. Restreint le jugement et la presentation des
         # resultats, pas l'apport injecte.
         if _fenetre_demandee(config):
-            etat.bornes_fenetre = fenetre_injection(
-                etat.temps_cible, etat.manquant,
-                seuil_bas=config.fenetre_seuil_bas,
-                seuil_haut=config.fenetre_seuil_haut,
-                t0_impose=config.fenetre_t0_h,
-                tf_impose=config.fenetre_tf_h,
-                volume_reference=_volume(etat.temps_cible, etat.debit_cible),
-                perte_max=config.tolerance_volume)
+            etat.bornes_fenetre = _fenetre_de_l_apport(
+                etat.temps_cible, etat.manquant, etat.debit_cible, config)
             if config.fenetre_marge_h:
                 t_min, t_max = (float(etat.temps_cible[0]),
                                 float(etat.temps_cible[-1]))
@@ -1681,6 +1835,7 @@ def _estimer_apport(modele, etat, config, points_axe, dire):
                  f"{100 * config.tolerance_volume:.1f} %. Aucun essai n'y "
                  f"changera rien : c'est le residuel qu'il faut reprendre "
                  f"— apports amont deja cales, ou la cible elle-meme.")
+    return prolongee
 
 
 def _ajuster_duree_simulee(modele, durees_simulees, i, duree_en_vigueur,
@@ -1771,8 +1926,7 @@ def _essayer_apport(modele, etat, config, suivi, resultat, dire):
         modele.definir_forme(etat.apport, etat.temps_cible, etat.courant)
         modele.appliquer_facteur(etat.apport, 1.0)
         calcul = modele.calculer()
-        resultat.nb_calculs += 1
-        _noter_bilan(suivi, calcul, config, dire)
+        _compter_calcul(resultat, calcul, suivi, config, dire)
         acceptable, motif_qualite = qualite_acceptable(calcul, config)
 
         if not acceptable:
@@ -1828,7 +1982,15 @@ def _essayer_apport(modele, etat, config, suivi, resultat, dire):
         else:
             etat.degradations += 1
 
-        atteint = concordance(etat.diag, config)
+        # UNE FENETRE JUGEE NON SIMULEE ARRETE LA RECHERCHE, avant de
+        # regarder les trois grandeurs : elles sont justes sur le morceau
+        # simule. Un essai arrete a 12 h pour une fenetre jugee jusqu'a 18,4 h
+        # rendait 100 / 100 / 100 et « concordance atteinte » ; l'apport
+        # suivant sortait a 149 m3/s au lieu de 50, verdict conforme (audit du
+        # 24/12/2026, M3). La duree du calcul ne change pas d'un essai a
+        # l'autre : en refaire un n'y changerait rien.
+        invalide = _fenetre_non_simulee(etat)
+        atteint = concordance(etat.diag, config) and not invalide
         dire(f"    essai {etat.essais} : "
              f"volume {100 * etat.diag.rapport_volume:5.1f} %  "
              f"pointe {100 * etat.diag.rapport_pic:5.1f} %  "
@@ -1838,6 +2000,10 @@ def _essayer_apport(modele, etat, config, suivi, resultat, dire):
 
         if atteint:
             etat.issue = "converge"
+            break
+        if invalide:
+            etat.issue, etat.motif = "arret", " ; ".join(
+                etat.diag.alertes_bloquantes)
             break
 
         # VOLUME EXCEDENTAIRE ET POINTE DEFICITAIRE : les deux exigences
@@ -1891,6 +2057,25 @@ def _essayer_apport(modele, etat, config, suivi, resultat, dire):
                 f"{100 * etat.diag.rapport_pic:.1f} %) : le modele ne repond "
                 f"plus a cet apport.")
             break
+
+
+def _fenetre_non_simulee(etat):
+    """
+    Le calcul couvre-t-il trop peu de la fenetre jugee pour etre compare ?
+
+    Meme regle et meme seuil que la bloquante « la fenetre de calcul ne couvre
+    que N % » de criteres.diagnostiquer, lue sur le Dt FIGE de l'apport et non
+    sur celui que chaque essai remesure : une bloquante due au seul decalage
+    d'un essai laisse la recherche continuer.
+    """
+    if etat.bornes_fenetre is None or not etat.diag.alertes_bloquantes:
+        return False
+    dt = etat.decalage_zero
+    t0 = max(float(etat.bornes_fenetre[0]) - dt, float(etat.temps_cible[0]))
+    tf = min(float(etat.bornes_fenetre[1]) - dt, float(etat.temps_cible[-1]))
+    simule = (min(tf, float(etat.temps_calcule[-1]) - dt)
+              - max(t0, float(etat.temps_calcule[0]) - dt))
+    return simule < COUVERTURE_MIN * (tf - t0)
 
 
 def _suivre_essai(suivi, etat):
@@ -2022,8 +2207,7 @@ def _degrader_objectif(modele, etat, config, suivi, resultat, dire):
              f"recalcul de cet essai, pour que les resultats en place soient "
              f"les siens")
         calcul = modele.calculer()
-        resultat.nb_calculs += 1
-        _noter_bilan(suivi, calcul, config, dire)
+        _compter_calcul(resultat, calcul, suivi, config, dire)
         acceptable, motif_qualite = qualite_acceptable(calcul, config)
         if not acceptable:
             etat.motif += (f" Le recalcul de l'essai {etat.essai_en_place}, "
@@ -2242,8 +2426,7 @@ def proposer_fenetre_pleine(modele, sections, cibles, resultat, suivi,
     config = resultat.config
     calcul = modele.recalculer_fenetre_pleine(
         lambda c: qualite_acceptable(c, config)[0])
-    resultat.nb_calculs += 1
-    _noter_bilan(suivi, calcul, config, dire)
+    _compter_calcul(resultat, calcul, suivi, config, dire)
     acceptable, motif = qualite_acceptable(calcul, config)
     if not acceptable:
         dire(f"    AVERTISSEMENT : dernier calcul rejeté — {motif}. Le plan "
@@ -2694,14 +2877,8 @@ def _calendrier_durees(cibles, residuels, config, dire):
                                            t_res, q_res)
             manque = ecart_a_la_cible(temps_cible, debit_cible,
                                       t_res, q_res, dt)
-            _, tf = fenetre_injection(
-                temps_cible, manque,
-                seuil_bas=config.fenetre_seuil_bas,
-                seuil_haut=config.fenetre_seuil_haut,
-                t0_impose=config.fenetre_t0_h,
-                tf_impose=config.fenetre_tf_h,
-                volume_reference=_volume(temps_cible, debit_cible),
-                perte_max=config.tolerance_volume)
+            _, tf = _fenetre_de_l_apport(temps_cible, manque, debit_cible,
+                                         config)
         except Exception:                                    # noqa: BLE001
             # UNE DUREE QU'ON NE SAIT PAS MESURER N'EN EST PAS UNE : on laisse
             # la fenetre entiere plutot que de deviner. Le calcul sera plus
@@ -2728,6 +2905,15 @@ def _calendrier_durees(cibles, residuels, config, dire):
              f"(chacune couvre aussi l'evenement du suivant, dont elle est "
              f"l'etat de reference)")
     return calendrier
+
+
+def _compter_calcul(resultat, calcul, suivi, config, dire):
+    """Un calcul de plus : le compte, garde son bilan de masse s'il est
+    retenu, et le transmet au suivi."""
+    resultat.nb_calculs += 1
+    if qualite_acceptable(calcul, config)[0]:
+        resultat.bilan_masse_pct = calcul.bilan_masse_pct
+    _noter_bilan(suivi, calcul, config, dire)
 
 
 def _noter_bilan(suivi, calcul, config, dire=None):
@@ -2802,6 +2988,14 @@ def _conclure(modele, titre, dire):
 # ---------------------------------------------------------------------------
 # Assemblage du rapport final
 # ---------------------------------------------------------------------------
+
+def _fenetre_de_la_cible(apport):
+    """La fenetre jugee d'un apport, sur la base de temps de sa cible."""
+    if apport.fenetre_principale is None:
+        return None
+    dt = float(apport.decalage_fenetre_h or 0.0)
+    return tuple(float(b) - dt for b in apport.fenetre_principale)
+
 
 def _pic_dans_fenetre(temps, debits, fenetre):
     """
@@ -3035,7 +3229,9 @@ def _profil_en_long_final(fichiers, resultat, sections, apports, dossier,
             profil, pk_sections, dossier / "profil_en_long.png",
             noms_sections=sections, apports_pk=pk_apports,
             noms_apports=apports,
-            pics_cible=[_pic_dans_fenetre(s[0], s[1], a.fenetre_principale)
+            # LA CIBLE SE LIT SUR « fenetre - Dt » : la fenetre est dite en
+            # heures de simulation (voir ResultatApport.decalage_fenetre_h).
+            pics_cible=[_pic_dans_fenetre(s[0], s[1], _fenetre_de_la_cible(a))
                         for s, a in zip(resultat.series_finales,
                                         resultat.apports)],
             pics_calcule=[_pic_dans_fenetre(s[2], s[3], a.fenetre_principale)
@@ -3052,7 +3248,9 @@ def _tableaux_calage(resultat, sections, apports, temps_apports,
     import livrables as liv
 
     tb = liv.tableau_de_bord(sections, resultat.diagnostics_finaux,
-                             nb_essais=[a.essais for a in resultat.apports])
+                             nb_essais=[a.essais for a in resultat.apports],
+                             qualite_numerique=[resultat.bilan_masse_pct]
+                             * len(sections))
     # Pic et volume sur la FENETRE DE CALAGE seulement (cf. plus haut).
     ta = liv.tableau_apports(
         apports, [a.facteur for a in resultat.apports],

@@ -225,7 +225,8 @@ def test_la_composition_enchaine_les_etapes_et_rend_tout(
     assert journal.recus["apparier_paquet"] == (
         (PAQUET,), {"sens": "amont_aval", "pk_origine": 0.0})
     assert journal.recus["pentes_locales_apports"] == (
-        ("D:/modele", "Essai", "g02", "axe.shp", "", {"A1": 50.0}), {})
+        ("D:/modele", "Essai", "g02", "axe.shp", "", {"A1": 50.0}),
+        {"sens": "amont_aval", "pk_origine": 0.0})
     assert journal.recus["preparer_classeur"] == (
         (sortie, [("A1", "S1")], PAQUET),
         {"parametres": c.parametres, "pentes": {"A1": 0.004}})

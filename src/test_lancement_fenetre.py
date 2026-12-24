@@ -18,6 +18,7 @@ Sous le Python de QGIS, dans son propre processus :
 import json
 import os
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -178,6 +179,39 @@ def test_le_lancement_fait_ce_que_la_reference_a_enregistre(
         qgis_app.processEvents()
 
     assert json.loads(json.dumps(obtenu)) == reference[nom]
+
+
+def test_un_calage_lance_a_l_instant_compte_comme_en_cours(
+        qgis_app, monkeypatch, tmp_path):
+    """Audit du 24/12/2026, M1 : deux clics rapproches lancaient deux calages
+    sur les memes plans, tant que le premier n'avait rien ecrit."""
+    principale, fenetre = _fenetre()
+    etat = {}
+    monkeypatch.setattr(fenetre, "_dossier_suivi", lambda: tmp_path)
+    monkeypatch.setattr(plugin.noyau, "lire_avancement", lambda _: etat or None)
+    try:
+        assert fenetre._calage_en_cours() is None
+
+        fenetre.pid_lance, fenetre.instant_lance = 4242, datetime.now()
+        assert fenetre._calage_en_cours()["pid"] == 4242
+
+        # L'etat laisse par le calage d'avant ne trompe pas ; celui du calage
+        # lance prend le relais.
+        etat.update(debut=(datetime.now() - timedelta(hours=9)).isoformat(),
+                    termine=True)
+        assert fenetre._calage_en_cours()["pid"] == 4242
+        etat.update(debut=datetime.now().isoformat())
+        assert fenetre._calage_en_cours() is None
+
+        # Rien d'ecrit au bout du delai : il est mort au demarrage.
+        etat.clear()
+        fenetre.instant_lance -= timedelta(
+            seconds=plugin.DELAI_PREMIER_ETAT_S + 1)
+        assert fenetre._calage_en_cours() is None
+    finally:
+        fenetre.deleteLater()
+        principale.deleteLater()
+        qgis_app.processEvents()
 
 
 if __name__ == "__main__" and "--figer" in sys.argv:
