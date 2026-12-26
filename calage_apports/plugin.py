@@ -1046,6 +1046,10 @@ absente pour l'autre, et la ligne n'apporte aucun débit.</li>
 <li>Un <b>apport plus fort que la cible</b> de sa section est gardé, et
 signalé dans le Suivi et dans la note de synthèse. Le tronçon amortit la crue,
 ou l'apport compense un manque venu de l'amont : à vérifier.</li>
+<li>Un <b>hydrogramme cible</b> doit aller jusqu'à la fin de la simulation, ou
+jusqu'à la fin de la crue : au-delà, l'apport garde son dernier débit. Coupé en
+pleine crue, il est refusé au lancement. Une cellule gardée en texte par Excel
+(« 0,5 » quand Windows est au point décimal) l'est aussi, avec sa ligne.</li>
 <li>Un <b>calcul HEC-RAS inachevé</b> (instable ou interrompu) est rejeté, avec
 l'heure où il s'est arrêté.</li>
 <li>Les <b>calculs longs</b> ne tournent jamais dans QGIS : HEC-RAS et QGIS

@@ -12,6 +12,7 @@ src/test_lancement_fenetre.py, fige sur le code d'avant.
     python -m pytest src/test_lancement_noyau.py -q
 """
 import json
+import math
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -404,13 +405,14 @@ def _refus(monkeypatch, chemin):
 def _refus_du_pont(chemin):
     """Le meme refus, en ligne de commande."""
     sys.path.insert(0, str(SRC))
+    import parametres
     import pont_hecras
 
     try:
         pont_hecras._cibles_depuis_classeur(chemin)
     except ValueError as e:
         return str(e)
-    return None
+    return pont_hecras._refus_cibles_coupees(chemin, parametres.lire(chemin))
 
 
 @pytest.mark.parametrize("temps, s1, s2, dits", [
@@ -445,7 +447,7 @@ def test_une_cible_fausse_est_refusee_et_sa_ligne_nommee(
     ([0, 1, 2, 3, 4, 2], [5, 20, 60, 100, 40, None]),  # rien en face
 ])
 def test_une_cible_juste_part(monkeypatch, tmp_path, temps, s1):
-    s2 = [q if i < 4 else None for i, q in enumerate(Q)]
+    s2 = [q if isinstance(v, int) else None for v, q in zip(s1, Q)]
     chemin = _classeur(tmp_path, temps, s1, s2)
 
     assert _refus(monkeypatch, chemin) is None
@@ -499,3 +501,69 @@ def test_prolonger_ne_remplace_pas_des_debits_en_texte_par_des_zeros(tmp_path):
     with pytest.raises(ValueError, match="ligne 5 : « 95,5 »"):
         noyau.prolonger_cibles(chemin, 7.0)
     assert chemin.read_bytes() == avant
+
+
+# --- une cible arretee en pleine crue (26/12/2026, n° 26) ------------------------
+
+H = list(range(37))                                       # 0 a 36 h
+CRUE = [round(100 * (h / 6) ** 2.5 * math.exp(2.5 * (1 - h / 6)), 2) for h in H]
+
+
+def _cible(fin, crue=CRUE):
+    return [q if h <= fin else None for h, q in zip(H, crue)]
+
+
+def _parametres(chemin, fin_plan=None, **valeurs):
+    """Le JSON voisin, et le plan de reference simulant 0 h -> fin_plan."""
+    import parametres
+
+    if fin_plan:
+        (chemin.parent / "ESSAI.p01").write_text(
+            f"Plan Title=ref\nSimulation Date=01JAN2024,0000,{fin_plan}\n")
+    parametres.ecrire(chemin, {
+        "Dossier_projet_HECRAS": str(chemin.parent), "Nom_projet": "ESSAI",
+        "Plan_reference": "p01", **valeurs})
+
+
+@pytest.mark.parametrize("fins, fin_plan, dits", [
+    # l'une finit avant l'autre, sans plan lisible
+    ((12, 36), None, ["colonne « Cible_S1 » : l'hydrogramme s'arrête à 12 h "
+                      "(ligne 14), encore à 46 % de sa pointe, alors que "
+                      "« Cible_S2 » va jusqu'à 36 h"]),
+    # les deux finissent ensemble : seule la duree simulee le montre
+    ((12, 12), "02JAN2024,1200", ["Cible_S1", "Cible_S2",
+                                  "la simulation dure 36 h",
+                                  "compléter la colonne jusqu'à 36 h, ou "
+                                  "raccourcir la simulation"]),
+    ((18, 18), "02JAN2024,1200", ["Cible_S1", "Cible_S2"]),
+])
+def test_une_cible_coupee_en_pleine_crue_est_refusee(
+        monkeypatch, tmp_path, fins, fin_plan, dits):
+    chemin = _classeur(tmp_path, H, _cible(fins[0]), _cible(fins[1]))
+    _parametres(chemin, fin_plan)
+
+    refus = _refus(monkeypatch, chemin)
+
+    assert refus.titre == "Hydrogrammes cibles à corriger"
+    for dit in dits:
+        assert dit in refus.message
+        assert dit in _refus_du_pont(chemin)
+
+
+@pytest.mark.parametrize("fins, fin_plan, valeurs", [
+    ((36, 36), "02JAN2024,1200", {}),
+    ((24, 36), None, {}),                      # retombee : 2 % de la pointe
+    ((36, 36), "03JAN2024,0000", {}),          # simulation plus longue de 12 h
+    ((12, 12), "01JAN2024,1200", {}),          # crue coupee, simulation aussi
+    ((12, 12), "02JAN2024,1200", {             # fenetre imposee : elle prime
+        "Simulation_debut": "01JAN2024,00:00",
+        "Simulation_fin": "01JAN2024,12:00"}),
+    ((12, 12), None, {}),                      # plan illisible : rien a dire
+])
+def test_une_cible_retombee_ou_qui_couvre_la_simulation_part(
+        monkeypatch, tmp_path, fins, fin_plan, valeurs):
+    chemin = _classeur(tmp_path, H, _cible(fins[0]), _cible(fins[1]))
+    _parametres(chemin, fin_plan, **valeurs)
+
+    assert _refus(monkeypatch, chemin) is None
+    assert _refus_du_pont(chemin) is None

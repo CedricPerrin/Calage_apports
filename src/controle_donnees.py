@@ -337,7 +337,7 @@ def _regle_hydrogramme_cible(nom, colonne):
     # chaine ecarte sans rien dire (_cibles_depuis_classeur ne garde que les
     # lignes pleines). Les vides qui suivent la derniere valeur sont autre
     # chose : une cible plus courte que Temps_h, que la chaine accepte ; c'est
-    # le pre-vol qui la compare a la duree simulee.
+    # le lancement qui la compare a la duree simulee (cibles_coupees).
     vide = serie.isna().to_numpy()
     positions = np.flatnonzero(~vide)
     trous = [int(i) for i in np.flatnonzero(vide)
@@ -406,6 +406,88 @@ def cellules_sans_nombre(cibles, colonnes):
                 f"Excel"
                 + (f" ({len(sans_nombre)} cellules de cette colonne dans ce "
                    f"cas)" if len(sans_nombre) > 1 else ""))
+    return phrases
+
+
+# Au-dela de cette part de son volume, une cible arretee trop tot est refusee.
+# 5 %, la tolerance de volume par defaut : la queue tenue au dernier debit BORNE
+# le volume injecte a tort. Mesure sur le modele fictif du 26/12/2026 (deux
+# apports, 36 h) : queue de 5 %, 2,7 % d'ecart sur les apports ; queue de 22 %,
+# +13 % et -9 % ; queue de 155 %, +84 % et -30 %, verdict « conforme ».
+QUEUE_CIBLE_MAX = 0.05
+
+
+def duree_simulee(valeurs):
+    """
+    Duree de la simulation du calage, en heures, d'apres les parametres du
+    classeur : la fenetre imposee, sinon celle du plan de reference. None si
+    elle ne se lit pas — on ne refuse rien sur ce qu'on n'a pas su lire.
+    """
+    def texte(cle):
+        v = valeurs.get(cle)
+        return "" if v is None or pd.isna(v) else str(v).strip()
+
+    try:
+        from pilote_hecras import (_en_minutes, fenetre_simulation_du_plan,
+                                   instant_hecras)
+        fenetre = {"debut": texte("Simulation_debut"),
+                   "fin": texte("Simulation_fin")}
+        if not (fenetre["debut"] and fenetre["fin"]):
+            numero = texte("Plan_reference").lstrip("pP").zfill(2)
+            fenetre = fenetre_simulation_du_plan(
+                Path(texte("Dossier_projet_HECRAS"))
+                / f"{texte('Nom_projet')}.p{numero}")
+        return (_en_minutes(instant_hecras(fenetre["fin"]))
+                - _en_minutes(instant_hecras(fenetre["debut"]))) / 60.0
+    except Exception:                                        # noqa: BLE001
+        return None
+
+
+def cibles_coupees(cibles, colonnes, duree_h=None):
+    """
+    Les cibles « colonnes » arretees avant la fin de la crue, une phrase par
+    cible. duree_h : duree simulee ; None = on compare a la cible la plus
+    longue.
+
+    REFUSE AU LANCEMENT (audit du 26/12/2026, n° 26). Au-dela de la cible,
+    l'apport garde son dernier debit (PiloteHecRas.definir_forme) : une cible
+    coupee a mi-pointe injectait 84 % de volume en trop, l'apport suivant en
+    perdait 30 %, et le verdict sortait « conforme ».
+    """
+    from criteres import trapeze
+
+    def dit(valeur):
+        return f"{valeur:.4g}".replace(".", ",")
+
+    temps = pd.to_numeric(cibles["Temps_h"], errors="coerce")
+    lues = {}
+    for colonne in dict.fromkeys(colonnes):
+        if colonne not in cibles.columns:
+            continue
+        debit = pd.to_numeric(cibles[colonne], errors="coerce")
+        lignes = (temps.notna() & debit.notna()).to_numpy().nonzero()[0]
+        if len(lignes) >= 2:
+            lues[colonne] = (lignes[-1] + 2, temps.to_numpy(float)[lignes],
+                             debit.to_numpy(float)[lignes])
+    if not lues:
+        return []
+    longue = max(lues, key=lambda c: lues[c][1][-1])
+    fin_h = duree_h if duree_h else lues[longue][1][-1]
+    attendu = (f"la simulation dure {dit(fin_h)} h" if duree_h
+               else f"« {longue} » va jusqu'à {dit(fin_h)} h")
+    phrases = []
+    for colonne, (ligne, t, q) in lues.items():
+        volume = float(trapeze(q, t))
+        if volume <= 0 or (q[-1] * (fin_h - t[-1])
+                           <= QUEUE_CIBLE_MAX * volume):
+            continue
+        phrases.append(
+            f"feuille Cibles, colonne « {colonne} » : l'hydrogramme s'arrête "
+            f"à {dit(t[-1])} h (ligne {ligne}), encore à "
+            f"{100 * q[-1] / q.max():.0f} % de sa pointe, alors que {attendu}. "
+            f"L'apport garderait son dernier débit jusqu'au bout : compléter "
+            f"la colonne jusqu'à {dit(fin_h)} h"
+            + (", ou raccourcir la simulation" if duree_h else ""))
     return phrases
 
 

@@ -2391,6 +2391,14 @@ def etat_cibles(chemin_classeur):
     fautes = _fautes_des_cibles(cibles, [
         (str(s), str(c)) for s, c in zip(declarees[col_section],
                                          declarees[col_cible])])
+    if not fautes:
+        import controle_donnees as cd
+        try:
+            duree_h = cd.duree_simulee(lire_parametres(chemin_classeur))
+        except Exception:                                   # noqa: BLE001
+            duree_h = None      # parametres illisibles : dit ailleurs
+        fautes = cd.cibles_coupees(cibles, declarees[col_cible].astype(str),
+                                   duree_h)
     if fautes:
         etat["fautes"] = fautes
     return etat

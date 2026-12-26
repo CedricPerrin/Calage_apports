@@ -294,3 +294,24 @@ def test_l_apport_d_un_essai_garde_l_accent_et_l_encodage(tmp_path):
     apres = p.fichier_unsteady.read_bytes()
     assert "Écluse".encode("cp1252") in apres and b"\r\n" in apres
     assert apres.count(b"\r\n") == avant.count(b"\r\n")
+
+
+# --- la forme tenue au-dela de la cible est dite (26/12/2026, n° 26) ------------
+
+def test_le_dernier_debit_tenu_au_dela_de_la_cible_est_dit_une_fois(
+        tmp_path, capsys):
+    p, _ = _pilote_d_essai(tmp_path)
+    p.originaux["A1"] = np.zeros(25)
+    fin = 24.0                                             # au pas horaire
+    capsys.readouterr()
+
+    p.definir_forme("A1", [0, fin], [0, 48])               # couvre tout
+    p.definir_forme("A1", [0, fin / 2, fin * 0.75], [0, 100, 0])   # retombee
+    assert capsys.readouterr().out == ""
+
+    for _ in range(2):                                     # a chaque essai
+        p.definir_forme("A1", [0, fin / 4, fin / 2], [0, 100, 48])
+    dit = capsys.readouterr().out
+    assert dit.count("garde son dernier debit (48.00 m3/s)") == 1
+    # LA FORME, ELLE, NE CHANGE PAS.
+    assert p.originaux["A1"][-1] == pytest.approx(48.0)

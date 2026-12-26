@@ -2118,6 +2118,8 @@ class PiloteHecRas(Modele):
         self.nb_calculs = 0
         # Sections dont le debit surtout negatif a deja ete dit au journal.
         self.sections_negatives = set()
+        # Apports tenus au-dela de leur cible, deja dits au journal.
+        self.formes_prolongees = set()
 
     # --- preparation -------------------------------------------------------
 
@@ -3842,7 +3844,10 @@ class PiloteHecRas(Modele):
         bloc, toute une famille d'erreurs que la chaine s'interdit. La forme
         fournie — celle de la cible, typiquement — est donc projetee sur la
         grille existante. Ce qui deborde de la fenetre du modele est
-        prolonge par la derniere valeur connue, jamais extrapole.
+        prolonge par la derniere valeur connue, jamais extrapole — ET C'EST
+        DIT, une fois par apport : ce debit-la, personne ne l'a demande
+        (audit du 26/12/2026, n° 26). Une cible coupee en pleine crue est
+        refusee avant, controle_donnees.cibles_coupees.
         """
         self._verifier_connu(nom_apport)
         info = self.carte[nom_apport]
@@ -3859,6 +3864,13 @@ class PiloteHecRas(Modele):
         self.originaux[nom_apport] = np.interp(grille, t[ordre], q[ordre],
                                                left=q[ordre][0],
                                                right=q[ordre][-1])
+        fin, dernier = t[ordre][-1], q[ordre][-1]
+        if (grille[-1] > fin + pas and dernier >= 0.01
+                and nom_apport not in self.formes_prolongees):
+            self.formes_prolongees.add(nom_apport)
+            print(f"   « {nom_apport} » : la cible s'arrete a {fin:g} h ; "
+                  f"au-dela, l'apport garde son dernier debit "
+                  f"({dernier:.2f} m3/s) jusqu'a {grille[-1]:g} h", flush=True)
 
     def appliquer_facteur(self, nom_apport, facteur):
         """

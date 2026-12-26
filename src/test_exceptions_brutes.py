@@ -318,6 +318,17 @@ def test_caler_objets_retires_quand_le_menage_echoue(tmp_path, capsys):
     assert rendu["reponse"]["objets_retires"] == tpc.ELAGAGE["supprimes"]
 
 
+def test_caler_refuse_une_cible_coupee_avant_tout_pilote(tmp_path, capsys):
+    """26/12/2026, n° 26 : C2 s'arrete a sa pointe, C1 et C3 vont au bout."""
+    cibles = dict(tpc.CIBLES, C2=[2 * q for q in tpc._HYDRO[:5]] + [None] * 7)
+    rendu = tpc.jouer(dict(tpc.CAS["nominal"], cibles=cibles), tmp_path, capsys)
+
+    assert rendu["reponse"]["ok"] is False
+    assert "colonne « C2 » : l'hydrogramme s'arrête à 4 h (ligne 6)" in (
+        rendu["reponse"]["erreur"])
+    assert rendu["pilote_final"] is None and rendu["fichiers_produits"] == []
+
+
 # --- 6. commande_modele : colonne de nom absente -----------------------------------
 
 def test_modele_sans_colonne_nom_ne_double_rien(tmp_path, capsys):

@@ -1783,6 +1783,26 @@ def _cibles_depuis_classeur(chemin_template, journal=None):
     return apports, sections, cibles, manquantes
 
 
+def _refus_cibles_coupees(chemin_template, valeurs):
+    """
+    Le refus a rendre si une cible s'arrete avant la fin de la crue, sinon
+    None. AU LANCEMENT SEULEMENT, pas dans _cibles_depuis_classeur :
+    reconstruire_livrables relit les cibles d'un calage deja fait.
+    """
+    import pandas as pd
+
+    import controle_donnees as cd
+
+    feuilles = pd.read_excel(chemin_template,
+                             sheet_name=["Correspondance", "Cibles"])
+    corr = feuilles["Correspondance"]
+    col_cible = next(c for c in corr.columns if c.startswith("Nom_Cible"))
+    coupees = cd.cibles_coupees(feuilles["Cibles"],
+                                corr[col_cible].dropna().astype(str),
+                                cd.duree_simulee(valeurs))
+    return " ; ".join(coupees) + "." if coupees else None
+
+
 def _depart_du_calage(valeurs, apports, sections, prefixe_etape):
     """
     D'ou part le calage : rend (erreur, depart, etape_reference,
@@ -2198,6 +2218,9 @@ def commande_caler(args):
         return repondre(ok=False,
                         erreur="aucun apport a caler (feuille Correspondance vide "
                                "ou toutes les cibles manquantes).")
+    erreur = _refus_cibles_coupees(chemin_template, valeurs)
+    if erreur:
+        return repondre(ok=False, erreur=erreur)
 
     apports_a_caler = list(apports)
     # PAS DE TRAVAIL DE CE CALAGE : le plus fin des pas natifs des cibles
