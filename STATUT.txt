@@ -22,6 +22,21 @@ qu'ils ont appris.
 1. ETAT COURANT
 ================================================================================
 
+APRES LA 0.9.40 — 26 DECEMBRE 2026, SEPT MAJEURS D'UN SECOND AUDIT, sur la
+branche correctifs-majeurs-2026-12-26, ni poussee, ni fusionnee, sans montee de
+version ni archive. Detail et hypotheses dans CHECKPOINT.md. JAMAIS ESSAYE SUR
+UN CALCUL HEC-RAS REEL. Ce qui change pour l'ingenieur :
+    - NUMPY 1 (QGIS 3.34) : le calage ne s'arrete plus apres le premier calcul ;
+    - REFUS AU LANCEMENT, ligne d'Excel nommee : une cellule en texte (« 0,5 »,
+      « 1 050 ») en face d'un temps ou d'un debit ; une cible arretee en pleine
+      crue (queue de plus de 5 % de son volume, 2.6) ;
+    - SECTION RENOMMEE OU RETIREE : son hydrogramme passe dans la feuille
+      « Cibles_retirees » de l'Excel, et revient si le nom revient ;
+    - SECTION RETRACEE : le rechargement montre le trace du .gXX, pas l'ancien ;
+    - FICHIERS DU MODELE (2.7) : un clone n'ecrase plus un plan, un flux ou une
+      geometrie que le .prj ne declare pas, le calage refuse en les nommant ; la
+      relance n'efface plus que les copies faites par la chaine.
+
 APRES LA 0.9.40 — 24 DECEMBRE 2026, POUSSE SUR main, SANS MONTEE DE VERSION NI
 ARCHIVE. Les quatre defauts critiques de l'audit du 24/12/2026 (C1 a C4) et deux
 decisions de Cedric du meme jour : alerte quand l'apport depasse la cible (2.1),
@@ -2621,6 +2636,13 @@ cible. CE QUE Δt RAPPORTE DEPEND DONC DU MODELE, et peut etre nul : sur
 Suhihandia V3 — cibles corrigees — les Dt valent +0,10 h a SUH01 et -1,40 h
 a SUH02, sans effet sensible sur les durees. Ne rien promettre avant mesure.
 
+UNE CIBLE VA AU BOUT DE LA CRUE, OU ELLE EST REFUSEE (26/12/2026). Au-dela de sa
+cible, un apport garde son dernier debit : coupee a mi-pointe, une cible faisait
+injecter 84 % de trop, verdict « conforme ». controle_donnees.cibles_coupees
+compare la fin de chaque cible a la duree simulee, a defaut a la plus longue, et
+refuse si le dernier debit tenu jusque-la depasse 5 % du volume de la cible. La
+prolongation, elle, ne change pas ; le journal la dit.
+
 QUATRE GARDE-FOUS, AUCUN FACULTATIF :
   - la duree ne DECROIT jamais d'un apport au suivant. L'etape 7 relit les
     sections amont, et la verification globale finale relit LE DERNIER CALCUL
@@ -2678,8 +2700,14 @@ La seule suppression de plan autorisee est le REMPLACEMENT D'UN
 HOMONYME — sans quoi le gestionnaire afficherait deux « Apport_A1 » dont rien
 ne dirait lequel fait foi. N'en partent que le flux et la geometrie que ce
 plan designait, si aucun plan restant ne les designe : une geometrie ou un
-hydrogramme garde sans plan reste. Le plan de reference et les plans de
+hydrogramme garde sans plan reste. ET SI LA CHAINE LES A CREES (26/12/2026) : un
+flux au titre de l'etape, une geometrie au titre de la copie de travail
+(Nom_clone_geometrie). En mode « plan », les etapes designent la geometrie de
+l'ingenieur : la relance l'effacait. Le plan de reference et les plans de
 l'utilisateur sont intouchables, et rien n'est supprime si le calage echoue.
+UN CLONE N'ECRASE RIEN (26/12/2026) : ras-commander numerote d'apres le .prj.
+PiloteHecRas._refuser_ecrasement calcule les numeros que le calage peut prendre
+et refuse, avant toute ecriture, si un fichier du dossier en porte un.
 COUT ASSUME : trente apports laissent trente et un jeux de resultats.
 
 REPRISE A UN APPORT DONNE : parametre Premier_apport (vide = tous). Renseigne,

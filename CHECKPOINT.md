@@ -1,5 +1,45 @@
 # CHECKPOINT — Calage des apports (ISL Ingénierie)
 
+## 26 décembre 2026 (sept majeurs d'un second audit, branche `correctifs-majeurs-2026-12-26`)
+
+Un commit par constat, chacun avec son test. Ni poussé, ni fusionné, ni version, ni archive.
+
+- **n° 4, numpy 1.** `criteres.trapeze` choisit seul entre `np.trapezoid` et `np.trapz` ; toute la
+  chaîne l'emploie.
+- **n° 20, cellule en texte.** `controle_donnees.cellules_sans_nombre`, appelée par
+  `noyau._fautes_des_cibles` et `pont_hecras._refuser_cibles_fausses`. Rien n'est converti.
+  `noyau.prolonger_cibles` refuse aussi : des débits en texte devenaient des zéros.
+- **n° 19, section renommée.** `noyau._cibles_retirees`, `_reprendre_retiree` : feuille
+  « Cibles_retirees », chaque cible avec son temps. Rendue si le nom revient et si `Temps_h` n'a
+  pas changé dessous. Un cas de `reference_noyau_classeur.json` refait : la feuille s'ajoute.
+- **n° 23, fichiers non déclarés.** `PiloteHecRas._refuser_ecrasement`, dans `preparer()` puis à
+  chaque étape. Seuls comptent les numéros que le calage peut prendre.
+- **n° 24, géométrie de l'ingénieur.** `PiloteHecRas._cree_par_la_chaine`, au remplacement et à
+  l'élagage. Vaut aussi pour le flux : le plan source remplacé laisse le sien.
+- **n° 25, section retracée.** `pont_hecras._reprendre_traces_du_texte`. Aucune référence refaite.
+- **n° 26, cible coupée.** `controle_donnees.cibles_coupees` et `duree_simulee`, au lancement des
+  deux côtés ; `PiloteHecRas.definir_forme` dit la prolongation. `reconstruire_livrables` n'est
+  pas concerné.
+
+Hypothèses à valider :
+
+1. Une cellule en texte se refuse, elle ne se convertit pas, même « 0,5 ».
+2. Cible coupée : seuil de 5 % du volume de la cible, tolérance de volume par défaut, pour la
+   queue tenue au dernier débit. Un débit de base soutenu sur une simulation bien plus longue que
+   la cible est donc refusé : compléter la colonne.
+3. Une géométrie dont le titre n'est pas `Nom_clone_geometrie` est à l'ingénieur ; sans ce nom
+   (ligne de commande), les copies s'accumulent. Le flux du plan source reste toujours ; celui
+   d'un autre plan remplacé part s'il porte le titre de ce plan, comme les copies de la chaîne.
+4. Deux tracés à moins de 1 cm, dans le même sens, sont le même.
+5. Un hydrogramme retiré deux fois sous le même nom : seul le dernier reste.
+
+À essayer sur poste : une vraie relance, une section retracée puis rechargée, un `.prj` réécrit par
+HEC-RAS. Vus, non corrigés : un objet supprimé du `.gXX` revient du `.gXX.hdf` au rechargement ; le
+contrôle d'implantation (`controler_contre_modele`) lit encore les tracés du `.hdf` ; « Prolonger
+par des zéros » fait tomber à zéro une cible coupée en pleine crue, et le refus ne la voit plus ;
+une cellule en erreur d'Excel (« #N/A ») reste un trou muet au lancement ; les `.bak` de
+ras-commander restent dans le dossier du modèle.
+
 ## 24 décembre 2026 (défauts critiques de l'audit, sans montée de version ni archive)
 
 Audit du 24/12/2026 : `0-PIO\Plugins QGIS\2026-12-24_Audits\Audit_Calage_apports.md`.
