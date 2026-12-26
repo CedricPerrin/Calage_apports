@@ -2,7 +2,8 @@
 Ce que la chaine refuse avant de calculer, et ce qu'elle laisse intact quand un
 fichier resiste. Audit du 24/12/2026 : M4 et m11 (installation), M5 (options de
 debit), M8 (fichier tenu ouvert), M11 (section disparue), m7 (geometrie), m9
-(plan de depart d'une reprise). Projet HEC-RAS texte fabrique, aucun calcul.
+(plan de depart d'une reprise). Audit du 26/12/2026 : n° 23 (fichiers que le
+.prj ne declare pas). Projet HEC-RAS texte fabrique, aucun calcul.
 
     python -m pytest src/test_protections.py -q
 """
@@ -173,3 +174,77 @@ def test_un_environnement_au_python_trop_ancien_se_dit(monkeypatch, tmp_path):
         sys.executable, cible=tmp_path / "venv")
     assert chemin is None
     assert "antérieur à 3.10" in message and str(tmp_path / "venv") in message
+
+
+# --- n° 23 (26/12/2026) : un clone n'ecrase aucun fichier non declare --------
+
+def _derouler(pilote, prefixe):
+    """Les etapes d'un calage a deux apports, sans calcul."""
+    pilote.preparer()
+    for etape in ("sans", "A1", "A2"):
+        pilote.jalonner(f"{prefixe}-{etape}")
+    pilote.conclure(prefixe)
+
+
+def _contenus(dossier):
+    return {p.name: p.read_bytes() for p in sorted(dossier.iterdir())}
+
+
+def test_un_plan_non_declare_n_est_pas_ecrase(projet):  # noqa: F811
+    """Le .prj reecrit par HEC-RAS sans les plans du Q100 : le Q10 suivant les
+    remplacait un par un."""
+    prj = (projet / "ESSAI.prj").read_bytes()
+    _derouler(_pilote(projet, ("A1", "A2")), "Q100")
+    (projet / "ESSAI.prj").write_bytes(prj)
+    avant = _contenus(projet)
+
+    with pytest.raises(ValueError) as refus:
+        _pilote(projet, ("A1", "A2")).preparer()
+
+    for dit in ("ESSAI.p02 (« Q100-sans »)", "ESSAI.p04 (« Q100 »)",
+                "ESSAI.u03 (« Q100-A1 »)", "hors du dossier"):
+        assert dit in str(refus.value)
+    assert "ESSAI.p01" not in str(refus.value)
+    assert _contenus(projet) == avant
+
+
+def test_une_geometrie_non_declaree_n_est_pas_ecrasee(projet):  # noqa: F811
+    _ecrire(projet / "ESSAI.g03", _geometrie("variante gardee"))
+    with pytest.raises(ValueError, match="ESSAI.g03 .« variante gardee »"):
+        _pilote(projet, geometrie_override="g01").preparer()
+    # Sans copie de geometrie, rien ne la menace.
+    _pilote(projet).preparer()
+
+
+def test_le_meme_calage_puis_une_autre_crue_se_relancent(projet):  # noqa: F811
+    """Calage arrete, relance, puis deuxieme crue : les clones laisses dans le
+    projet sont declares. Un plan garde de cote sous un autre numero reste."""
+    _ecrire(projet / "ESSAI.p60", _plan("a part", "01", "01", "02JAN2024,1200"))
+    arrete = _pilote(projet, ("A1", "A2"))
+    arrete.preparer()
+    arrete.jalonner("Q100-sans")
+    arrete.jalonner("Q100-A1")
+
+    for prefixe in ("Q100", "Q100", "Q10"):
+        _derouler(_pilote(projet, ("A1", "A2")), prefixe)
+
+    titres = [ph._lire_lignes(projet / f"ESSAI.{n}")[0].strip()
+              for n in _plans_declares(projet)]
+    assert sorted(titres) == [f"Plan Title={t}" for t in (
+        "Q10", "Q10-A1", "Q10-sans", "Q100", "Q100-A1", "Q100-sans",
+        "reference")]
+    assert (projet / "ESSAI.p60").is_file()
+
+
+def test_un_prj_reecrit_en_cours_de_calage_n_ouvre_pas_l_etape(
+        projet):  # noqa: F811
+    pilote = _pilote(projet, ("A1", "A2"))
+    prj = (projet / "ESSAI.prj").read_bytes()
+    pilote.preparer()
+    pilote.jalonner("Q100-sans")
+    (projet / "ESSAI.prj").write_bytes(prj)
+    avant = _contenus(projet)
+
+    with pytest.raises(ValueError, match="ESSAI.p02"):
+        pilote.jalonner("Q100-A1")
+    assert _contenus(projet) == avant and pilote.etape == "Q100-sans"

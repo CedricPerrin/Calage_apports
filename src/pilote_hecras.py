@@ -2153,6 +2153,10 @@ class PiloteHecRas(Modele):
                   "resultat faux.", flush=True)
 
         init_ras_project(str(self.dossier), self.version)
+        # TOUS LES CLONES DU CALAGE, vus d'avance : celui-ci, puis un plan et
+        # un flux par apport (jalonner). Refuser ici ne coute rien ; au
+        # troisieme apport, des heures de calcul.
+        self._refuser_ecrasement(1 + len(self.apports_a_caler or ()))
 
         # CHAQUE APPEL A ras-commander QUI ECRIT passe par _par_ras_commander,
         # qui rend aux fichiers leur encodage et leurs octets : voir
@@ -2705,6 +2709,7 @@ class PiloteHecRas(Modele):
             flot = self.fichier_unsteady.suffix[2:]
         else:
             source = self.fichier_unsteady.suffix[2:]
+            self._refuser_ecrasement(1)
             flot = self._par_ras_commander(
                 lambda: RasPlan.clone_unsteady(source, new_title=titre),
                 clone=("u", source))
@@ -4273,6 +4278,49 @@ class PiloteHecRas(Modele):
         if clone:
             _retablir_octets(fichier(clone[0], resultat), source)
         return resultat
+
+    def _refuser_ecrasement(self, nb_clones):
+        """
+        Leve ValueError si l'un des « nb_clones » prochains clones ecraserait
+        un plan, un flux ou une geometrie present dans le dossier mais absent
+        du .prj.
+
+        ras-commander prend le premier numero libre D'APRES LE .prj, puis copie
+        par-dessus ce qui porte ce numero (audit du 26/12/2026, n° 23). Un .prj
+        reecrit par une interface HEC-RAS restee ouverte ne declare plus les
+        plans du calage d'avant : celui de la crue suivante les remplacait un
+        par un, sans un mot.
+          SEULS LES NUMEROS QUI SERAIENT PRIS SONT REGARDES : un fichier garde
+        de cote sous un autre numero ne gene pas, et les clones d'un calage
+        interrompu, que le .prj declare, non plus.
+        """
+        from ras_commander import RasPlan
+
+        declares = re.findall(
+            r"^(?:Plan|Geom|Unsteady) File=([pgu])(\d+)",
+            _lire_texte(self.dossier / f"{self.nom_projet}.prj"), re.M)
+        menaces = []
+        for lettre, titre, nb in (
+                ("p", "Plan Title", nb_clones), ("u", "Flow Title", nb_clones),
+                ("g", "Geom Title", 1 if self.geometrie_override else 0)):
+            pris = [n for l, n in declares if l == lettre]
+            for _ in range(nb):
+                pris.append(RasPlan.get_next_number(pris))
+                chemin = self.dossier / f"{self.nom_projet}.{lettre}{pris[-1]}"
+                if chemin.is_file():
+                    menaces.append(f"{chemin.name} "
+                                   f"(« {self._titre(chemin, titre)} »)")
+        if menaces:
+            raise ValueError(
+                f"le dossier du projet porte des fichiers que "
+                f"{self.nom_projet}.prj ne déclare pas, sous les numéros que "
+                f"le calage peut prendre : {', '.join(menaces[:8])}"
+                + (f" et {len(menaces) - 8} autres" if len(menaces) > 8 else "")
+                + f". Il les écraserait : il s'arrête. S'ils ne servent "
+                  f"plus, les déplacer hors du dossier. Sinon, les déclarer "
+                  f"de nouveau dans {self.nom_projet}.prj (une ligne « Plan "
+                  f"File=p02 », « Unsteady File=u02 » ou « Geom File=g02 » par "
+                  f"fichier). Puis relancer le calage.")
 
     def _verifier_connu(self, nom_apport):
         if nom_apport not in self.carte:
