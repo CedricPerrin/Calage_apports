@@ -2158,7 +2158,8 @@ class PiloteHecRas(Modele):
         # TOUS LES CLONES DU CALAGE, vus d'avance : celui-ci, puis un plan et
         # un flux par apport (jalonner). Refuser ici ne coute rien ; au
         # troisieme apport, des heures de calcul.
-        self._refuser_ecrasement(1 + len(self.apports_a_caler or ()))
+        self._refuser_ecrasement(1 + len(self.apports_a_caler or ()),
+                                 geometrie=bool(self.geometrie_override))
 
         # CHAQUE APPEL A ras-commander QUI ECRIT passe par _par_ras_commander,
         # qui rend aux fichiers leur encodage et leurs octets : voir
@@ -4320,7 +4321,7 @@ class PiloteHecRas(Modele):
             _retablir_octets(fichier(clone[0], resultat), source)
         return resultat
 
-    def _refuser_ecrasement(self, nb_clones):
+    def _refuser_ecrasement(self, nb_clones, geometrie=False):
         """
         Leve ValueError si l'un des « nb_clones » prochains clones ecraserait
         un plan, un flux ou une geometrie present dans le dossier mais absent
@@ -4334,6 +4335,9 @@ class PiloteHecRas(Modele):
           SEULS LES NUMEROS QUI SERAIENT PRIS SONT REGARDES : un fichier garde
         de cote sous un autre numero ne gene pas, et les clones d'un calage
         interrompu, que le .prj declare, non plus.
+
+        geometrie : une copie de geometrie est a faire aussi. preparer() en
+            fait une, une seule fois ; aucune etape n'en refait.
         """
         from ras_commander import RasPlan
 
@@ -4343,7 +4347,7 @@ class PiloteHecRas(Modele):
         menaces = []
         for lettre, titre, nb in (
                 ("p", "Plan Title", nb_clones), ("u", "Flow Title", nb_clones),
-                ("g", "Geom Title", 1 if self.geometrie_override else 0)):
+                ("g", "Geom Title", 1 if geometrie else 0)):
             pris = [n for l, n in declares if l == lettre]
             for _ in range(nb):
                 pris.append(RasPlan.get_next_number(pris))
@@ -4357,11 +4361,13 @@ class PiloteHecRas(Modele):
                 f"{self.nom_projet}.prj ne déclare pas, sous les numéros que "
                 f"le calage peut prendre : {', '.join(menaces[:8])}"
                 + (f" et {len(menaces) - 8} autres" if len(menaces) > 8 else "")
-                + f". Il les écraserait : il s'arrête. S'ils ne servent "
-                  f"plus, les déplacer hors du dossier. Sinon, les déclarer "
-                  f"de nouveau dans {self.nom_projet}.prj (une ligne « Plan "
-                  f"File=p02 », « Unsteady File=u02 » ou « Geom File=g02 » par "
-                  f"fichier). Puis relancer le calage.")
+                # VRAI A LA PREPARATION COMME EN COURS DE CALAGE, qui continue
+                # alors sur les fichiers en place (calage._jalonner).
+                + f". Il les écraserait : aucune copie n'est faite. S'ils ne "
+                  f"servent plus, les déplacer hors du dossier. Sinon, les "
+                  f"déclarer de nouveau dans {self.nom_projet}.prj (une ligne "
+                  f"« Plan File=p02 », « Unsteady File=u02 » ou « Geom "
+                  f"File=g02 » par fichier), avant de relancer le calage.")
 
     def _verifier_connu(self, nom_apport):
         if nom_apport not in self.carte:

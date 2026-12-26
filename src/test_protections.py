@@ -246,9 +246,24 @@ def test_un_prj_reecrit_en_cours_de_calage_n_ouvre_pas_l_etape(
     (projet / "ESSAI.prj").write_bytes(prj)
     avant = _contenus(projet)
 
-    with pytest.raises(ValueError, match="ESSAI.p02"):
+    with pytest.raises(ValueError, match="ESSAI.p02") as refus:
         pilote.jalonner("Q100-A1")
     assert _contenus(projet) == avant and pilote.etape == "Q100-sans"
+    # Le calage, lui, continue : la phrase ne dit pas le contraire.
+    assert "arrête" not in str(refus.value)
+
+
+def test_une_geometrie_gardee_de_cote_n_arrete_pas_les_etapes(
+        projet):  # noqa: F811
+    """La copie de geometrie est faite une fois, a la preparation : une
+    variante non declaree sous le numero suivant ne menace aucune etape."""
+    _ecrire(projet / "ESSAI.g04", _geometrie("variante gardee"))
+    _derouler(_pilote(projet, ("A1", "A2"), geometrie_override="g01",
+                      nom_clone_geometrie="Geometrie_calage"), "Q10")
+
+    assert [ph._lire_lignes(projet / f"ESSAI.p{n}")[0].strip()
+            for n in ("02", "03", "04")] == [
+        f"Plan Title=Q10{fin}" for fin in ("-sans", "-A1", "")]
 
 
 # --- n° 24 (26/12/2026) : ne partent que les copies faites par la chaine -----
