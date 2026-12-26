@@ -3027,7 +3027,11 @@ class PiloteHecRas(Modele):
             texte = _lire_texte(chemin)
             for cle, lettre in (("Flow File", "u"), ("Geom File", "g")):
                 trouve = re.search(rf"^{cle}={lettre}(\w+)", texte, re.M)
-                if trouve:
+                # LE FLUX DU PLAN SOURCE RESTE, meme au titre du plan final :
+                # « Q100 » nomme souvent le plan ET le flux de l'ingenieur, et
+                # rien ne les distingue alors d'une copie.
+                if trouve and not (lettre == "u"
+                                   and numero == self.plan_a_remplacer):
                     designes.add(f"{lettre}{trouve.group(1)}")
             self._effacer_objet(f"p{numero}")
             self._retirer_resultats_rasmap(numero)

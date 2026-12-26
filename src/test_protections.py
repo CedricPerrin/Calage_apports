@@ -286,10 +286,14 @@ def test_la_copie_de_geometrie_d_un_calage_precedent_part(
     assert len(_presents(projet, "u")) == 5       # u01, u05, trois etapes
 
 
-def test_le_plan_source_remplace_laisse_son_flux(projet):  # noqa: F811
+@pytest.mark.parametrize("titre_flux", ["crue de projet", "Q100"])
+def test_le_plan_source_remplace_laisse_son_flux(
+        projet, titre_flux):  # noqa: F811
     """L'ingenieur accepte que le plan final prenne la place de son plan : son
-    hydrogramme et sa geometrie d'origine, eux, restent."""
+    hydrogramme et sa geometrie d'origine, eux, restent, meme si le flux porte
+    le nom du plan."""
     _ecrire(projet / "ESSAI.p01", _plan("Q100", "01", "01", "02JAN2024,1200"))
+    _ecrire(projet / "ESSAI.u01", _flux(titre_flux, 1.0))
     _derouler(_pilote(projet, ("A1", "A2"), plan_a_remplacer="p01"), "Q100")
 
     assert not (projet / "ESSAI.p01").exists()
