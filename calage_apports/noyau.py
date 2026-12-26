@@ -1835,7 +1835,71 @@ def _refuser_cibles_illisibles(chemin, cibles_existantes, noms_cibles):
                 f"d'etre reecrites, et la composition s'arrete ici.")
 
 
-def _feuille_cibles(cibles_existantes, noms_cibles):
+# LES HYDROGRAMMES SAISIS DONT LA SECTION N'EST PLUS LA (audit du 26/12/2026,
+# n° 19). Une section renommee ou retiree perdait sa colonne a la composition,
+# et la suivante remplacait le « .precedent.xlsx » qui la portait encore : la
+# saisie etait perdue sans un mot. Jumelle de
+# controle_donnees.FEUILLE_CIBLES_RETIREES, qui la nomme au compte rendu.
+FEUILLE_CIBLES_RETIREES = "Cibles_retirees"
+
+
+def _saisie_colonne(serie):
+    """Les valeurs d'une colonne pandas, None pour une case vide, sans les
+    vides de fin."""
+    import pandas as pd
+
+    valeurs = [None if pd.isna(v) else v for v in serie]
+    while valeurs and valeurs[-1] is None:
+        valeurs.pop()
+    return valeurs
+
+
+def _cibles_retirees(chemin, cibles_existantes, noms_cibles):
+    """
+    {nom de cible: (temps, debits)} : ce que l'ancien classeur gardait deja
+    dans sa feuille « Cibles_retirees », plus les colonnes saisies que cette
+    composition retire. CHACUNE GARDE SON TEMPS : Temps_h peut changer ensuite
+    dans la feuille Cibles.
+    """
+    import pandas as pd
+
+    retirees = {}
+    try:
+        gardees = pd.read_excel(chemin, sheet_name=FEUILLE_CIBLES_RETIREES)
+    except Exception:                                       # noqa: BLE001
+        gardees = pd.DataFrame()
+    for nom in gardees.columns:
+        if f"Temps_h ({nom})" in gardees.columns:
+            retirees[nom] = (_saisie_colonne(gardees[f"Temps_h ({nom})"]),
+                             _saisie_colonne(gardees[nom]))
+    if cibles_existantes is None:
+        return retirees
+    temps = (_saisie_colonne(cibles_existantes["Temps_h"])
+             if "Temps_h" in cibles_existantes.columns else [])
+    for nom in cibles_existantes.columns:
+        if str(nom).startswith("Cible_") and nom not in noms_cibles:
+            debits = _saisie_colonne(cibles_existantes[nom])
+            if debits:
+                retirees[nom] = (temps[:len(debits)], debits)
+    return retirees
+
+
+def _reprendre_retiree(cibles, nom_cible, retirees):
+    """
+    Rend a une section revenue l'hydrogramme qu'elle portait, et l'ote des
+    retirees. SEULEMENT SI Temps_h N'A PAS CHANGE dessous : sinon la colonne
+    reste vide et l'hydrogramme reste a part, avec son temps.
+    """
+    import pandas as pd
+
+    temps, debits = retirees.get(nom_cible, ([], []))
+    if debits and temps == _saisie_colonne(cibles["Temps_h"])[:len(debits)]:
+        cibles[nom_cible] = pd.Series(debits, dtype=object).reindex(
+            cibles.index)
+        del retirees[nom_cible]
+
+
+def _feuille_cibles(cibles_existantes, noms_cibles, retirees):
     """La feuille Cibles : la saisie precedente reconciliee avec les sections
     courantes, ou une feuille vide."""
     import pandas as pd
@@ -1848,6 +1912,8 @@ def _feuille_cibles(cibles_existantes, noms_cibles):
             cibles[nom_cible] = (cibles_existantes[nom_cible]
                                  if nom_cible in cibles_existantes.columns
                                  else pd.NA)
+            if cibles[nom_cible].isna().all():
+                _reprendre_retiree(cibles, nom_cible, retirees)
     else:
         cibles = pd.DataFrame({"Temps_h": []})
         for nom_cible in noms_cibles:
@@ -1916,7 +1982,7 @@ def _remettre_en_place(sauvegarde, chemin):
         pass
 
 
-def _ecrire_classeur(chemin, correspondance, cibles, valeurs):
+def _ecrire_classeur(chemin, correspondance, cibles, retirees, valeurs):
     """Ecrit le classeur, puis le JSON des parametres, puis l'habille."""
     import pandas as pd
 
@@ -1926,6 +1992,13 @@ def _ecrire_classeur(chemin, correspondance, cibles, valeurs):
     with pd.ExcelWriter(chemin, engine="openpyxl") as w:
         correspondance.to_excel(w, sheet_name="Correspondance", index=False)
         cibles.to_excel(w, sheet_name="Cibles", index=False)
+        if retirees:
+            pd.DataFrame({
+                entete: pd.Series(valeurs_colonne, dtype=object)
+                for nom, (temps, debits) in retirees.items()
+                for entete, valeurs_colonne in (
+                    (f"Temps_h ({nom})", temps), (nom, debits))
+            }).to_excel(w, sheet_name=FEUILLE_CIBLES_RETIREES, index=False)
     import parametres as _parametres
     _parametres.ecrire(chemin, valeurs)
 
@@ -1962,8 +2035,10 @@ def preparer_classeur(dossier_sortie, paires, chemins_shp, parametres=None,
     Si le classeur EXISTE DEJA, les hydrogrammes cibles deja saisis a la main
     dans la feuille Cibles sont PRESERVES pour les sections qui persistent
     d'une composition a l'autre : recomposer ne doit jamais effacer un
-    travail de saisie deja fait. Seules les colonnes des sections retirees
-    disparaissent, et les sections nouvelles arrivent vides. La meme regle
+    travail de saisie deja fait. L'hydrogramme d'une section retiree ou
+    renommee passe, avec son temps, dans la feuille « Cibles_retirees » ; il
+    revient dans Cibles si la section revient. Les sections nouvelles arrivent
+    vides. La meme regle
     vaut pour la pente saisie par apport (Pente_m_par_m, feuille
     Correspondance) : preservee pour les couples apport/section qui
     persistent, retrouvee par leur NOM (l'ordre peut changer d'une
@@ -2012,10 +2087,11 @@ def preparer_classeur(dossier_sortie, paires, chemins_shp, parametres=None,
     # refus ne doit rien avoir deplace (defaut de la 0.9.2, corrige en
     # 0.9.12 — voir _mettre_de_cote).
     _refuser_cibles_illisibles(chemin, cibles_existantes, noms_cibles)
-    cibles = _feuille_cibles(cibles_existantes, noms_cibles)
+    retirees = _cibles_retirees(chemin, cibles_existantes, noms_cibles)
+    cibles = _feuille_cibles(cibles_existantes, noms_cibles, retirees)
     sauvegarde = _mettre_de_cote(chemin)
     try:
-        _ecrire_classeur(chemin, correspondance, cibles, valeurs)
+        _ecrire_classeur(chemin, correspondance, cibles, retirees, valeurs)
     except Exception:
         _remettre_en_place(sauvegarde, chemin)
         raise

@@ -298,6 +298,24 @@ def _regle_cibles_declarees_presentes(cibles_declarees, cibles_presentes):
     return anomalies
 
 
+# Jumelle de noyau.FEUILLE_CIBLES_RETIREES.
+FEUILLE_CIBLES_RETIREES = "Cibles_retirees"
+
+
+def _regle_cibles_retirees(feuilles):
+    """Les hydrogrammes saisis que la composition a mis a part, nommes."""
+    noms = [c for c in feuilles.get(FEUILLE_CIBLES_RETIREES, ())
+            if str(c).startswith("Cible_")]
+    if not noms:
+        return []
+    return [(AVERTISSEMENT,
+             f"feuille {FEUILLE_CIBLES_RETIREES} : hydrogrammes saisis dont la "
+             f"section n'est plus a caler : {noms}. Le calage ne les lit pas. "
+             f"Section renommee : recopier ses debits dans sa nouvelle colonne "
+             f"de la feuille Cibles. Supprimer la feuille s'ils ne servent "
+             f"plus.")]
+
+
 def _regle_hydrogramme_cible(nom, colonne):
     serie = pd.to_numeric(colonne, errors="coerce")
     valides = serie.dropna()
@@ -432,6 +450,7 @@ def controler_template(chemin):
                                                    cibles_presentes)
     for nom in sorted(cibles_declarees & cibles_presentes):
         anomalies += _regle_hydrogramme_cible(nom, cib[nom])
+    anomalies += _regle_cibles_retirees(feuilles)
 
     return anomalies
 

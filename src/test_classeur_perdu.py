@@ -29,7 +29,8 @@ import pytest
 SRC = Path(__file__).resolve().parent
 sys.path.insert(0, str(SRC))
 
-import parametres  # noqa: E402  (meme raison que pandas)
+import controle_donnees  # noqa: E402  (meme raison que pandas)
+import parametres  # noqa: E402  (idem)
 import test_noyau_classeur as filet  # noqa: E402  (aides : composer, saisir)
 
 noyau = filet.noyau
@@ -166,3 +167,81 @@ def test_le_json_des_parametres_se_reecrit_en_entier(tmp_path):
     assert parametres.lire(classeur_x) == {"Premier_apport": "A3",
                                            "Prefixe_scenario": "R"}
     assert sorted(p.name for p in tmp_path.iterdir()) == ["donnees.json"]
+
+
+# --- une section renommee ou retiree (26/12/2026, audit n° 19) ------------------
+#
+# Sa colonne quittait la feuille Cibles a la composition, et la suivante
+# remplacait le « .precedent.xlsx » qui la portait encore. La saisie passe
+# maintenant dans la feuille « Cibles_retirees », avec son temps.
+
+S2 = [2.0, None, 8.0]
+
+
+@pytest.fixture()
+def deux_sections(classeur):
+    dossier, chemin = classeur
+    filet.saisir(chemin, {"Cible_S2": S2})
+    return dossier, chemin
+
+
+def _composer(dossier, *sections):
+    rendu = filet.preparer(dossier, style="reel", paires=[
+        (f"A{i}", s) for i, s in enumerate(sections, 1)])
+    assert "exception" not in rendu, rendu
+
+
+def _retirees(chemin):
+    classeur_x = openpyxl.load_workbook(chemin)
+    if "Cibles_retirees" not in classeur_x.sheetnames:
+        return None
+    return {c[0].value: [x.value for x in c[1:]]
+            for c in classeur_x["Cibles_retirees"].columns}
+
+
+def test_une_section_renommee_garde_son_hydrogramme(deux_sections):
+    dossier, chemin = deux_sections
+
+    for _ in range(3):                         # la composition est automatique
+        _composer(dossier, "S1", "S2b")
+
+    assert _cibles(chemin)["Cible_S2b"] == []
+    assert _retirees(chemin) == {"Temps_h (Cible_S2)": [0, 1, 2],
+                                 "Cible_S2": S2}
+    dit = [m for _, m in controle_donnees.controler_template(chemin)
+           if "Cibles_retirees" in m]
+    assert len(dit) == 1 and "Cible_S2" in dit[0]
+    assert (controle_donnees.FEUILLE_CIBLES_RETIREES
+            == noyau.FEUILLE_CIBLES_RETIREES)
+
+
+def test_le_nom_retabli_rend_l_hydrogramme(deux_sections):
+    dossier, chemin = deux_sections
+    _composer(dossier, "S1", "S2b")
+    _composer(dossier, "S1")
+
+    _composer(dossier, "S2", "S1")
+
+    feuille = pd.read_excel(chemin, sheet_name="Cibles")
+    assert [None if pd.isna(v) else v for v in feuille["Cible_S2"]] == S2
+    assert _cibles(chemin)["Cible_S1"] == SAISIE["Cible_S1"]
+    assert _retirees(chemin) is None
+
+
+def test_sur_une_autre_base_de_temps_l_hydrogramme_reste_a_part(deux_sections):
+    """Temps_h recolle entre-temps : rendre les debits les decalerait."""
+    dossier, chemin = deux_sections
+    _composer(dossier, "S1")
+    filet.saisir(chemin, {"Temps_h": [0.0, 0.5, 1.0]})
+
+    _composer(dossier, "S1", "S2")
+
+    assert _cibles(chemin)["Cible_S2"] == []
+    assert _retirees(chemin) == {"Temps_h (Cible_S2)": [0, 1, 2],
+                                 "Cible_S2": S2}
+
+
+def test_une_section_retiree_sans_saisie_ne_laisse_rien(classeur):
+    dossier, chemin = classeur
+    _composer(dossier, "S1")
+    assert _retirees(chemin) is None
