@@ -505,23 +505,26 @@ def _coller(chemin, feuille, entete, valeurs):
     classeur.save(chemin)
 
 
-@pytest.mark.parametrize("entete, valeurs, premiere", [
+# « dit » : ce que pandas rend de la premiere valeur change avec sa version
+# (26:30, ou 1900-01-01 02:30:00). Le refus, lui, ne change pas.
+@pytest.mark.parametrize("entete, valeurs, dit", [
     # Une colonne ENTIERE en dates ou en durees se lit en entiers, pas en vide.
     ("Cible_S1", [datetime(2026, 5, j) for j in range(1, 7)], "2026-05-01"),
     # le format [h]:mm d'Excel
-    ("Temps_h", [timedelta(hours=h) for h in T], "0:00 »"),
-    ("Cible_S1", [timedelta(hours=26, minutes=30)] * 6, "26:30 »"),
+    ("Temps_h", [timedelta(hours=h) for h in T], "0:00"),
+    ("Cible_S1", [timedelta(hours=26, minutes=30)] * 6, ":30"),
 ])
 def test_une_colonne_entiere_en_dates_ou_en_durees_est_refusee(
-        monkeypatch, tmp_path, entete, valeurs, premiere):
+        monkeypatch, tmp_path, entete, valeurs, dit):
     chemin = _classeur(tmp_path, T, Q)
     _coller(chemin, "Cibles", entete, valeurs)
 
     refus = _refus(monkeypatch, chemin)
 
-    dit = f"feuille Cibles, colonne « {entete} », ligne 2 : « {premiere}"
+    ou = f"feuille Cibles, colonne « {entete} », ligne 2 : « "
     for message in (refus.message, _refus_du_pont(chemin)):
-        assert dit in message and "(6 cellules de cette colonne" in message
+        assert ou in message and dit in message.split(ou)[1].split("»")[0]
+        assert "(6 cellules de cette colonne" in message
         # Rien d'autre : ni « Temps_h n'augmente pas », ni debit negatif.
         assert "n'augmente pas" not in message and "négatif" not in message
 
