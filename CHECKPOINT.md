@@ -2,43 +2,56 @@
 
 ## 26 décembre 2026 (sept majeurs d'un second audit, branche `correctifs-majeurs-2026-12-26`)
 
-Un commit par constat, chacun avec son test. Ni poussé, ni fusionné, ni version, ni archive.
+Un commit par constat, chacun avec son test. Ni fusionné, ni version, ni archive. Un second lecteur a
+relu la branche le même jour : ses constats sont corrigés dans des commits à part, repris ci-dessous.
 
 - **n° 4, numpy 1.** `criteres.trapeze` choisit seul entre `np.trapezoid` et `np.trapz` ; toute la
   chaîne l'emploie.
 - **n° 20, cellule en texte.** `controle_donnees.cellules_sans_nombre`, appelée par
   `noyau._fautes_des_cibles` et `pont_hecras._refuser_cibles_fausses`. Rien n'est converti.
-  `noyau.prolonger_cibles` refuse aussi : des débits en texte devenaient des zéros.
+  `noyau.prolonger_cibles` refuse aussi : des débits en texte devenaient des zéros. Refusés de même :
+  une colonne entière en dates ou en durées (`nombres`), un `Temps_h` vide en face d'un débit avant
+  le dernier temps saisi. Seules comptent les cibles que la chaîne cale (`cibles_a_caler`).
 - **n° 19, section renommée.** `noyau._cibles_retirees`, `_reprendre_retiree` : feuille
   « Cibles_retirees », chaque cible avec son temps. Rendue si le nom revient et si `Temps_h` n'a
-  pas changé dessous. Un cas de `reference_noyau_classeur.json` refait : la feuille s'ajoute.
+  pas changé dessous. Un cas de `reference_noyau_classeur.json` refait : la feuille s'ajoute. Toute
+  colonne « Cible_… » non vide de cette feuille est gardée, en-tête corrigé à la main compris.
 - **n° 23, fichiers non déclarés.** `PiloteHecRas._refuser_ecrasement`, dans `preparer()` puis à
-  chaque étape. Seuls comptent les numéros que le calage peut prendre.
+  chaque étape. Seuls comptent les numéros que le calage prendra : les étapes sont déroulées
+  d'avance (`etapes_prevues`), avec les fichiers que chacune libère (`_homonymes`). La géométrie ne
+  compte qu'à la préparation. 400 projets tirés au hasard : le refus égale ce qui serait écrasé.
 - **n° 24, géométrie de l'ingénieur.** `PiloteHecRas._cree_par_la_chaine`, au remplacement et à
-  l'élagage. Vaut aussi pour le flux : le plan source remplacé laisse le sien.
+  l'élagage. Vaut aussi pour le flux : le plan source remplacé laisse le sien. Celui d'un AUTRE
+  plan au nom du plan final part, comme avant ; la question du lancement le nomme
+  (`noyau.flux_remplaces`), l'avertissement de la ligne de commande non.
 - **n° 25, section retracée.** `pont_hecras._reprendre_traces_du_texte`. Aucune référence refaite.
 - **n° 26, cible coupée.** `controle_donnees.cibles_coupees` et `duree_simulee`, au lancement des
   deux côtés ; `PiloteHecRas.definir_forme` dit la prolongation. `reconstruire_livrables` n'est
-  pas concerné.
+  pas concerné. `noyau.prolonger_cibles` refuse les mêmes cibles.
 
 Hypothèses à valider :
 
 1. Une cellule en texte se refuse, elle ne se convertit pas, même « 0,5 ».
 2. Cible coupée : seuil de 5 % du volume de la cible, tolérance de volume par défaut, pour la
-   queue tenue au dernier débit. Un débit de base soutenu sur une simulation bien plus longue que
-   la cible est donc refusé : compléter la colonne.
-3. Une géométrie dont le titre n'est pas `Nom_clone_geometrie` est à l'ingénieur ; sans ce nom
+   queue tenue au dernier débit, comptée au-dessus du plus bas débit de la cible. Un débit de base
+   tenu passe. Une décrue seule, coupée à son plus bas débit, passe aussi : le journal la dit.
+3. Sans les titres d'étape (pilote appelé hors du pont), la garde du n° 23 compte un numéro neuf
+   par apport et peut refuser pour un numéro jamais pris.
+4. Une géométrie dont le titre n'est pas `Nom_clone_geometrie` est à l'ingénieur ; sans ce nom
    (ligne de commande), les copies s'accumulent. Le flux du plan source reste toujours ; celui
    d'un autre plan remplacé part s'il porte le titre de ce plan, comme les copies de la chaîne.
-4. Deux tracés à moins de 1 cm, dans le même sens, sont le même.
-5. Un hydrogramme retiré deux fois sous le même nom : seul le dernier reste.
+5. Deux tracés à moins de 1 cm, dans le même sens, sont le même.
+6. Un hydrogramme retiré deux fois sous le même nom : seul le dernier reste.
 
 À essayer sur poste : une vraie relance, une section retracée puis rechargée, un `.prj` réécrit par
 HEC-RAS. Vus, non corrigés : un objet supprimé du `.gXX` revient du `.gXX.hdf` au rechargement ; le
-contrôle d'implantation (`controler_contre_modele`) lit encore les tracés du `.hdf` ; « Prolonger
-par des zéros » fait tomber à zéro une cible coupée en pleine crue, et le refus ne la voit plus ;
-une cellule en erreur d'Excel (« #N/A ») reste un trou muet au lancement ; les `.bak` de
-ras-commander restent dans le dossier du modèle.
+contrôle d'implantation (`controler_contre_modele`) lit encore les tracés du `.hdf` ; une cellule de
+débit vide, « NA » ou en erreur d'Excel (« #N/A ») au droit du pic part au lancement, seul le compte
+rendu du contrôle la dit ; les `.bak` de ras-commander restent dans le dossier du modèle.
+
+Les fichiers de débits s'accumulent d'un recalage à l'autre quand le plan final remplace chaque fois
+le plan source : le flux de ce plan reste toujours (hypothèse 4), un de plus par recalage. Laissé tel
+quel : rien ne distingue le flux de l'ingénieur d'une copie du même nom.
 
 ## 24 décembre 2026 (défauts critiques de l'audit, sans montée de version ni archive)
 
