@@ -311,3 +311,22 @@ def test_une_feuille_des_retirees_retouchee_ne_perd_rien(
         _composer(dossier, "S1", "S2b")
 
     assert _retirees(chemin) == reste
+
+
+def test_une_section_revenue_et_ressaisie_n_est_plus_annoncee(deux_sections):
+    """S2 revient sur un autre temps : a recopier tant que sa colonne est
+    vide, plus rien a dire une fois l'hydrogramme ressaisi."""
+    dossier, chemin = deux_sections
+    _composer(dossier, "S1")
+    filet.saisir(chemin, {"Temps_h": [0.0, 0.5, 1.0]})
+    _composer(dossier, "S1", "S2")
+
+    def dits():
+        return [m for _, m in controle_donnees.controler_template(chemin)
+                if "Cibles_retirees" in m]
+
+    assert len(dits()) == 1 and "Cible_S2" in dits()[0]
+    assert "n'est plus a caler" not in dits()[0]
+
+    filet.saisir(chemin, {"Cible_S2": [3.0, 60.0, 20.0]})
+    assert dits() == []

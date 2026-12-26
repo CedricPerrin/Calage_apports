@@ -303,17 +303,19 @@ FEUILLE_CIBLES_RETIREES = "Cibles_retirees"
 
 
 def _regle_cibles_retirees(feuilles):
-    """Les hydrogrammes saisis que la composition a mis a part, nommes."""
+    """Les hydrogrammes saisis que la composition a mis a part, nommes, sauf
+    ceux d'une section revenue et ressaisie depuis."""
+    cibles = feuilles.get("Cibles", {})
     noms = [c for c in feuilles.get(FEUILLE_CIBLES_RETIREES, ())
-            if str(c).startswith("Cible_")]
+            if str(c).startswith("Cible_")
+            and not (c in cibles and cibles[c].notna().any())]
     if not noms:
         return []
     return [(AVERTISSEMENT,
-             f"feuille {FEUILLE_CIBLES_RETIREES} : hydrogrammes saisis dont la "
-             f"section n'est plus a caler : {noms}. Le calage ne les lit pas. "
-             f"Section renommee : recopier ses debits dans sa nouvelle colonne "
-             f"de la feuille Cibles. Supprimer la feuille s'ils ne servent "
-             f"plus.")]
+             f"feuille {FEUILLE_CIBLES_RETIREES} : hydrogrammes saisis mis a "
+             f"part, que le calage ne lit pas : {noms}. Section renommee ou "
+             f"revenue : recopier ses debits dans sa colonne de la feuille "
+             f"Cibles. Supprimer la feuille s'ils ne servent plus.")]
 
 
 def _regle_hydrogramme_cible(nom, colonne):
@@ -449,8 +451,8 @@ def duree_simulee(valeurs):
 def cibles_coupees(cibles, colonnes, duree_h=None):
     """
     Les cibles « colonnes » arretees avant la fin de la crue, une phrase par
-    cible. duree_h : duree simulee ; None = on compare a la cible la plus
-    longue.
+    cible, cinq au plus, puis le nombre des autres. duree_h : duree simulee ;
+    None = on compare a la cible la plus longue.
 
     REFUSE AU LANCEMENT (audit du 26/12/2026, n° 26). Au-dela de la cible,
     l'apport garde son dernier debit (PiloteHecRas.definir_forme) : une cible
@@ -484,13 +486,22 @@ def cibles_coupees(cibles, colonnes, duree_h=None):
         if volume <= 0 or ((q[-1] - q.min()) * (fin_h - t[-1])
                            <= QUEUE_CIBLE_MAX * volume):
             continue
+        ou, reste = f"feuille Cibles, colonne « {colonne} »", ""
+        if phrases:
+            ou = f"« {colonne} »"
+        else:
+            # CE QU'IL FAUT FAIRE NE SE DIT QU'UNE FOIS, avec la premiere.
+            reste = (f", alors que {attendu}. L'apport garderait son dernier "
+                     f"débit jusqu'au bout : compléter la colonne jusqu'à "
+                     f"{dit(fin_h)} h"
+                     + (", ou raccourcir la simulation" if duree_h else ""))
         phrases.append(
-            f"feuille Cibles, colonne « {colonne} » : l'hydrogramme s'arrête "
-            f"à {dit(t[-1])} h (ligne {ligne}), encore à "
-            f"{100 * q[-1] / q.max():.0f} % de sa pointe, alors que {attendu}. "
-            f"L'apport garderait son dernier débit jusqu'au bout : compléter "
-            f"la colonne jusqu'à {dit(fin_h)} h"
-            + (", ou raccourcir la simulation" if duree_h else ""))
+            f"{ou} : l'hydrogramme s'arrête à {dit(t[-1])} h (ligne {ligne}), "
+            f"encore à {100 * q[-1] / q.max():.0f} % de sa pointe{reste}")
+    autres = len(phrases) - 5
+    if autres > 0:
+        s = "s" if autres > 1 else ""
+        phrases[5:] = [f"et {autres} autre{s} cible{s} dans ce cas"]
     return phrases
 
 

@@ -611,3 +611,20 @@ def test_prolonger_par_des_zeros_complete_une_crue_retombee(tmp_path):
     chemin = _classeur(tmp_path, H, _cible(30), _cible(36))
     assert noyau.prolonger_cibles(chemin, 48.0)["colonnes"] == [
         "Cible_S1", "Cible_S2"]
+
+
+def test_douze_cibles_coupees_se_disent_en_un_message_court(tmp_path):
+    import controle_donnees as cd
+    import pandas as pd
+
+    cibles = pd.DataFrame({"Temps_h": H, **{
+        f"Cible_S{i}": _cible(12) for i in range(1, 13)}})
+
+    phrases = cd.cibles_coupees(cibles, list(cibles.columns[1:]), 36.0)
+
+    assert len(phrases) == 6
+    assert "Cible_S5" in phrases[4]
+    assert phrases[5] == "et 7 autres cibles dans ce cas"
+    assert len(" ; ".join(phrases)) < 1000
+    # Ce qu'il faut faire ne se dit qu'une fois.
+    assert " ; ".join(phrases).count("compléter") == 1
