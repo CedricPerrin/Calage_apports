@@ -42,6 +42,9 @@ noyau.importer_hydrogrammes, encore
 pont_hecras._appliquer_pentes
   - une pente saisie mais non retenue (0, hors plage, du texte) est DITE au
     journal, au lieu de ceder en silence a la pente du profil en long.
+criteres.trapeze (audit du 26/12/2026, n° 4)
+  - la chaine integre avec numpy 1 comme avec numpy 2 : le nom de la fonction
+    de numpy ne se choisit qu'a un seul endroit.
 
     python -m pytest src/test_defauts_mineurs.py -q
 """
@@ -625,6 +628,7 @@ def test_une_source_sans_formule_s_importe_comme_avant(tmp_path):
 # recopie ci-dessous.
 
 import re  # noqa: E402
+import runpy  # noqa: E402
 
 import elaguer_projet  # noqa: E402
 
@@ -676,3 +680,21 @@ def test_derives_orphelins_liste_le_dossier_une_fois(tmp_path, monkeypatch):
 
     assert obtenu == attendu
     assert appels == {"glob": 2, "exists": 0}
+
+
+@pytest.mark.parametrize("present, absent", [("trapz", "trapezoid"),
+                                             ("trapezoid", "trapz")])
+def test_la_chaine_integre_avec_numpy_1_comme_avec_numpy_2(
+        monkeypatch, present, absent):
+    fonction = getattr(np, "trapezoid", None) or np.trapz
+    monkeypatch.delattr(np, absent, raising=False)
+    monkeypatch.setattr(np, present, fonction, raising=False)
+    neuf = runpy.run_path(criteres.__file__)
+    assert neuf["volume"]([0, 1, 2], [0, 10, 0], 0, 2) == pytest.approx(10)
+
+
+def test_aucun_module_ne_choisit_lui_meme_l_integrale_de_numpy():
+    fautifs = [f.name for f in sorted(SRC.rglob("*.py"))
+               if f != Path(criteres.__file__) and f != Path(__file__)
+               and re.search(r"np\.trap", f.read_text(encoding="utf-8"))]
+    assert not fautifs

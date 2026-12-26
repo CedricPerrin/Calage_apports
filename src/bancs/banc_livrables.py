@@ -21,7 +21,7 @@ from livrables import (donnees_comparaison, exporter_excel,
                        journal_essais, synthese, tableau_apports,
                        tableau_de_bord, tableau_geometrie)
 
-from criteres import diagnostiquer
+from criteres import diagnostiquer, trapeze
 
 sortie = Path(livrables.__file__).parent.parent / "livrables_exemple"
 print(f"Production d'un jeu de livrables de demonstration dans :\n  {sortie}\n")
@@ -96,7 +96,7 @@ tb = tableau_de_bord(sections, diagnostics, nb_essais=[2, 3, 4, 5],
                      qualite_numerique=[0.0009, 0.0012, 0.0031, 0.0044])
 ta = tableau_apports(apports, [1.000, 1.212, 1.408, 1.961],
                      [float(np.max(h)) for h in hydros],
-                     [float(np.trapezoid(h, temps)) * 3.6 for h in hydros])
+                     [float(trapeze(h, temps)) * 3.6 for h in hydros])
 je = journal_essais(historique)
 tg = tableau_geometrie(sections, pk_sections, apports, pk_apports)
 

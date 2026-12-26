@@ -39,6 +39,7 @@ from calage import (ETAPE_AVEC_APPORTS, ETAPE_SANS_APPORT,
                     ETAPE_SANS_APPORT_COURTE, LONGUEUR_MAX_TITRE_PLAN, Modele,
                     PREFIXE_ETAPE_APPORT, ResultatCalcul,
                     SUFFIXE_ETAPE_REPRISE, titre_etape)
+from criteres import trapeze
 
 # LE PLAFOND DE ras-commander, AFFIRME ICI PARCE QUE C'EST ICI QU'IL S'APPLIQUE.
 # jalonner() passe le titre d'etape a clone_plan(new_title=) et
@@ -1951,7 +1952,6 @@ def bilan_masse_recalcule(chemin_hdf, facteur=FACTEUR_ECHANTILLON_ABERRANT):
                                 aberrants.append((nom, temps_s[i] / 3600.0,
                                                   float(q[i]), float(plafond)))
                                 q[i] = q[i - 1] if i else q[i + 1]
-                    trapeze = getattr(np, "trapezoid", None) or np.trapz
                     volume = float(trapeze(np.nan_to_num(q), temps_s)) / 1000.0
                     if nom in entrees:
                         v_in += volume

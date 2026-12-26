@@ -51,6 +51,12 @@ COUVERTURE_MIN = 0.9
 # donnee, le recalage ne degrade plus rien.
 PAS_RECALAGE_H = PAS_ENTREE_H
 
+# TOUTE INTEGRALE DE LA CHAINE PASSE PAR ICI. « np.trapezoid » n'existe que
+# depuis numpy 2.0 et « np.trapz » n'existe plus dans les versions recentes :
+# avec numpy 1.26, le calage s'arretait apres le premier calcul HEC-RAS
+# (audit du 26/12/2026, n° 4). La methode est la meme sous les deux noms.
+trapeze = getattr(np, "trapezoid", None) or np.trapz
+
 
 # ---------------------------------------------------------------------------
 # Recalage temporel
@@ -163,7 +169,7 @@ def volume(temps, debit, debut, fin, pas_h=PAS_RECALAGE_H):
     if not np.isfinite(debut) or not np.isfinite(fin):
         return float("nan")
     grille, valeurs = reechantillonner(temps, debit, pas_h, debut, fin)
-    return float(np.trapezoid(valeurs, grille))
+    return float(trapeze(valeurs, grille))
 
 
 def axe_recale(temps_cible, temps_calcule, nb_points, pas_h=PAS_RECALAGE_H):

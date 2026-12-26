@@ -119,7 +119,7 @@ def _caler(modele, cibles, **reglages):
 
 
 def _volume(q):
-    return float(np.trapezoid(q, T))
+    return float(criteres.trapeze(q, T))
 
 
 # --- M2 : la duree simulee --------------------------------------------------

@@ -27,6 +27,7 @@ SRC = Path(__file__).resolve().parent
 sys.path.insert(0, str(SRC))
 
 import pilote_hecras as pilote  # noqa: E402
+from criteres import trapeze  # noqa: E402
 
 SERIES = pilote.CHEMIN_SERIES_HDF
 JOURS = np.linspace(0.0, 1.0, 241)                 # 24 h, sortie a 6 min
@@ -36,7 +37,7 @@ SORTIE = 40.0 * np.exp(-((JOURS * 24 - 10) / 3) ** 2) + 1.0
 
 
 def _volume(q):
-    return float(np.trapezoid(q, SECONDES)) / 1000.0
+    return float(trapeze(q, SECONDES)) / 1000.0
 
 
 def _hdf(chemin, entree, sortie, v_in=None, cum_out=None, ecart_fin=0.0):

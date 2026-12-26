@@ -388,6 +388,7 @@ def _volume(serie):
     """Volume ecoule en milliers de m3, temps suppose en heures."""
     import numpy as np
     import pandas as pd
+    from criteres import trapeze
 
     temps = serie["temps"]
     if pd.api.types.is_datetime64_any_dtype(temps):
@@ -395,7 +396,7 @@ def _volume(serie):
                   ).dt.total_seconds().to_numpy() / 3600.0
     else:
         heures = np.asarray(temps, dtype=float)
-    return np.trapezoid(serie["debit_m3s"].to_numpy(dtype=float), heures) * 3.6
+    return trapeze(serie["debit_m3s"].to_numpy(dtype=float), heures) * 3.6
 
 
 def _normaliser(brut, nom_section):

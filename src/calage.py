@@ -72,7 +72,8 @@ from pathlib import Path
 
 import numpy as np
 
-from criteres import COUVERTURE_MIN, diagnostiquer, reserve_identifiabilite
+from criteres import (COUVERTURE_MIN, diagnostiquer, reserve_identifiabilite,
+                      trapeze)
 
 # NOMS DES ETAPES DU CALAGE. Ils ne servent pas qu'a l'affichage : le modele
 # les reprend tels quels pour titrer ce qu'il conserve — sous HEC-RAS, un plan
@@ -591,8 +592,8 @@ def qualite_acceptable(resultat, config):
 
 def _volume(temps, debits):
     """Volume ecoule, en unites coherentes avec les debits fournis."""
-    return float(np.trapezoid(np.asarray(debits, dtype=float),
-                              np.asarray(temps, dtype=float)))
+    return float(trapeze(np.asarray(debits, dtype=float),
+                         np.asarray(temps, dtype=float)))
 
 
 def _facteur_retenu(historique, essai_en_place):
@@ -3237,7 +3238,7 @@ def _tableaux_calage(resultat, sections, apports, temps_apports,
     ta = liv.tableau_apports(
         apports, [a.facteur for a in resultat.apports],
         [float(np.max(h[g])) for h, g in zip(hydrogrammes, dans_fenetre)],
-        [float(np.trapezoid(h[g], t_a[g])) * 3.6
+        [float(trapeze(h[g], t_a[g])) * 3.6
          for h, t_a, g in zip(hydrogrammes, temps_apports, dans_fenetre)])
     # LA SERIE, et pas seulement son pic et son volume : c'est elle qu'on
     # rejoue dans un autre modele et qu'on superpose a la cible. Chaque apport
