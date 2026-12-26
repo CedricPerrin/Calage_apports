@@ -414,6 +414,9 @@ def cellules_sans_nombre(cibles, colonnes):
 # le volume injecte a tort. Mesure sur le modele fictif du 26/12/2026 (deux
 # apports, 36 h) : queue de 5 %, 2,7 % d'ecart sur les apports ; queue de 22 %,
 # +13 % et -9 % ; queue de 155 %, +84 % et -30 %, verdict « conforme ».
+#   LA QUEUE SE COMPTE AU-DESSUS DU PLUS BAS DEBIT DE LA CIBLE : une crue
+# retombee a son debit de base est finie. La tenir douze heures de plus
+# n'ecartait les apports que de 1 a 3 %, et le lancement la refusait.
 QUEUE_CIBLE_MAX = 0.05
 
 
@@ -478,7 +481,7 @@ def cibles_coupees(cibles, colonnes, duree_h=None):
     phrases = []
     for colonne, (ligne, t, q) in lues.items():
         volume = float(trapeze(q, t))
-        if volume <= 0 or (q[-1] * (fin_h - t[-1])
+        if volume <= 0 or ((q[-1] - q.min()) * (fin_h - t[-1])
                            <= QUEUE_CIBLE_MAX * volume):
             continue
         phrases.append(

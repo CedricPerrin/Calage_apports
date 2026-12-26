@@ -567,3 +567,27 @@ def test_une_cible_retombee_ou_qui_couvre_la_simulation_part(
 
     assert _refus(monkeypatch, chemin) is None
     assert _refus_du_pont(chemin) is None
+
+
+@pytest.mark.parametrize("crue, fin", [
+    ([max(q, 5) for q in CRUE], 36), ([10 + q for q in CRUE], 36),
+    ([15 + q for q in CRUE], 30), ([8] * 37, 12)])
+def test_un_debit_de_base_tenu_jusqu_au_bout_part(
+        monkeypatch, tmp_path, crue, fin):
+    """Retombee a son debit de base, la crue est finie : le tenir jusqu'au
+    bout de 48 h ajoute de l'eau de base, pas de la crue."""
+    chemin = _classeur(tmp_path, H, _cible(fin, crue), _cible(fin, crue))
+    _parametres(chemin, "03JAN2024,0000")
+
+    assert _refus(monkeypatch, chemin) is None
+    assert _refus_du_pont(chemin) is None
+
+
+def test_la_cible_coupee_reste_refusee_sur_un_debit_de_base(
+        monkeypatch, tmp_path):
+    crue = [10 + q for q in CRUE]
+    chemin = _classeur(tmp_path, H, _cible(12, crue), _cible(36, crue))
+    _parametres(chemin, "03JAN2024,0000")
+
+    message = _refus(monkeypatch, chemin).message
+    assert "Cible_S1" in message and "Cible_S2" not in message
