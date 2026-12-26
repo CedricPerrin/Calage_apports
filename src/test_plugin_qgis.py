@@ -3376,6 +3376,17 @@ _recap_dlg._dire_titres_prefixe()
 verifier("plan final : la ligne sous le prefixe nomme le plan remplace",
          "p01, p07" in _recap_dlg.label_titres_prefixe.text(),
          re.sub("<[^>]+>", " ", _recap_dlg.label_titres_prefixe.text())[:140])
+verifier("plan final : la question ne parle pas de debits quand aucun ne part",
+         "débits" not in BoiteMessage.dernier.texte, BoiteMessage.dernier.texte[:200])
+_recap_dlg.info_projet = {
+    "plans": [{"numero": "07", "titre": "Q100", "unsteady": "05"},
+              {"numero": "08", "titre": "Autre", "unsteady": "01"}],
+    "unsteady": [{"numero": "01", "titre": "Autre"},
+                 {"numero": "05", "titre": "Q100"}]}
+_recap_dlg._accepter_plan_final()
+verifier("plan final : la question nomme aussi le fichier de debits qui partira",
+         "le plan p07, ses résultats et son fichier de débits u05"
+         in BoiteMessage.dernier.texte, BoiteMessage.dernier.texte[:300])
 _recap_dlg.info_projet = {"plans": [{"numero": "08", "titre": "Autre"}]}
 verifier("plan final : sans plan de ce nom, le lancement ne demande rien",
          _recap_dlg._accepter_plan_final() is True)

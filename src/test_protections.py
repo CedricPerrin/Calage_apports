@@ -391,3 +391,28 @@ def test_le_plan_source_remplace_laisse_son_flux(
     assert not (projet / "ESSAI.p01").exists()
     assert {"ESSAI.g01", "ESSAI.u01"} <= set(
         _presents(projet, "g") + _presents(projet, "u"))
+
+
+@pytest.mark.parametrize("titre_flux, partage, part", [
+    ("Q100", False, ["06"]), ("Q100", True, []), ("crue", False, [])])
+def test_la_question_nomme_le_flux_qui_partira_avec_le_plan(
+        projet, titre_flux, partage, part):  # noqa: F811
+    """Un AUTRE plan de l'ingenieur porte le nom du plan final : ce que la
+    question du lancement annonce est ce que le calage supprime."""
+    _ecrire(projet / "ESSAI.p06", _plan("Q100", "01", "06", "02JAN2024,1200"))
+    _ecrire(projet / "ESSAI.u06", _flux(titre_flux, 7.0))
+    lignes = "Unsteady File=u06\r\nPlan File=p06\r\n"
+    if partage:
+        _ecrire(projet / "ESSAI.p07",
+                _plan("variante", "01", "06", "02JAN2024,1200"))
+        lignes += "Plan File=p07\r\n"
+    with (projet / "ESSAI.prj").open("ab") as prj:
+        prj.write(lignes.encode("cp1252"))
+
+    annonces = noyau.flux_remplaces(
+        noyau.lister_projet_hecras(projet / "ESSAI.prj"), ["06"], "Q100")
+    _derouler(_pilote(projet, ("A1", "A2")), "Q100")
+
+    assert annonces == part
+    assert not (projet / "ESSAI.p06").exists()
+    assert (projet / "ESSAI.u06").exists() is (not part)

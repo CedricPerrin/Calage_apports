@@ -3303,6 +3303,26 @@ def lister_projet_hecras(projet):
             "unsteady": unsteady, "plans": plans}
 
 
+def flux_remplaces(info_projet, numeros, titre):
+    """
+    Numeros des fichiers de debits qui partiront avec les plans « numeros »,
+    remplaces a la fin du calage par le plan final « titre ». info_projet : ce
+    que rend lister_projet_hecras.
+
+    MEME REGLE QUE PiloteHecRas._homonymes : le flux part s'il porte le titre
+    du plan final et si aucun plan restant ne le designe. HEC-RAS propose
+    souvent au flux le nom du plan : celui de l'ingenieur part donc aussi, et
+    la question du lancement doit le dire (26/12/2026).
+    """
+    titres = {u["numero"]: u["titre"].strip()
+              for u in info_projet.get("unsteady", ())}
+    gardes = {p.get("unsteady") for p in info_projet["plans"]
+              if p["titre"].strip() != titre}
+    return sorted({p.get("unsteady") for p in info_projet["plans"]
+                   if p["numero"] in numeros
+                   and titres.get(p.get("unsteady")) == titre} - gardes)
+
+
 def valider_fenetre(fenetre):
     """
     Verifie une fenetre de simulation saisie dans le plugin.

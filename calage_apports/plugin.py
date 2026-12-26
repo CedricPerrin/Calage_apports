@@ -1070,7 +1070,8 @@ ou dégradé —, la copie prend ce nom, et le plan de référence est supprimé
 avec ses résultats. Si le calage s'arrête sur un apport, le plan de référence
 reste intact. Si un autre plan porte ce nom, le lancement demande
 confirmation de la même façon : ce plan et ses résultats seront remplacés à
-la fin du calage.</p>
+la fin du calage, avec son fichier de débits s'il porte aussi ce nom et ne
+sert à aucun autre plan.</p>
 <p><b>Le plan final n'est pas un clone</b> : c'est le plan de la dernière
 étape, retitré. Il porte donc tous les apports calés <i>et</i> ses résultats
 de calcul — un clone n'emporterait pas son <tt>.hdf</tt> et serait muet dans
@@ -5203,14 +5204,19 @@ class DialogueParametrage(QDialog):
             self._remplacer_plan_source = True
         if not autres:
             return True
+        plans = f"le plan p{', p'.join(autres)}"
+        flux = noyau.flux_remplaces(info, autres, final.strip())
+        perdu = (f"{plans}, ses résultats et son fichier de débits "
+                 f"u{', u'.join(flux)}" if flux
+                 else f"{plans} et ses résultats")
         with sans_sablier(self):
             boite = QMessageBox(self)
             boite.setWindowTitle("Un plan porte déjà ce nom")
             boite.setIcon(QMessageBox.Icon.Question)
             boite.setText(
-                f"<b>Remplacer le plan p{', p'.join(autres)} « "
+                f"<b>Remplacer {plans} « "
                 f"{html.escape(final)} » à la fin du calage ?</b><br><br>"
-                "<b>Perdu</b> : ce plan et ses résultats.<br>"
+                f"<b>Perdu</b> : {perdu}.<br>"
                 "<b>Gardé</b> : le plan de référence et tous les autres plans."
                 "<br><br>Pour garder ce plan, annulez, puis changez le préfixe "
                 "ou renommez le plan dans HEC-RAS.")
