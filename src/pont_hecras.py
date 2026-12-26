@@ -486,6 +486,52 @@ def _objets_du_hdf(chemin):
     return crs, perimetres, sections, injections, vides_hdf, sans_nom
 
 
+# Ecart, en unites de la carte, sous lequel deux traces sont le meme : le .gXX
+# ecrit ses coordonnees sur seize caracteres, le .hdf en double precision.
+TOLERANCE_TRACE = 0.01
+
+
+def _meme_trace(wkt_a, wkt_b):
+    """Meme ligne, dans le MEME SENS : c'est lui qui donne son signe au debit."""
+    from shapely import wkt
+
+    a, b = wkt.loads(wkt_a), wkt.loads(wkt_b)
+    if a.hausdorff_distance(b) > TOLERANCE_TRACE:
+        return False
+    if "Multi" in a.geom_type + b.geom_type:
+        return True                     # en morceaux : pas de sens a comparer
+    return all(abs(p[k] - q[k]) <= TOLERANCE_TRACE for k in (0, 1)
+               for p, q in ((a.coords[0], b.coords[0]),
+                            (a.coords[-1], b.coords[-1])))
+
+
+def _reprendre_traces_du_texte(depuis_hdf, du_texte):
+    """
+    Remplace SUR PLACE, dans « depuis_hdf », le trace des objets que le .gXX
+    porte ailleurs ou dans l'autre sens ; rend leurs noms.
+
+    Une section retracee garde son nom : seul son trace la distingue, et celui
+    du .hdf est perime jusqu'au prochain pretraitement. Le recharger remettait
+    l'ancienne ligne sur la carte, et la composition suivante l'ecrivait dans
+    la geometrie (audit du 26/12/2026, n° 25). Un trace egal reste celui du
+    .hdf, au chiffre pres.
+    """
+    repris = []
+    for nom in dict.fromkeys(o["nom"] for o in du_texte):
+        neufs = [o["wkt"] for o in du_texte if o["nom"] == nom]
+        anciens = [o for o in depuis_hdf if o["nom"] == nom]
+        # Un nom peut servir dans deux zones 2D : toutes ses lignes, ou rien.
+        if not anciens or (len(anciens) == len(neufs) and all(
+                any(_meme_trace(neuf, o["wkt"]) for o in anciens)
+                for neuf in neufs)):
+            continue
+        rang = depuis_hdf.index(anciens[0])
+        depuis_hdf[:] = [o for o in depuis_hdf if o["nom"] != nom]
+        depuis_hdf[rang:rang] = [{"nom": nom, "wkt": w} for w in neufs]
+        repris.append(nom)
+    return repris
+
+
 def commande_modele(args):
     """
     Couches geometriques EXISTANTES dans une geometrie HEC-RAS : perimetre(s)
@@ -537,6 +583,7 @@ def commande_modele(args):
         sans_nom_et_texte = cle in sans_nom and du_texte[cle]
         if sans_nom_et_texte:
             depuis_hdf.clear()
+        en_attente += _reprendre_traces_du_texte(depuis_hdf, du_texte[cle])
         connus = {o["nom"] for o in depuis_hdf}
         for objet in du_texte[cle]:
             if objet["nom"] not in connus:
