@@ -1893,7 +1893,8 @@ def _reprendre_retiree(cibles, nom_cible, retirees):
     import pandas as pd
 
     temps, debits = retirees.get(nom_cible, ([], []))
-    if debits and temps == _saisie_colonne(cibles["Temps_h"])[:len(debits)]:
+    if (debits and len(debits) <= len(cibles)
+            and temps == _saisie_colonne(cibles["Temps_h"])[:len(debits)]):
         cibles[nom_cible] = pd.Series(debits, dtype=object).reindex(
             cibles.index)
         del retirees[nom_cible]

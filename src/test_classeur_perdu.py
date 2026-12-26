@@ -245,3 +245,25 @@ def test_une_section_retiree_sans_saisie_ne_laisse_rien(classeur):
     dossier, chemin = classeur
     _composer(dossier, "S1")
     assert _retirees(chemin) is None
+
+
+def _vider(chemin, entete):
+    classeur_x = openpyxl.load_workbook(chemin)
+    feuille = classeur_x["Cibles"]
+    colonne = next(c.column for c in feuille[1] if c.value == entete)
+    for ligne in range(2, feuille.max_row + 1):
+        feuille.cell(row=ligne, column=colonne).value = None
+    classeur_x.save(chemin)
+
+
+def test_un_temps_h_efface_ne_fait_pas_perdre_l_hydrogramme(deux_sections):
+    """Feuille Cibles videe entre-temps : rien ou le remettre, il reste a part."""
+    dossier, chemin = deux_sections
+    _vider(chemin, "Temps_h")
+    _vider(chemin, "Cible_S1")
+    _composer(dossier, "S1")
+
+    for _ in range(2):
+        _composer(dossier, "S1", "S2")
+
+    assert _retirees(chemin)["Cible_S2"] == S2
