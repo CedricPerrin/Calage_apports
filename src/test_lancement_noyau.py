@@ -494,6 +494,31 @@ def test_une_cellule_en_texte_est_refusee_et_nommee(
         assert dit in _refus_du_pont(chemin)
 
 
+def _coller(chemin, feuille, entete, valeurs):
+    """« valeurs » sous l'en-tete, telles qu'Excel les garde."""
+    import openpyxl
+
+    classeur = openpyxl.load_workbook(chemin)
+    colonne = next(c.column for c in classeur[feuille][1] if c.value == entete)
+    for ligne, valeur in enumerate(valeurs, 2):
+        classeur[feuille].cell(row=ligne, column=colonne).value = valeur
+    classeur.save(chemin)
+
+
+@pytest.mark.parametrize("vide", ["Ordre", "Nom_Apport (BC line)"])
+@pytest.mark.parametrize("s2", [
+    [5, "1,5", 60, 100, 40, 10], [5, 20, 100, None, None, None]])
+def test_une_section_que_le_calage_ne_lit_pas_n_arrete_rien(
+        monkeypatch, tmp_path, vide, s2):
+    """Ligne sans ordre ou sans apport : la chaine l'ecarte, et sa cible avec."""
+    chemin = _classeur(tmp_path, T, Q, s2)
+    _coller(chemin, "Correspondance", vide, [
+        1 if vide == "Ordre" else "A1", None])
+
+    assert _refus(monkeypatch, chemin) is None
+    assert _refus_du_pont(chemin) is None
+
+
 def test_prolonger_ne_remplace_pas_des_debits_en_texte_par_des_zeros(tmp_path):
     chemin = _classeur(tmp_path, T, [10, 250, 180, "95,5", "60,2", "31,7"])
     avant = chemin.read_bytes()

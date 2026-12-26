@@ -1795,10 +1795,8 @@ def _refus_cibles_coupees(chemin_template, valeurs):
 
     feuilles = pd.read_excel(chemin_template,
                              sheet_name=["Correspondance", "Cibles"])
-    corr = feuilles["Correspondance"]
-    col_cible = next(c for c in corr.columns if c.startswith("Nom_Cible"))
     coupees = cd.cibles_coupees(feuilles["Cibles"],
-                                corr[col_cible].dropna().astype(str),
+                                cd.cibles_a_caler(feuilles["Correspondance"]),
                                 cd.duree_simulee(valeurs))
     return " ; ".join(coupees) + "." if coupees else None
 

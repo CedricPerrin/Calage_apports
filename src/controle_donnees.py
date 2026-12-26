@@ -203,6 +203,19 @@ def _colonnes_correspondance(corr):
     return col_ordre, col_apport, col_section, col_cible
 
 
+def cibles_a_caler(corr):
+    """
+    Les colonnes de la feuille Cibles que le calage lira, d'apres la feuille
+    Correspondance. MEME FILTRE QUE pont_hecras._cibles_depuis_classeur : une
+    ligne sans ordre, apport, section ou cible n'est pas calee, et sa cible ne
+    fait rien refuser.
+    """
+    cles = [next((c for c in corr.columns if str(c).startswith(debut)), None)
+            for debut in ("Ordre", "Nom_Apport", "Nom_Section", "Nom_Cible")]
+    return corr.dropna(subset=[c for c in cles if c])[cles[-1]].astype(
+        str).tolist()
+
+
 def _ordres_illisibles(colonne_ordre):
     """« valeur non numerique 'deux' (ligne 3) », ou "" si tout se lit."""
     illisibles = []

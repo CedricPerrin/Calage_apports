@@ -2352,6 +2352,7 @@ def etat_cibles(chemin_classeur):
     « fautes » quand une cible renseignee ne peut pas etre calee telle quelle
     (_fautes_des_cibles) : la cle n'existe pas sinon.
     """
+    import controle_donnees as cd
     import pandas as pd
 
     corr = pd.read_excel(chemin_classeur, sheet_name="Correspondance")
@@ -2394,17 +2395,17 @@ def etat_cibles(chemin_classeur):
     total = len(declarees)
     etat = {"total": total, "renseignees": total - len(manquantes),
             "manquantes": manquantes}
+    a_caler = cd.cibles_a_caler(corr)
     fautes = _fautes_des_cibles(cibles, [
         (str(s), str(c)) for s, c in zip(declarees[col_section],
-                                         declarees[col_cible])])
+                                         declarees[col_cible])
+        if str(c) in a_caler])
     if not fautes:
-        import controle_donnees as cd
         try:
             duree_h = cd.duree_simulee(lire_parametres(chemin_classeur))
         except Exception:                                   # noqa: BLE001
             duree_h = None      # parametres illisibles : dit ailleurs
-        fautes = cd.cibles_coupees(cibles, declarees[col_cible].astype(str),
-                                   duree_h)
+        fautes = cd.cibles_coupees(cibles, a_caler, duree_h)
     if fautes:
         etat["fautes"] = fautes
     return etat
