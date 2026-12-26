@@ -2380,14 +2380,14 @@ def etat_cibles(chemin_classeur):
             "Le calage attend des heures décimales comptées depuis le début "
             "de la simulation (0 ; 0,5 ; 1 …). Le calage n'est pas lancé.")
 
-    temps_ok = pd.to_numeric(cibles["Temps_h"], errors="coerce").notna()
+    temps_ok = cd.nombres(cibles["Temps_h"]).notna()
     manquantes = []
     for _, ligne in corr.dropna(subset=[col_section, col_cible]).iterrows():
         nom_cible = str(ligne[col_cible])
         renseignee = (
             nom_cible in cibles.columns
-            and int((temps_ok & pd.to_numeric(cibles[nom_cible], errors="coerce"
-                                              ).notna()).sum()) >= 2)
+            and int((temps_ok & cd.nombres(cibles[nom_cible]).notna()
+                     ).sum()) >= 2)
         if not renseignee:
             manquantes.append(str(ligne[col_section]))
 
@@ -2430,12 +2430,12 @@ def _fautes_des_cibles(cibles, declarees):
     def heure(t):
         return f"{t:g}".replace(".", ",")
 
-    temps = pd.to_numeric(cibles["Temps_h"], errors="coerce")
+    temps = cd.nombres(cibles["Temps_h"])
     desordre, negatifs = {}, []
     for section, colonne in declarees:
         if colonne not in cibles.columns:
             continue
-        debit = pd.to_numeric(cibles[colonne], errors="coerce")
+        debit = cd.nombres(cibles[colonne])
         lues = [(i + 2, t, q) for i, (t, q) in enumerate(zip(temps, debit))
                 if pd.notna(t) and pd.notna(q)]
         for (avant, t0, _), (ligne, t1, _) in zip(lues, lues[1:]):
@@ -2482,6 +2482,7 @@ def resume_cibles(chemin_classeur):
     None. Elle n'est pas une erreur ici : c'est l'etat normal d'un classeur
     qu'on vient de composer et qu'il reste a remplir.
     """
+    import controle_donnees as cd
     import pandas as pd
 
     corr = pd.read_excel(chemin_classeur, sheet_name="Correspondance")
@@ -2503,7 +2504,7 @@ def resume_cibles(chemin_classeur):
             "Le calage attend des heures décimales comptées depuis le début "
             "de la simulation (0 ; 0,5 ; 1 …).")
 
-    temps = pd.to_numeric(cibles["Temps_h"], errors="coerce")
+    temps = cd.nombres(cibles["Temps_h"])
     resume = []
     for _, ligne in corr.dropna(subset=[col_section, col_cible]).iterrows():
         nom_cible = str(ligne[col_cible])
@@ -2513,7 +2514,7 @@ def resume_cibles(chemin_classeur):
                   "pic_m3s": None, "volume_hm3": None, "heure_pic_h": None,
                   "renseignee": False}
         if nom_cible in cibles.columns:
-            debit = pd.to_numeric(cibles[nom_cible], errors="coerce")
+            debit = cd.nombres(cibles[nom_cible])
             garde = temps.notna() & debit.notna()
             if int(garde.sum()) >= 2:
                 t_ok = temps[garde].to_numpy(dtype=float)

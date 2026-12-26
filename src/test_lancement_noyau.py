@@ -14,7 +14,7 @@ src/test_lancement_fenetre.py, fige sur le code d'avant.
 import json
 import math
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -503,6 +503,56 @@ def _coller(chemin, feuille, entete, valeurs):
     for ligne, valeur in enumerate(valeurs, 2):
         classeur[feuille].cell(row=ligne, column=colonne).value = valeur
     classeur.save(chemin)
+
+
+@pytest.mark.parametrize("entete, valeurs, premiere", [
+    # Une colonne ENTIERE en dates ou en durees se lit en entiers, pas en vide.
+    ("Cible_S1", [datetime(2026, 5, j) for j in range(1, 7)], "2026-05-01"),
+    # le format [h]:mm d'Excel
+    ("Temps_h", [timedelta(hours=h) for h in T], "0:00 »"),
+    ("Cible_S1", [timedelta(hours=26, minutes=30)] * 6, "26:30 »"),
+])
+def test_une_colonne_entiere_en_dates_ou_en_durees_est_refusee(
+        monkeypatch, tmp_path, entete, valeurs, premiere):
+    chemin = _classeur(tmp_path, T, Q)
+    _coller(chemin, "Cibles", entete, valeurs)
+
+    refus = _refus(monkeypatch, chemin)
+
+    dit = f"feuille Cibles, colonne « {entete} », ligne 2 : « {premiere}"
+    for message in (refus.message, _refus_du_pont(chemin)):
+        assert dit in message and "(6 cellules de cette colonne" in message
+        # Rien d'autre : ni « Temps_h n'augmente pas », ni debit negatif.
+        assert "n'augmente pas" not in message and "négatif" not in message
+
+
+@pytest.mark.parametrize("temps, s1", [
+    ([0, 1, 2, None, 4, 5], Q),                      # au droit de la pointe
+    ([None, 1, 2, 3, 4, 5], Q),
+])
+def test_un_temps_vide_en_face_d_un_debit_est_refuse(
+        monkeypatch, tmp_path, temps, s1):
+    chemin = _classeur(tmp_path, temps, s1)
+    dit = (f"colonne « Temps_h », ligne {temps.index(None) + 2} : vide en face "
+           f"d'un débit")
+
+    assert dit in _refus(monkeypatch, chemin).message
+    assert dit in _refus_du_pont(chemin)
+
+
+@pytest.mark.parametrize("temps, s1", [
+    ([0, 1, None, 3, 4, 5], [5, 20, None, 100, 40, 10]),   # ligne vide
+    ([0, 1, None, 3, 4, 5], [5, 20, "note", 100, 40, 10]),
+    ([0, 1, 2, 3, 4, None], [5, 20, 60, 100, 40, 12]),     # sous la derniere
+    ([0, 1, 2, 3, None, "fin"], [5, 20, 60, 100, 40, None]),
+])
+def test_une_note_ou_une_ligne_vide_ne_gene_pas(
+        monkeypatch, tmp_path, temps, s1):
+    s2 = [q if isinstance(t, int) else None for t, q in zip(temps, Q)]
+    chemin = _classeur(tmp_path, temps, s1, s2)
+
+    assert _refus(monkeypatch, chemin) is None
+    assert _refus_du_pont(chemin) is None
 
 
 @pytest.mark.parametrize("vide", ["Ordre", "Nom_Apport (BC line)"])

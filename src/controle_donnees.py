@@ -11,6 +11,7 @@ reellement (controle 5).
 Usage :  python controle_donnees.py [chemin_du_template.xlsx]
 """
 
+from datetime import timedelta
 from pathlib import Path
 
 import numpy as np
@@ -216,6 +217,18 @@ def cibles_a_caler(corr):
         str).tolist()
 
 
+def nombres(serie):
+    """
+    Les nombres d'une colonne de la feuille Cibles, NaN ailleurs. UNE COLONNE
+    ENTIERE EN DATES OU EN DUREES N'EN PORTE AUCUN : pd.to_numeric y rend des
+    entiers (microsecondes depuis 1970), pointe lue 1,8e15 m3/s sans un mot.
+    """
+    if (pd.api.types.is_datetime64_any_dtype(serie)
+            or pd.api.types.is_timedelta64_dtype(serie)):
+        return pd.Series(np.nan, index=serie.index)
+    return pd.to_numeric(serie, errors="coerce")
+
+
 def _ordres_illisibles(colonne_ordre):
     """« valeur non numerique 'deux' (ligne 3) », ou "" si tout se lit."""
     illisibles = []
@@ -261,7 +274,7 @@ def _regle_noms_uniques(corr, col_apport, col_section):
 
 def _regle_pas_de_temps(colonne_temps):
     anomalies = []
-    temps = pd.to_numeric(colonne_temps, errors="coerce").dropna().to_numpy()
+    temps = nombres(colonne_temps).dropna().to_numpy()
     if len(temps) < 10:
         anomalies.append((
             AVERTISSEMENT,
@@ -332,7 +345,7 @@ def _regle_cibles_retirees(feuilles):
 
 
 def _regle_hydrogramme_cible(nom, colonne):
-    serie = pd.to_numeric(colonne, errors="coerce")
+    serie = nombres(colonne)
     valides = serie.dropna()
     # Colonne entierement vide : le template n'est pas encore rempli, ce
     # qui est un etat normal et non une donnee fautive.
@@ -389,19 +402,34 @@ def _regle_hydrogramme_cible(nom, colonne):
 def cellules_sans_nombre(cibles, colonnes):
     """
     Les cellules de Temps_h et des cibles « colonnes » qui portent autre chose
-    qu'un nombre, une phrase par colonne, la ligne d'Excel nommee. « cibles » :
-    la feuille Cibles telle que pandas la lit.
+    qu'un nombre, une phrase par colonne, la ligne d'Excel nommee ; puis les
+    cases vides de Temps_h en face d'un debit. « cibles » : la feuille Cibles
+    telle que pandas la lit.
 
     REFUSE, JAMAIS CONVERTI (audit du 26/12/2026, n° 20). Un « 0,5 » colle
     quand Windows est au point decimal reste du texte : la ligne etait ecartee
     sans un mot, et la pointe lue 844 m3/s pour 1000. Ne comptent que les
     lignes ou un temps et un debit se font face ; une note a cote de la saisie
-    ne gene pas. Appelee des deux cotes du lancement, fenetre et pont : le
-    refus y dit les memes mots.
+    ne gene pas. UN TEMPS VIDE EN FACE D'UN DEBIT, AVANT LE DERNIER TEMPS SAISI,
+    fait la meme perte : au droit du pic, 40 m3/s lus pour 100.
+      Appelee des deux cotes du lancement, fenetre et pont : le refus y dit les
+    memes mots.
     """
     def remplies(colonne):
         serie = cibles[colonne]
         return serie.notna() & (serie.astype(str).str.strip() != "")
+
+    def dite(valeur):
+        if isinstance(valeur, timedelta):            # « 26:30 », comme Excel
+            minutes = int(valeur.total_seconds() // 60)
+            return f"{minutes // 60}:{minutes % 60:02d}"
+        return str(valeur)[:30]
+
+    def ou(colonne, lignes, dit):
+        return (f"feuille Cibles, colonne « {colonne} », ligne "
+                f"{lignes[0] + 2} : {dit}"
+                + (f" ({len(lignes)} cellules de cette colonne dans ce cas)"
+                   if len(lignes) > 1 else ""))
 
     colonnes = [c for c in dict.fromkeys(colonnes) if c in cibles.columns]
     temps = remplies("Temps_h")
@@ -411,16 +439,20 @@ def cellules_sans_nombre(cibles, colonnes):
         en_face[colonne] = temps
     phrases = []
     for colonne, face in en_face.items():
-        sans_nombre = (face & remplies(colonne) & pd.to_numeric(
-            cibles[colonne], errors="coerce").isna()).to_numpy().nonzero()[0]
+        sans_nombre = (face & remplies(colonne) & nombres(
+            cibles[colonne]).isna()).to_numpy().nonzero()[0]
         if len(sans_nombre):
-            valeur = str(cibles[colonne].iloc[sans_nombre[0]])[:30]
-            phrases.append(
-                f"feuille Cibles, colonne « {colonne} », ligne "
-                f"{sans_nombre[0] + 2} : « {valeur} » n'est pas un nombre pour "
-                f"Excel"
-                + (f" ({len(sans_nombre)} cellules de cette colonne dans ce "
-                   f"cas)" if len(sans_nombre) > 1 else ""))
+            valeur = dite(cibles[colonne].iloc[sans_nombre[0]])
+            phrases.append(ou(colonne, sans_nombre, f"« {valeur} » n'est pas "
+                                                    f"un nombre pour Excel"))
+    dates = nombres(cibles["Temps_h"]).notna().to_numpy().nonzero()[0]
+    debits = pd.Series(False, index=cibles.index)
+    for colonne in colonnes:
+        debits |= nombres(cibles[colonne]).notna()
+    vides = [n for n in (debits & ~temps).to_numpy().nonzero()[0]
+             if len(dates) and n < dates[-1]]
+    if vides:
+        phrases.append(ou("Temps_h", vides, "vide en face d'un débit"))
     return phrases
 
 
@@ -477,12 +509,12 @@ def cibles_coupees(cibles, colonnes, duree_h=None):
     def dit(valeur):
         return f"{valeur:.4g}".replace(".", ",")
 
-    temps = pd.to_numeric(cibles["Temps_h"], errors="coerce")
+    temps = nombres(cibles["Temps_h"])
     lues = {}
     for colonne in dict.fromkeys(colonnes):
         if colonne not in cibles.columns:
             continue
-        debit = pd.to_numeric(cibles[colonne], errors="coerce")
+        debit = nombres(cibles[colonne])
         lignes = (temps.notna() & debit.notna()).to_numpy().nonzero()[0]
         if len(lignes) >= 2:
             lues[colonne] = (lignes[-1] + 2, temps.to_numpy(float)[lignes],

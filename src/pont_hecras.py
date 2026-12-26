@@ -1638,7 +1638,7 @@ def _refuser_cibles_fausses(temps, cib, colonnes):
     illisibles = cd.cellules_sans_nombre(cib, colonnes)
     if illisibles:
         raise ValueError(" ; ".join(illisibles) + ". Y mettre un nombre, ou "
-                         "vider la cellule, puis relancer.")
+                         "vider la ligne, puis relancer.")
     for nom in dict.fromkeys(colonnes):
         if nom not in cib.columns:
             continue
