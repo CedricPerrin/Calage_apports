@@ -267,3 +267,47 @@ def test_un_temps_h_efface_ne_fait_pas_perdre_l_hydrogramme(deux_sections):
         _composer(dossier, "S1", "S2")
 
     assert _retirees(chemin)["Cible_S2"] == S2
+
+
+def _corriger_retirees(chemin, entete, nouveau):
+    """L'en-tete corrige a la main dans la feuille ; None : colonne otee."""
+    classeur_x = openpyxl.load_workbook(chemin)
+    feuille = classeur_x["Cibles_retirees"]
+    cellule = next(c for c in feuille[1] if c.value == entete)
+    if nouveau:
+        cellule.value = nouveau
+    else:
+        feuille.delete_cols(cellule.column)
+    classeur_x.save(chemin)
+
+
+def test_l_en_tete_corrige_rend_l_hydrogramme_a_la_section_renommee(
+        deux_sections):
+    """S2 devient S2b, et l'ingenieur le dit dans la feuille des retirees :
+    l'hydrogramme n'etait plus nulle part apres la composition suivante."""
+    dossier, chemin = deux_sections
+    _composer(dossier, "S1", "S2b")
+    _corriger_retirees(chemin, "Cible_S2", "Cible_S2b")
+
+    _composer(dossier, "S1", "S2b")
+
+    assert _cibles(chemin)["Cible_S2b"] == [v for v in S2 if v is not None]
+    assert _retirees(chemin) is None
+
+
+@pytest.mark.parametrize("entete, nouveau, reste", [
+    ("Cible_S2", "Cible_autre", {"Temps_h (Cible_autre)": [0, 1, 2],
+                                 "Cible_autre": S2}),
+    ("Temps_h (Cible_S2)", None, {"Temps_h (Cible_S2)": [None] * 3,
+                                  "Cible_S2": S2}),
+])
+def test_une_feuille_des_retirees_retouchee_ne_perd_rien(
+        deux_sections, entete, nouveau, reste):
+    dossier, chemin = deux_sections
+    _composer(dossier, "S1", "S2b")
+    _corriger_retirees(chemin, entete, nouveau)
+
+    for _ in range(2):
+        _composer(dossier, "S1", "S2b")
+
+    assert _retirees(chemin) == reste

@@ -1858,8 +1858,8 @@ def _cibles_retirees(chemin, cibles_existantes, noms_cibles):
     """
     {nom de cible: (temps, debits)} : ce que l'ancien classeur gardait deja
     dans sa feuille « Cibles_retirees », plus les colonnes saisies que cette
-    composition retire. CHACUNE GARDE SON TEMPS : Temps_h peut changer ensuite
-    dans la feuille Cibles.
+    composition retire. CHACUNE GARDE SON TEMPS, s'il y est encore : Temps_h
+    peut changer ensuite dans la feuille Cibles.
     """
     import pandas as pd
 
@@ -1868,10 +1868,15 @@ def _cibles_retirees(chemin, cibles_existantes, noms_cibles):
         gardees = pd.read_excel(chemin, sheet_name=FEUILLE_CIBLES_RETIREES)
     except Exception:                                       # noqa: BLE001
         gardees = pd.DataFrame()
-    for nom in gardees.columns:
-        if f"Temps_h ({nom})" in gardees.columns:
-            retirees[nom] = (_saisie_colonne(gardees[f"Temps_h ({nom})"]),
-                             _saisie_colonne(gardees[nom]))
+    # LE TEMPS EST LA COLONNE DE GAUCHE, quel que soit son nom : l'en-tete de la
+    # cible corrige a la main (section renommee) ne doit rien faire perdre.
+    noms = [str(c) for c in gardees.columns]
+    for rang, nom in enumerate(noms):
+        debits = _saisie_colonne(gardees.iloc[:, rang])
+        if nom.startswith("Cible_") and debits:
+            date = rang and noms[rang - 1].startswith("Temps_h")
+            retirees[nom] = (_saisie_colonne(gardees.iloc[:, rang - 1])
+                             if date else [], debits)
     if cibles_existantes is None:
         return retirees
     temps = (_saisie_colonne(cibles_existantes["Temps_h"])
