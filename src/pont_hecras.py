@@ -2172,8 +2172,8 @@ def commande_caler(args):
     Sous_dossier_suivi) est le seul moyen de savoir ou en est le calcul
     pendant qu'il tourne.
     """
-    from calage import (caler, dire_fenetre_raccourcie,
-                        proposer_fenetre_pleine)
+    from calage import (caler, dire_fenetre_raccourcie, etape_apport,
+                        proposer_fenetre_pleine, titre_etape)
     from criteres import pas_serie_h
     from pilote_hecras import symbole_decimal
     from suivi import Suivi
@@ -2267,6 +2267,11 @@ def commande_caler(args):
     erreur = _refus_titres_etape(etape_reference, prefixe_etape, apports)
     if erreur:
         return repondre(ok=False, erreur=erreur)
+    # Les titres que caler() ouvrira, apports amont d'une reprise exclus : le
+    # pilote en deduit les numeros qu'il prendra.
+    pilote.etapes_prevues = [
+        titre_etape(etape_reference, prefixe_etape),
+        *(etape_apport(a, prefixe_etape) for a in apports)]
 
     erreur, remplacer_source = _accord_plan_final(
         pilote, valeurs, prefixe_etape, plan_reference, plan_fenetre_pleine)

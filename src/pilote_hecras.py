@@ -2110,6 +2110,10 @@ class PiloteHecRas(Modele):
         # Releve par preparer(), verifie a chaque jalonner(). None = pas
         # encore releve, ou geometrie illisible : le controle s'abstient.
         self.objets_geometrie = None
+        # Titres des etapes a ouvrir, dans l'ordre, poses par l'appelant apres
+        # la construction : _refuser_ecrasement en deduit les numeros que le
+        # calage prendra. None = inconnus, et il compte plus large.
+        self.etapes_prevues = None
         # Sections que le calage lira, posees par l'appelant apres la
         # construction : preparer() verifie qu'elles existent.
         self.sections_a_lire = ()
@@ -2157,9 +2161,12 @@ class PiloteHecRas(Modele):
         init_ras_project(str(self.dossier), self.version)
         # TOUS LES CLONES DU CALAGE, vus d'avance : celui-ci, puis un plan et
         # un flux par apport (jalonner). Refuser ici ne coute rien ; au
-        # troisieme apport, des heures de calcul.
-        self._refuser_ecrasement(1 + len(self.apports_a_caler or ()),
-                                 geometrie=bool(self.geometrie_override))
+        # troisieme apport, des heures de calcul. Titres inconnus : autant
+        # d'etapes que d'apports, et rien ne se libere.
+        self._refuser_ecrasement(
+            self.etapes_prevues
+            or [None] * (1 + len(self.apports_a_caler or ())),
+            geometrie=bool(self.geometrie_override))
 
         # CHAQUE APPEL A ras-commander QUI ECRIT passe par _par_ras_commander,
         # qui rend aux fichiers leur encodage et leurs octets : voir
@@ -2712,7 +2719,7 @@ class PiloteHecRas(Modele):
             flot = self.fichier_unsteady.suffix[2:]
         else:
             source = self.fichier_unsteady.suffix[2:]
-            self._refuser_ecrasement(1)
+            self._refuser_ecrasement([titre])
             flot = self._par_ras_commander(
                 lambda: RasPlan.clone_unsteady(source, new_title=titre),
                 clone=("u", source))
@@ -3004,27 +3011,37 @@ class PiloteHecRas(Modele):
         plan emportait aussi la variante que l'ingenieur garde de cote, sans
         sauvegarde (audit du 11/10/2026).
         """
-        efface, designes = [], set()
+        efface = []
         try:
-            self._effacer_homonymes(titre, efface, designes)
+            for objet in self._homonymes(titre):
+                self._effacer_objet(objet)
+                if objet.startswith("p"):
+                    self._retirer_resultats_rasmap(objet[1:])
+                efface.append(objet)
         finally:
             # MEME SI UN FICHIER RESISTE : le .prj ne declare que ce qui reste.
             if efface:
                 self._nettoyer_prj()
         return efface
 
-    def _effacer_homonymes(self, titre, efface, designes):
-        """Le corps de _remplacer_homonymes ; complete « efface »."""
+    def _homonymes(self, titre, partis=()):
+        """
+        Ce que _remplacer_homonymes efface pour ce titre, dans l'ordre : les
+        plans, puis les flux, puis les geometries. N'efface rien.
+
+        partis : objets a tenir pour deja effaces (_refuser_ecrasement deroule
+            les etapes d'avance, sans toucher au dossier).
+        """
+        plans, designes = [], set()
         for chemin in sorted(self.dossier.glob(f"{self.nom_projet}.p[0-9][0-9]")):
             numero = chemin.suffix[2:]
             if numero == str(self.plan_travail).zfill(2) or (
                     numero == self.plan_reference
                     and numero != self.plan_a_remplacer):
                 continue
-            if self._titre(chemin, "Plan Title") != titre:
+            if (f"p{numero}" in partis
+                    or self._titre(chemin, "Plan Title") != titre):
                 continue
-            # Ce que le plan designe, RELEVE AVANT de l'effacer : apres, le
-            # fichier n'est plus la pour le dire.
             texte = _lire_texte(chemin)
             for cle, lettre in (("Flow File", "u"), ("Geom File", "g")):
                 trouve = re.search(rf"^{cle}={lettre}(\w+)", texte, re.M)
@@ -3034,16 +3051,15 @@ class PiloteHecRas(Modele):
                 if trouve and not (lettre == "u"
                                    and numero == self.plan_a_remplacer):
                     designes.add(f"{lettre}{trouve.group(1)}")
-            self._effacer_objet(f"p{numero}")
-            self._retirer_resultats_rasmap(numero)
-            efface.append(f"p{numero}")
-        for objet in sorted(designes, reverse=True):          # u avant g
-            lettre, numero = objet[0], objet[1:]
-            cle = "Flow File" if lettre == "u" else "Geom File"
-            if (self._cree_par_la_chaine(objet, {titre})
-                    and not self._utilise_par_un_plan(cle, lettre, numero)):
-                self._effacer_objet(objet)
-                efface.append(objet)
+            plans.append(f"p{numero}")
+        sans = {*partis, *plans}
+        return plans + [
+            objet for objet in sorted(designes, reverse=True)   # u avant g
+            if objet not in partis
+            and self._cree_par_la_chaine(objet, {titre})
+            and not self._utilise_par_un_plan(
+                "Flow File" if objet[0] == "u" else "Geom File", objet[0],
+                objet[1:], sans)]
 
     def _cree_par_la_chaine(self, objet, titres):
         """
@@ -3066,9 +3082,12 @@ class PiloteHecRas(Modele):
                 and self._titre(chemin, "Geom Title")
                 == self.nom_clone_geometrie)
 
-    def _utilise_par_un_plan(self, cle, prefixe, numero):
-        """Un plan encore present designe-t-il ce fichier ?"""
+    def _utilise_par_un_plan(self, cle, prefixe, numero, sans=()):
+        """Un plan encore present designe-t-il ce fichier ? « sans » : les
+        plans a ne pas compter (« p03 »), comme s'ils etaient effaces."""
         for chemin in self.dossier.glob(f"{self.nom_projet}.p[0-9][0-9]"):
+            if chemin.suffix[1:] in sans:
+                continue
             trouve = re.search(rf"^{cle}={prefixe}(\w+)", _lire_texte(chemin),
                                re.M)
             if trouve and trouve.group(1) == numero:
@@ -4321,11 +4340,11 @@ class PiloteHecRas(Modele):
             _retablir_octets(fichier(clone[0], resultat), source)
         return resultat
 
-    def _refuser_ecrasement(self, nb_clones, geometrie=False):
+    def _refuser_ecrasement(self, etapes, geometrie=False):
         """
-        Leve ValueError si l'un des « nb_clones » prochains clones ecraserait
-        un plan, un flux ou une geometrie present dans le dossier mais absent
-        du .prj.
+        Leve ValueError si les clones des « etapes » a ouvrir ecraseraient un
+        plan, un flux ou une geometrie present dans le dossier mais absent du
+        .prj.
 
         ras-commander prend le premier numero libre D'APRES LE .prj, puis copie
         par-dessus ce qui porte ce numero (audit du 26/12/2026, n° 23). Un .prj
@@ -4334,27 +4353,52 @@ class PiloteHecRas(Modele):
         par un, sans un mot.
           SEULS LES NUMEROS QUI SERAIENT PRIS SONT REGARDES : un fichier garde
         de cote sous un autre numero ne gene pas, et les clones d'un calage
-        interrompu, que le .prj declare, non plus.
+        interrompu, que le .prj declare, non plus. Chaque etape libere aussi
+        les numeros de celle du meme titre (_remplacer_homonymes) : la relance
+        d'un calage les reprend, elle ne va pas plus loin.
 
+        etapes : titres des etapes, dans l'ordre ; un titre None ne libere
+            rien, et fait donc compter plus large.
         geometrie : une copie de geometrie est a faire aussi. preparer() en
             fait une, une seule fois ; aucune etape n'en refait.
         """
         from ras_commander import RasPlan
 
-        declares = re.findall(
-            r"^(?:Plan|Geom|Unsteady) File=([pgu])(\d+)",
-            _lire_texte(self.dossier / f"{self.nom_projet}.prj"), re.M)
+        prj = _lire_texte(self.dossier / f"{self.nom_projet}.prj")
+        declares = re.findall(r"^(?:Plan|Geom|Unsteady) File=([pgu]\d+)", prj,
+                              re.M)
+        presents = {c.suffix[1:] for lettre in "pug" for c in
+                    self.dossier.glob(f"{self.nom_projet}.{lettre}[0-9][0-9]")}
+        crees, partis, ecrases = set(), set(), set()
+
+        def prendre(lettre):
+            objet = lettre + RasPlan.get_next_number(
+                [o[1:] for o in declares if o[0] == lettre])
+            declares.append(objet)
+            crees.add(objet)
+            if objet in presents - partis:
+                ecrases.add(objet)
+
+        if geometrie:
+            prendre("g")
+        ouverte = None
+        for titre in etapes:
+            liberes = self._homonymes(ouverte, partis) if ouverte else ()
+            if liberes:
+                partis.update(liberes)
+                # Comme _nettoyer_prj : seul ce qui existe reste declare.
+                declares[:] = [o for o in declares
+                               if o in crees or o in presents - partis]
+            prendre("p")
+            prendre("u")
+            ouverte = titre
+
+        titres = {"p": "Plan Title", "u": "Flow Title", "g": "Geom Title"}
         menaces = []
-        for lettre, titre, nb in (
-                ("p", "Plan Title", nb_clones), ("u", "Flow Title", nb_clones),
-                ("g", "Geom Title", 1 if geometrie else 0)):
-            pris = [n for l, n in declares if l == lettre]
-            for _ in range(nb):
-                pris.append(RasPlan.get_next_number(pris))
-                chemin = self.dossier / f"{self.nom_projet}.{lettre}{pris[-1]}"
-                if chemin.is_file():
-                    menaces.append(f"{chemin.name} "
-                                   f"(« {self._titre(chemin, titre)} »)")
+        for objet in sorted(ecrases, key=lambda o: ("pug".index(o[0]), o)):
+            chemin = self.dossier / f"{self.nom_projet}.{objet}"
+            menaces.append(f"{chemin.name} "
+                           f"(« {self._titre(chemin, titres[objet[0]])} »)")
         if menaces:
             raise ValueError(
                 f"le dossier du projet porte des fichiers que "

@@ -9,6 +9,7 @@ texte fabrique, aucun calcul.
     python -m pytest src/test_protections.py -q
 """
 import re
+import shutil
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -264,6 +265,82 @@ def test_une_geometrie_gardee_de_cote_n_arrete_pas_les_etapes(
     assert [ph._lire_lignes(projet / f"ESSAI.p{n}")[0].strip()
             for n in ("02", "03", "04")] == [
         f"Plan Title=Q10{fin}" for fin in ("-sans", "-A1", "")]
+
+
+TITRES = ["Q100-sans", "Q100-A1", "Q100-A2"]
+
+
+def _relance(dossier, copie):
+    """La relance du calage « Q100 », jouee sur une copie du projet : les
+    fichiers qu'elle prend, ou son refus."""
+    shutil.copytree(dossier, copie)
+    pilote = _pilote(copie, ("A1", "A2"))
+    pilote.etapes_prevues = TITRES
+    try:
+        pilote.preparer()
+    except ValueError as e:
+        return None, str(e)
+    pris = set()
+    for titre in TITRES:
+        pilote.jalonner(titre)
+        pris |= {f"ESSAI.p{pilote.plan_travail}", pilote.fichier_unsteady.name}
+    return pris, None
+
+
+@pytest.mark.parametrize("calages_d_avant", [0, 1, 2, 3])
+def test_seuls_les_numeros_que_la_relance_prendra_la_font_refuser(
+        projet, tmp_path_factory, calages_d_avant):  # noqa: F811
+    """Chaque etape libere les fichiers de l'etape du meme nom du calage
+    d'avant : la suivante prend ces numeros-la, pas les suivants."""
+    copies = tmp_path_factory.mktemp("copies")
+    for _ in range(calages_d_avant):
+        _derouler(_pilote(projet, ("A1", "A2")), "Q100")
+    pris, _ = _relance(projet, copies / "sans rien de cote")
+
+    for nom in [f"ESSAI.{lettre}{n:02d}" for lettre in "pu"
+                for n in range(2, 10)]:
+        garde = projet / nom
+        if garde.exists():
+            continue
+        _ecrire(garde, _plan("garde de cote", "01", "01", "02JAN2024,1200")
+                if ".p" in nom else _flux("garde de cote", 1.0))
+        refus = _relance(projet, copies / nom)[1]
+        garde.unlink()
+        assert (refus is not None) == (nom in pris), f"{nom} : {refus}"
+        assert refus is None or nom in refus
+
+
+def test_une_reprise_ne_compte_que_les_etapes_restantes(
+        projet, monkeypatch):  # noqa: F811
+    """Par la vraie commande : reprise au dernier apport, p04 garde de cote.
+    Elle ne prend que p02 et p03 ; p03 garde de cote, lui, l'arrete."""
+    import calage
+    import parametres
+    import pont_hecras
+    from test_lancement_noyau import H, _cible, _classeur
+
+    classeur = _classeur(projet, H, _cible(36), _cible(36))
+    parametres.ecrire(classeur, {
+        "Dossier_projet_HECRAS": str(projet), "Nom_projet": "ESSAI",
+        "Plan_reference": "p01", "Prefixe_scenario": "Q100",
+        "Premier_apport": "A2", "Nom_zone_2D": ZONE, "Version_HECRAS": "6.6"})
+
+    class Prepare(Exception):
+        pass
+
+    def caler(pilote, *_, **__):
+        pilote.activer_courant, pilote.sections_a_lire = False, ()
+        pilote.preparer()
+        raise Prepare("prepare")
+
+    monkeypatch.setattr(calage, "caler", caler)
+    for numero, issue, dit in (("03", ValueError, "ESSAI.p03"),
+                               ("04", Prepare, "prepare")):
+        garde = projet / f"ESSAI.p{numero}"
+        _ecrire(garde, _plan("garde de cote", "01", "01", "02JAN2024,1200"))
+        with pytest.raises(issue, match=dit):
+            pont_hecras.commande_caler(SimpleNamespace(template=str(classeur)))
+        garde.unlink()
 
 
 # --- n° 24 (26/12/2026) : ne partent que les copies faites par la chaine -----
