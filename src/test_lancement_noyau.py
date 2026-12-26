@@ -13,6 +13,7 @@ src/test_lancement_fenetre.py, fige sur le code d'avant.
 """
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -438,11 +439,13 @@ def test_une_cible_fausse_est_refusee_et_sa_ligne_nommee(
 @pytest.mark.parametrize("temps, s1", [
     (T, Q),
     (T, [0, 20, 60, 100, 40, 0]),                   # un debit nul est permis
-    ([0, 1, 2, 3, "fin", 5], Q),                    # texte : ligne non lue
+    ([0, 1, 2, 3, "fin", 5], [5, 20, 60, 100, None, 10]),  # rien en face
+    ([0, 1, 2, 3, 4, " "], [5, 20, 60, 100, 40, "note"]),  # rien en face
+    ([0, 1, 2, 3, 4, 5], [5, 20, "60", 100, 40, " "]),     # lu, puis vide
     ([0, 1, 2, 3, 4, 2], [5, 20, 60, 100, 40, None]),  # rien en face
 ])
 def test_une_cible_juste_part(monkeypatch, tmp_path, temps, s1):
-    s2 = [q if q is None or i < 5 else None for i, q in enumerate(Q)]
+    s2 = [q if i < 4 else None for i, q in enumerate(Q)]
     chemin = _classeur(tmp_path, temps, s1, s2)
 
     assert _refus(monkeypatch, chemin) is None
@@ -458,3 +461,41 @@ def test_le_desordre_se_dit_une_fois_et_cinq_lignes_au_plus(
 
     assert message.count("Temps_h n'augmente pas") == 1
     assert message.count("(ligne ") == 5 and "et 10 autres" in message
+
+
+# --- une cellule en texte n'est pas ecartee sans un mot (26/12/2026, n° 20) ------
+
+@pytest.mark.parametrize("temps, s1, dits", [
+    # « 0,5 » colle quand Windows est au point decimal : Excel garde du texte
+    ([0, "0,5", 1, "1,5", 2, 2.5], Q,
+     ["feuille Cibles, colonne « Temps_h », ligne 3 : « 0,5 » n'est pas un "
+      "nombre pour Excel (2 cellules de cette colonne dans ce cas)"]),
+    (T, [5, 20, 60, "1 050,2", 40, 10],
+     ["feuille Cibles, colonne « Cible_S1 », ligne 5 : « 1 050,2 » n'est pas "
+      "un nombre pour Excel"]),
+    (T, [5, 20, 60, "1\u00a0050", 40, 10], ["ligne 5 : « 1\u00a0050 »"]),
+    # « 1.5 » tape dans un Excel a la virgule devient une date
+    (T, [5, 20, datetime(2026, 5, 1), 100, 40, 10], ["ligne 4 : « 2026-05-01"]),
+    ([0, 1, 2, 3, "fin", 5], Q, ["colonne « Temps_h », ligne 6 : « fin »"]),
+    # plus rien de lisible : la cible est dite manquante, et pourquoi
+    ([str(t) + ",0" for t in T], Q, ["Temps_h », ligne 2 : « 0,0 »"]),
+])
+def test_une_cellule_en_texte_est_refusee_et_nommee(
+        monkeypatch, tmp_path, temps, s1, dits):
+    chemin = _classeur(tmp_path, temps, s1)
+
+    refus = _refus(monkeypatch, chemin)
+
+    # LES MEMES MOTS DES DEUX COTES : la fenetre et la chaine.
+    for dit in dits:
+        assert dit in refus.message
+        assert dit in _refus_du_pont(chemin)
+
+
+def test_prolonger_ne_remplace_pas_des_debits_en_texte_par_des_zeros(tmp_path):
+    chemin = _classeur(tmp_path, T, [10, 250, 180, "95,5", "60,2", "31,7"])
+    avant = chemin.read_bytes()
+
+    with pytest.raises(ValueError, match="ligne 5 : « 95,5 »"):
+        noyau.prolonger_cibles(chemin, 7.0)
+    assert chemin.read_bytes() == avant

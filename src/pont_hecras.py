@@ -1571,11 +1571,52 @@ def _dire_horodate(*morceaux):
     print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"), *morceaux, flush=True)
 
 
+def _cellules_sans_nombre(cibles, colonnes):
+    """
+    Les cellules de Temps_h et des cibles « colonnes » qui portent autre chose
+    qu'un nombre, une phrase par colonne, la ligne d'Excel nommee. « cibles » :
+    la feuille Cibles telle que pandas la lit.
+
+    REFUSE, JAMAIS CONVERTI (audit du 26/12/2026, n° 20). Un « 0,5 » colle
+    quand Windows est au point decimal reste du texte : la ligne etait ecartee
+    sans un mot, et la pointe lue 844 m3/s pour 1000. Ne comptent que les
+    lignes ou un temps et un debit se font face ; une note a cote de la saisie
+    ne gene pas. JUMELLE de noyau._cellules_sans_nombre : toute
+    correction va aux deux.
+    """
+    import pandas as pd
+
+    def remplies(colonne):
+        serie = cibles[colonne]
+        return serie.notna() & (serie.astype(str).str.strip() != "")
+
+    colonnes = [c for c in dict.fromkeys(colonnes) if c in cibles.columns]
+    temps = remplies("Temps_h")
+    en_face = {"Temps_h": pd.Series(False, index=cibles.index)}
+    for colonne in colonnes:
+        en_face["Temps_h"] |= remplies(colonne)
+        en_face[colonne] = temps
+    phrases = []
+    for colonne, face in en_face.items():
+        sans_nombre = (face & remplies(colonne) & pd.to_numeric(
+            cibles[colonne], errors="coerce").isna()).to_numpy().nonzero()[0]
+        if len(sans_nombre):
+            valeur = str(cibles[colonne].iloc[sans_nombre[0]])[:30]
+            phrases.append(
+                f"feuille Cibles, colonne « {colonne} », ligne "
+                f"{sans_nombre[0] + 2} : « {valeur} » n'est pas un nombre pour "
+                f"Excel"
+                + (f" ({len(sans_nombre)} cellules de cette colonne dans ce "
+                   f"cas)" if len(sans_nombre) > 1 else ""))
+    return phrases
+
+
 def _refuser_cibles_fausses(temps, cib, colonnes):
     """
-    Leve ValueError si, dans une cible declaree, un temps n'augmente pas d'une
-    ligne a la suivante ou si un debit est negatif ; la ligne d'Excel est
-    nommee. Seules comptent les lignes que le calage lit.
+    Leve ValueError si, dans une cible declaree, une cellule n'est pas un
+    nombre, si un temps n'augmente pas d'une ligne a la suivante ou si un debit
+    est negatif ; la ligne d'Excel est nommee. Seules comptent les lignes que
+    le calage lit.
 
     DECISION DE CEDRIC DU 24/12/2026 (audit m1) : deux lignes interverties au
     pic etaient calees sans un mot, pointe lue 98,1 pour 100. MEME REGLE DANS
@@ -1585,6 +1626,10 @@ def _refuser_cibles_fausses(temps, cib, colonnes):
     import numpy as np
     import pandas as pd
 
+    illisibles = _cellules_sans_nombre(cib, colonnes)
+    if illisibles:
+        raise ValueError(" ; ".join(illisibles) + ". Y mettre un nombre, ou "
+                         "vider la cellule, puis relancer.")
     for nom in dict.fromkeys(colonnes):
         if nom not in cib.columns:
             continue

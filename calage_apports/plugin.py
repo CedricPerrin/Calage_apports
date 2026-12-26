@@ -2725,7 +2725,8 @@ class DialogueParametrage(QDialog):
                      "Paramètres, « Ouvrir dans Excel ») et complétez la "
                      "feuille « Cibles » pour " + ", ".join(manquantes)
                      + ", puis lancez. Recomposer plus tard préserve les "
-                       "hydrogrammes déjà saisis.")
+                       "hydrogrammes déjà saisis."
+                     + "".join(f"<br>• {faute}" for faute in fautes or []))
             elif fautes:
                 # Le lancement les refuse (noyau.preparer_lancement).
                 dire(label,
