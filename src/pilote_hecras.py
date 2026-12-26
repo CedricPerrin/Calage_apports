@@ -2992,9 +2992,10 @@ class PiloteHecRas(Modele):
         plan source que l'ingenieur a accepte de remplacer (plan_a_remplacer),
         qui part ici avec ses resultats et sa couche du .rasmap. L'unsteady
         et la geometrie QUE CES PLANS DESIGNAIENT partent avec eux, si plus
-        aucun plan survivant ne les designe : sans cela, chaque relance
-        laisserait derriere elle un jeu complet de fichiers que personne ne
-        saurait plus rattacher a rien.
+        aucun plan survivant ne les designe ET SI LA CHAINE LES A CREES
+        (_cree_par_la_chaine) : sans cela, chaque relance laisserait derriere
+        elle un jeu complet de fichiers que personne ne saurait plus rattacher
+        a rien.
 
         EUX SEULS, comme elaguer_etapes. Balayer tout .uNN et tout .gNN sans
         plan emportait aussi la variante que l'ingenieur garde de cote, sans
@@ -3032,9 +3033,31 @@ class PiloteHecRas(Modele):
         for objet in sorted(designes, reverse=True):          # u avant g
             lettre, numero = objet[0], objet[1:]
             cle = "Flow File" if lettre == "u" else "Geom File"
-            if not self._utilise_par_un_plan(cle, lettre, numero):
+            if (self._cree_par_la_chaine(objet, {titre})
+                    and not self._utilise_par_un_plan(cle, lettre, numero)):
                 self._effacer_objet(objet)
                 efface.append(objet)
+
+    def _cree_par_la_chaine(self, objet, titres):
+        """
+        Ce flux ou cette geometrie est-il une copie faite par la chaine ? Le
+        flux d'une etape porte le titre de son plan (jalonner, conclure) ; la
+        copie de travail de la geometrie, nom_clone_geometrie.
+
+        SINON IL EST A L'INGENIEUR, ET IL RESTE (audit du 26/12/2026, n° 24).
+        En mode « plan », les plans d'etape designent SA geometrie, sans
+        copie : son plan rattache ensuite a une autre, la relance du meme
+        calage effacait la premiere et son .hdf, sans sauvegarde. Sans nom de
+        clone, on ne sait pas : on garde.
+        """
+        chemin = self.dossier / f"{self.nom_projet}.{objet}"
+        if not chemin.is_file():
+            return False
+        if objet.startswith("u"):
+            return self._titre(chemin, "Flow Title") in titres
+        return (bool(self.nom_clone_geometrie)
+                and self._titre(chemin, "Geom Title")
+                == self.nom_clone_geometrie)
 
     def _utilise_par_un_plan(self, cle, prefixe, numero):
         """Un plan encore present designe-t-il ce fichier ?"""
@@ -3659,7 +3682,9 @@ class PiloteHecRas(Modele):
             for objet in sorted(designes):
                 lettre, numero = objet[0], objet[1:]
                 cle = "Flow File" if lettre == "u" else "Geom File"
-                if not self._utilise_par_un_plan(cle, lettre, numero):
+                if (self._cree_par_la_chaine(objet, etapes)
+                        and not self._utilise_par_un_plan(cle, lettre,
+                                                          numero)):
                     self._effacer_objet(objet)
                     supprimes.append(objet)
         finally:

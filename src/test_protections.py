@@ -3,7 +3,8 @@ Ce que la chaine refuse avant de calculer, et ce qu'elle laisse intact quand un
 fichier resiste. Audit du 24/12/2026 : M4 et m11 (installation), M5 (options de
 debit), M8 (fichier tenu ouvert), M11 (section disparue), m7 (geometrie), m9
 (plan de depart d'une reprise). Audit du 26/12/2026 : n° 23 (fichiers que le
-.prj ne declare pas). Projet HEC-RAS texte fabrique, aucun calcul.
+.prj ne declare pas), n° 24 (geometrie et flux de l'ingenieur). Projet HEC-RAS
+texte fabrique, aucun calcul.
 
     python -m pytest src/test_protections.py -q
 """
@@ -248,3 +249,49 @@ def test_un_prj_reecrit_en_cours_de_calage_n_ouvre_pas_l_etape(
     with pytest.raises(ValueError, match="ESSAI.p02"):
         pilote.jalonner("Q100-A1")
     assert _contenus(projet) == avant and pilote.etape == "Q100-sans"
+
+
+# --- n° 24 (26/12/2026) : ne partent que les copies faites par la chaine -----
+
+def _presents(dossier, lettre):
+    return sorted(p.name for p in dossier.glob(f"ESSAI.{lettre}*"))
+
+
+def test_relancer_un_calage_garde_la_geometrie_de_l_ingenieur(
+        projet):  # noqa: F811
+    """1er calage sur p01/g01 ; p01 rattache a g02 ; 2e calage : l'effacement
+    du dernier ancien plan emportait g01 et son .hdf."""
+    (projet / "ESSAI.g01.hdf").write_bytes(b"maillage")
+    _derouler(_pilote(projet, ("A1", "A2")), "Q100")
+    _ecrire(projet / "ESSAI.p01",
+            _plan("reference", "02", "01", "02JAN2024,1200"))
+
+    _derouler(_pilote(projet, ("A1", "A2")), "Q100")
+
+    assert _presents(projet, "g") == ["ESSAI.g01", "ESSAI.g01.hdf",
+                                      "ESSAI.g02"]
+    assert "Geom File=g01" in (projet / "ESSAI.prj").read_text("cp1252")
+
+
+def test_la_copie_de_geometrie_d_un_calage_precedent_part(
+        projet):  # noqa: F811
+    for _ in range(3):
+        _derouler(_pilote(projet, ("A1", "A2"), geometrie_override="g01",
+                          nom_clone_geometrie="Geometrie_calage"), "Q100")
+
+    titres = [ph._lire_lignes(projet / n)[0].strip()
+              for n in _presents(projet, "g") if ".bak" not in n]
+    assert sorted(titres) == ["Geom Title=Geometrie_calage", "Geom Title=geom",
+                              "Geom Title=geom de travail"]
+    assert len(_presents(projet, "u")) == 5       # u01, u05, trois etapes
+
+
+def test_le_plan_source_remplace_laisse_son_flux(projet):  # noqa: F811
+    """L'ingenieur accepte que le plan final prenne la place de son plan : son
+    hydrogramme et sa geometrie d'origine, eux, restent."""
+    _ecrire(projet / "ESSAI.p01", _plan("Q100", "01", "01", "02JAN2024,1200"))
+    _derouler(_pilote(projet, ("A1", "A2"), plan_a_remplacer="p01"), "Q100")
+
+    assert not (projet / "ESSAI.p01").exists()
+    assert {"ESSAI.g01", "ESSAI.u01"} <= set(
+        _presents(projet, "g") + _presents(projet, "u"))

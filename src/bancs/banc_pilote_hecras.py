@@ -1292,6 +1292,9 @@ def _titrer(numero, titre, geom, flot):
     (_bac / f"{_NOM}.p{numero}").write_text(
         f"Plan Title={titre}\nShort Identifier={titre}\n"
         f"Geom File={geom}\nFlow File={flot}\n", encoding="utf-8")
+    # Comme jalonner : le flux porte le titre de son plan.
+    (_bac / f"{_NOM}.{flot}").write_text(f"Flow Title={titre}\n",
+                                         encoding="utf-8")
 
 _batir_projet()
 _titrer("10", "Q100-sans", "g10", "u10")
