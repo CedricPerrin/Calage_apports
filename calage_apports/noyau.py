@@ -2632,11 +2632,14 @@ def prolonger_cibles(chemin_classeur, duree_h):
     gardait un trou, que la lecture remplissait par une rampe — 7 % de volume
     en plus sur un cas d'essai (audit du 24/12/2026, M9).
 
-    POURQUOI ZERO ET NON LA DERNIERE VALEUR. Une cible qui s'arrete avant la
-    fin de la simulation decrit une crue DEJA RETOMBEE : zero est la mesure,
-    pas une commodite. Prolonger a la derniere valeur connue — ce que fait
-    np.interp quand on le laisse faire (invariant 8) — fabriquerait un debit
-    que personne n'a mesure, et le calage passerait ses essais a le combler.
+    POURQUOI ZERO ET NON LA DERNIERE VALEUR. Pour une crue DEJA RETOMBEE, zero
+    est la mesure, pas une commodite. Prolonger a la derniere valeur connue —
+    ce que fait np.interp quand on le laisse faire (invariant 8) —
+    fabriquerait un debit que personne n'a mesure, et le calage passerait ses
+    essais a le combler.
+      UNE CIBLE COUPEE EN PLEINE CRUE EST REFUSEE, comme au lancement
+    (controle_donnees.cibles_coupees) : des zeros derriere elle levaient ce
+    refus, et l'apport se calait 20 % trop bas (26/12/2026).
 
     POURQUOI CETTE FONCTION EXISTE. HEC-RAS refuse de calculer si une serie
     s'arrete avant la fin de la simulation (« Time series data ends before
@@ -2671,11 +2674,12 @@ def prolonger_cibles(chemin_classeur, duree_h):
                 if isinstance(e, str) and e.startswith("Cible_")]
     # DES DEBITS EN TEXTE APRES LE DERNIER NOMBRE seraient remplaces par des
     # zeros : la saisie serait perdue, et le lancement ne la refuserait plus.
-    illisibles = cd.cellules_sans_nombre(
-        pd.read_excel(chemin_classeur, sheet_name="Cibles"),
-        [entetes[c - 1] for c in colonnes])
-    if illisibles:
-        raise ValueError(" ; ".join(illisibles))
+    saisies = [entetes[c - 1] for c in colonnes]
+    cibles = pd.read_excel(chemin_classeur, sheet_name="Cibles")
+    fautes = (cd.cellules_sans_nombre(cibles, saisies)
+              or cd.cibles_coupees(cibles, saisies, duree_h))
+    if fautes:
+        raise ValueError(" ; ".join(fautes))
 
     temps = []
     for ligne in range(2, feuille.max_row + 1):

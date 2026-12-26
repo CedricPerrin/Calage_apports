@@ -5410,9 +5410,9 @@ class DialogueParametrage(QDialog):
                 + f".\n\nHEC-RAS refuserait de calculer.\n\n"
                 f"Prolonger ces colonnes jusqu'à {nombre(duree, 2)} h en les "
                 f"complétant par des ZÉROS ?\n\n"
-                f"Une crue arrêtée avant la fin de sa fenêtre est retombée : "
-                f"zéro est la valeur juste, et non la dernière connue. Seule "
-                f"la feuille Cibles du classeur est modifiée.",
+                f"Zéro ne convient qu'à une crue retombée : compléter un "
+                f"débit de base à la main. Seule la feuille Cibles du "
+                f"classeur est modifiée.",
                 oui="Prolonger par des zéros", non="Laisser tel quel")
         if not accepte:
             return

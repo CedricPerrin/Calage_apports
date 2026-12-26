@@ -591,3 +591,23 @@ def test_la_cible_coupee_reste_refusee_sur_un_debit_de_base(
 
     message = _refus(monkeypatch, chemin).message
     assert "Cible_S1" in message and "Cible_S2" not in message
+
+
+def test_prolonger_par_des_zeros_refuse_une_cible_coupee(monkeypatch, tmp_path):
+    """Des zeros apres un hydrogramme coupe a mi-pointe ne completent pas la
+    crue : ils levaient le refus du lancement, et l'apport etait cale a -20 %."""
+    chemin = _classeur(tmp_path, H, _cible(12), _cible(36))
+    _parametres(chemin, "03JAN2024,0000")
+    avant = chemin.read_bytes()
+
+    with pytest.raises(ValueError) as refus:
+        noyau.prolonger_cibles(chemin, 48.0)
+
+    assert str(refus.value) in _refus(monkeypatch, chemin).message
+    assert chemin.read_bytes() == avant
+
+
+def test_prolonger_par_des_zeros_complete_une_crue_retombee(tmp_path):
+    chemin = _classeur(tmp_path, H, _cible(30), _cible(36))
+    assert noyau.prolonger_cibles(chemin, 48.0)["colonnes"] == [
+        "Cible_S1", "Cible_S2"]

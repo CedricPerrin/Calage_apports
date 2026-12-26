@@ -4392,6 +4392,11 @@ verifier("« Hydrogrammes trop courts » : « Laisser tel quel » est le defaut"
          and _boite_zeros.bouton_defaut.text() == "Laisser tel quel"
          and _boite_zeros.boutons[0].text() == "Prolonger par des zéros",
          str([b.text() for b in _boite_zeros.boutons]) if _boite_zeros else "aucune boite")
+verifier("« Hydrogrammes trop courts » : zero n'est pas dit juste dans tous les cas",
+         _boite_zeros is not None
+         and "valeur juste" not in str(_boite_zeros.texte)
+         and "débit de base" in str(_boite_zeros.texte),
+         str(_boite_zeros.texte)[-200:] if _boite_zeros else "aucune boite")
 # La quatrieme ne se montre que sans chaine : on la lui fait croire, et l'on
 # releve TOUTES les boites parcourues — sur un poste sans interpreteur, le
 # diagnostic en montre une seconde apres celle-ci.

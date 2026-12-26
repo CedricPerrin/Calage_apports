@@ -164,7 +164,7 @@ _fe = _wb.active
 _fe.title = "Cibles"
 _fe.append(["Temps_h", "Cible_S1", "Cible_S2"])
 for _i in range(5):                       # 0,00 -> 1,00 h au quart d'heure
-    _fe.append([round(0.25 * _i, 2), 10.0 + _i, 20.0 + _i])
+    _fe.append([round(0.25 * _i, 2), 14.0 - _i, 24.0 - _i])
 _wb.save(_cl)
 
 _bilan = prolonger_cibles(_cl, 2.0)
@@ -179,7 +179,7 @@ _controles = [
      bool((_ajoutees[["Cible_S1", "Cible_S2"]] == 0).all().all()),
      f"{len(_ajoutees)} ligne(s)"),
     ("la saisie d'origine est intacte",
-     list(_lu["Cible_S1"][:5]) == [10.0, 11.0, 12.0, 13.0, 14.0],
+     list(_lu["Cible_S1"][:5]) == [14.0, 13.0, 12.0, 11.0, 10.0],
      str(list(_lu["Cible_S1"][:5]))),
     ("rappeler la fonction n'ajoute rien",
      prolonger_cibles(_cl, 2.0)["ajoutees"] == 0),
