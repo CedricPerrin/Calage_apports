@@ -371,6 +371,44 @@ def _regle_hydrogramme_cible(nom, colonne):
     return anomalies
 
 
+def cellules_sans_nombre(cibles, colonnes):
+    """
+    Les cellules de Temps_h et des cibles « colonnes » qui portent autre chose
+    qu'un nombre, une phrase par colonne, la ligne d'Excel nommee. « cibles » :
+    la feuille Cibles telle que pandas la lit.
+
+    REFUSE, JAMAIS CONVERTI (audit du 26/12/2026, n° 20). Un « 0,5 » colle
+    quand Windows est au point decimal reste du texte : la ligne etait ecartee
+    sans un mot, et la pointe lue 844 m3/s pour 1000. Ne comptent que les
+    lignes ou un temps et un debit se font face ; une note a cote de la saisie
+    ne gene pas. Appelee des deux cotes du lancement, fenetre et pont : le
+    refus y dit les memes mots.
+    """
+    def remplies(colonne):
+        serie = cibles[colonne]
+        return serie.notna() & (serie.astype(str).str.strip() != "")
+
+    colonnes = [c for c in dict.fromkeys(colonnes) if c in cibles.columns]
+    temps = remplies("Temps_h")
+    en_face = {"Temps_h": pd.Series(False, index=cibles.index)}
+    for colonne in colonnes:
+        en_face["Temps_h"] |= remplies(colonne)
+        en_face[colonne] = temps
+    phrases = []
+    for colonne, face in en_face.items():
+        sans_nombre = (face & remplies(colonne) & pd.to_numeric(
+            cibles[colonne], errors="coerce").isna()).to_numpy().nonzero()[0]
+        if len(sans_nombre):
+            valeur = str(cibles[colonne].iloc[sans_nombre[0]])[:30]
+            phrases.append(
+                f"feuille Cibles, colonne « {colonne} », ligne "
+                f"{sans_nombre[0] + 2} : « {valeur} » n'est pas un nombre pour "
+                f"Excel"
+                + (f" ({len(sans_nombre)} cellules de cette colonne dans ce "
+                   f"cas)" if len(sans_nombre) > 1 else ""))
+    return phrases
+
+
 def controler_template(chemin):
     """
     Valide le classeur de saisie. Retourne une liste de couples
