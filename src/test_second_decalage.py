@@ -263,7 +263,9 @@ def test_un_repli_en_echec_rend_l_etat_d_avant(monkeypatch):
     assert a.diagnostic.rapport_pic == s.diagnostic.rapport_pic
     assert a.facteur == s.facteur
     np.testing.assert_array_equal(modele.formes["A1"], temoin.formes["A1"])
-    assert a.motif.startswith(s.motif.rstrip(" .") + ". Une dernière tentative")
+    fait, geste = s.motif.split(". ", 1)
+    assert a.motif == (f"{fait}. Une dernière tentative ne tient pas "
+                       f"l'objectif non plus. {geste}")
 
 
 def test_le_repli_a_son_propre_nombre_d_essais(monkeypatch):
@@ -289,7 +291,8 @@ def test_une_panne_pendant_le_repli_rend_l_etat_d_avant(monkeypatch, panne):
     assert not a.valide and modele.nb_calculs == n
     assert a.decalage_fenetre_h == s.decalage_fenetre_h
     np.testing.assert_array_equal(modele.formes["A1"], temoin.formes["A1"])
-    assert a.motif.startswith(s.motif.rstrip(" ."))
+    fait, geste = s.motif.split(". ", 1)
+    assert a.motif.startswith(fait) and a.motif.endswith(geste)
     assert {"rejete": "HEC-RAS ferme",
             "illisible": "section illisible"}[panne] in a.motif
     assert "0 essai" not in a.motif

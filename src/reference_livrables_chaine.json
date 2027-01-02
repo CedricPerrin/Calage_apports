@@ -20604,7 +20604,7 @@
   "calage/apport_echoue": {
    "calage": {
     "conforme": false,
-    "motif": "apport A1 non cale : 2 essais sans concordance simultanee : volume 97.2 %, pointe 94.9 %, forme 100.0 % de la cible. La pointe PROGRESSAIT ENCORE de +17.99 point au dernier essai ; il lui manquait 3.1 point(s), soit environ 0 essai(s) de plus. Augmenter Nb_max_iterations_par_apport avant de mettre en cause la methode. Une dernière tentative (correction avancée de 0.36 h, le trajet de l'apport à la section) ne tient pas l'objectif non plus, après 2 essai(s).. Les apports suivants ne sont pas traites : la resolution sequentielle suppose l'amont fige.",
+    "motif": "apport A1 non cale : objectif non tenu après 2 essai(s) (volume 97.2 %, pointe 94.9 %, forme 100.0 % de la cible). Une dernière tentative ne tient pas l'objectif non plus. La pointe montait encore : augmenter le maximum d'essais par apport (environ 1 de plus). Les apports suivants ne sont pas traités.",
     "essais": [4],
     "retard_axe_h": "f:0x0.0p+0"
    },
@@ -20648,7 +20648,7 @@
          [1, "Apport « A1 » → section « S1 »"],
          [
           2,
-          "échoué — 4 essai(s) — 2 essais sans concordance simultanee : volume 97.2 %, pointe 94.9 %, forme 100.0 % de la cible. La pointe PROGRESSAIT ENCORE de +17.99 point au dernier essai ; il lui manquait 3.1 point(s), soit environ 0 essai(s) de plus. Augmenter Nb_max_iterations_par_apport avant de mettre en cause la methode. Une dernière tentative (correction avancée de 0.36 h, le trajet de l'apport à la section) ne tient pas l'objectif non plus, après 2 essai(s)."
+          "échoué — 4 essai(s) — objectif non tenu après 2 essai(s) (volume 97.2 %, pointe 94.9 %, forme 100.0 % de la cible). Une dernière tentative ne tient pas l'objectif non plus. La pointe montait encore : augmenter le maximum d'essais par apport (environ 1 de plus)."
          ],
          [
           3,

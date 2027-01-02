@@ -1199,6 +1199,7 @@ class _EtatApport:
     # « degrade » : objectif degrade tenu, voir _degrader_objectif.
     issue: str = "poursuivre"
     motif: str = ""
+    geste: str = ""                 # quoi faire ; clot le motif d'un echec
     # LA RECHERCHE S'EST ARRETEE SUR L'OBJECTIF, et non sur un calcul rejete,
     # une section illisible ou une cible hors d'atteinte : seul cas ou
     # l'objectif degrade peut etre essaye.
@@ -1350,9 +1351,9 @@ def caler(modele, apports, sections, cibles, config=None, suivi=None,
         valide = _retenir_apport(etat, config, suivi, resultat)
         if not valide:
             dire(f"    ARRET sur cet apport : {etat.motif}")
-            resultat.motif = (f"apport {apport} non cale : {etat.motif}. "
-                              f"Les apports suivants ne sont pas traites : la "
-                              f"resolution sequentielle suppose l'amont fige.")
+            resultat.motif = (f"apport {apport} non cale : "
+                              f"{etat.motif.rstrip(' .')}. Les apports "
+                              f"suivants ne sont pas traités.")
             break
         _signaler_apport_fort(etat, config, resultat, dire)
 
@@ -2097,11 +2098,11 @@ def _essayer_apport(modele, etat, config, suivi, resultat, dire):
         # qu'empirer. On s'arrete et on retient le meilleur.
         if etat.degradations >= 2:
             etat.objectif_manque = True
-            etat.issue, etat.motif = "arret", (
-                f"la recherche s'eloigne de la concordance depuis "
-                f"l'essai {etat.meilleur['essai']} : le modele repond de "
-                f"facon trop non lineaire a cet apport pour aller plus "
-                f"loin.")
+            etat.issue, etat.geste = "arret", GESTE_DECALAGE
+            etat.motif = (
+                f"les essais s'éloignent de l'objectif depuis l'essai "
+                f"{etat.meilleur['essai']} "
+                f"({_ecarts_en_mots(etat.meilleur['diag'])}).")
             break
 
         if etat.essais >= config.nb_max_essais:
@@ -2124,12 +2125,10 @@ def _essayer_apport(modele, etat, config, suivi, resultat, dire):
              f"{float(np.max(etat.courant - precedent)):+.1f} m3/s")
         if float(np.max(np.abs(etat.courant - precedent))) <= 1e-6:
             etat.objectif_manque = True
-            etat.issue, etat.motif = "arret", (
-                f"la correction n'a plus d'effet alors que la "
-                f"concordance n'est pas atteinte (volume "
-                f"{100 * etat.diag.rapport_volume:.1f} %, pointe "
-                f"{100 * etat.diag.rapport_pic:.1f} %) : le modele ne repond "
-                f"plus a cet apport.")
+            etat.issue, etat.geste = "arret", GESTE_DECALAGE
+            etat.motif = (f"la correction ne change plus l'apport, et "
+                          f"l'objectif n'est pas tenu "
+                          f"({_ecarts_en_mots(etat.diag)}).")
             break
 
 
@@ -2187,33 +2186,36 @@ def _suivre_essai(suivi, etat):
             etat.decalage_zero)
 
 
+# CE QU'IL FAUT REGARDER QUAND AUCUNE CAUSE N'EST MESUREE. Le motif accusait
+# « un modele trop non lineaire » des que deux essais s'eloignaient, sur une
+# riviere lineaire aussi (audit du 02/01/2027). Un decalage mal lu, lui, suffit
+# a empecher la recherche d'aboutir.
+GESTE_DECALAGE = "À vérifier d'abord : Δt (pointe calculée moins pointe cible)."
+
+
+def _ecarts_en_mots(diag):
+    """« volume 97,2 %, pointe 94,9 %, forme 99,1 % de la cible »."""
+    return (f"volume {100 * diag.rapport_volume:.1f} %, pointe "
+            f"{100 * diag.rapport_pic:.1f} %, forme {100 * diag.r:.1f} % "
+            f"de la cible")
+
+
 def _motiver_essais_epuises(etat, config):
     """
     Ecrit dans l'etat le motif d'une recherche arretee faute d'essais : ou
-    elle en etait, si elle avancait encore, et ce que le dernier diagnostic
-    signalait.
+    elle en etait, et le geste. UNE POINTE QUI MONTAIT ENCORE se paie en
+    essais ; une recherche qui plafonne n'y gagnerait rien.
     """
-    etat.motif = (
-        f"{etat.essais} essais sans concordance simultanee : volume "
-        f"{100 * etat.diag.rapport_volume:.1f} %, pointe "
-        f"{100 * etat.diag.rapport_pic:.1f} %, forme "
-        f"{100 * etat.diag.r:.1f} % de la cible.")
-    # PROGRESSAIT-ON ENCORE ? Une recherche qui plafonne ne
-    # gagnera rien a plus d'essais ; une recherche qui avance
-    # encore, si.
+    etat.motif = (f"objectif non tenu après {etat.essais} essai(s) "
+                  f"({_ecarts_en_mots(etat.diag)}).")
+    etat.geste = GESTE_DECALAGE
     pas = _progression_pic(etat.historique_rapport)
-    if pas is not None and pas > 1e-5:
-        reste = (1.0 - config.tolerance_pic) - etat.diag.rapport_pic
-        if reste > 0:
-            etat.motif += (
-                f" La pointe PROGRESSAIT ENCORE de "
-                f"{100 * pas:+.2f} point au dernier essai ; il lui "
-                f"manquait {100 * reste:.1f} point(s), soit "
-                f"environ {reste / pas:.0f} essai(s) de plus. "
-                f"Augmenter Nb_max_iterations_par_apport avant de "
-                f"mettre en cause la methode.")
-    if etat.diag.alertes:
-        etat.motif += " Alertes : " + " ; ".join(etat.diag.alertes)
+    reste = (1.0 - config.tolerance_pic) - etat.diag.rapport_pic
+    if (pas is not None and reste > 0 and pas > 0
+            and math.ceil(reste / pas) <= config.nb_max_essais):
+        etat.geste = (f"La pointe montait encore : augmenter le maximum "
+                      f"d'essais par apport (environ "
+                      f"{math.ceil(reste / pas)} de plus).")
 
 
 def _restituer_meilleur(modele, etat, dire):
@@ -2418,9 +2420,7 @@ def _essayer_second_decalage(modele, etat, config, durees_simulees,
 
     if second.issue == "arret":
         verdict, cause = (
-            ("ne tient pas l'objectif non plus",
-             f", après {second.essais - etat.essais} essai(s)")
-            if second.objectif_manque
+            ("ne tient pas l'objectif non plus", "") if second.objectif_manque
             else ("n'a pas abouti", f" : {second.motif.strip(' .')}"))
         dire(f"    la dernière tentative {verdict} : retour à l'essai "
              f"{etat.essai_en_place}")
@@ -2428,7 +2428,7 @@ def _essayer_second_decalage(modele, etat, config, durees_simulees,
             e for e in etat.essais_diagnostiques
             if e["essai"] == etat.essai_en_place))
         etat.motif = (f"{etat.motif.rstrip(' .')}. Une dernière tentative "
-                      f"({en_mots}) {verdict}{cause}.")
+                      f"{verdict}{cause}.")
         etat.essais = second.essais
         return etat, duree_en_vigueur
     if points:
@@ -2463,26 +2463,21 @@ def _retenir_apport(etat, config, suivi, resultat):
     if not atteint and not etat.motif:
         etat.motif = "concordance volume / pointe / forme non atteinte"
 
-    # LE CLIQUET EST LA PREMIERE CAUSE A CITER QUAND IL JOUE.
-    #
-    # L'annonce de l'iteration 0 partait au journal, et le VERDICT, lui,
-    # disait autre chose : mesure au banc, « le modele repond de facon
-    # trop non lineaire a cet apport » pour un volume bloque a 109,6 %
-    # quand le plancher valait 109,8 %. Le modele n'y etait pour rien.
-    # Un motif qui designe la mauvaise cause envoie corriger la mauvaise
-    # chose — ici le maillage ou le pas de calcul, quand ce sont les
-    # apports amont ou la cible qu'il faut reprendre.
+    # LE CLIQUET EST LA PREMIERE CAUSE A CITER QUAND IL JOUE : il est mesure
+    # avant le premier essai, et ni des essais de plus ni le modele n'y
+    # changeraient rien. Le Δt vient d'abord : mal lu, il deplace la fenetre
+    # jugee, et le plancher avec elle.
     if (not atteint and etat.cliquet > 1.0 + config.tolerance_volume
             and etat.diag is not None
             and etat.diag.rapport_volume > 1.0 + config.tolerance_volume):
-        etat.motif += (
-            f" LE VOLUME NE POUVAIT PAS DESCENDRE PLUS BAS : la "
-            f"section donne deja plus que la cible sans cet apport, "
-            f"et un apport ne sait qu'ajouter du debit — plancher "
-            f"estime a {100 * etat.cliquet:.1f} %, atteint "
-            f"{100 * etat.diag.rapport_volume:.1f} %. Reprendre les "
-            f"apports amont deja cales, ou la cible, avant de "
-            f"mettre en cause la reponse du modele.")
+        etat.motif += (f" La section reçoit déjà {100 * etat.cliquet:.1f} % "
+                       f"du volume de la cible sans cet apport, qui ne peut "
+                       f"qu'ajouter du débit.")
+        etat.geste = ("À vérifier : Δt, les apports amont déjà calés, puis la "
+                      "cible.")
+    # UN CALCUL REJETE N'APPELLE PAS CE GESTE : sa cause est deja dans le motif.
+    if not valide and etat.objectif_manque:
+        etat.motif = f"{etat.motif} {etat.geste}"
 
     if degrade:
         etat.motif = (f"objectif degrade ({_objectif_degrade_en_mots(config)})"

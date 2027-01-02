@@ -970,7 +970,7 @@ controler("et le calage echoue bien, faute de pouvoir descendre",
 # relit une fois le calage fini ; le motif, lui, est repris partout —
 # classeur, note de synthese, jauges. Il accusait le modele.
 controler("le motif nomme le plancher, et n'accuse plus le modele",
-          "NE POUVAIT PAS DESCENDRE" in _rk2.apports[0].motif
+          "sans cet apport" in _rk2.apports[0].motif
           and "apports amont" in _rk2.apports[0].motif,
           _rk2.apports[0].motif[-150:])
 # UN ECHEC ORDINAIRE NE DOIT PAS HERITER DE CETTE PHRASE — ni du cliquet
@@ -979,7 +979,7 @@ _rk3 = caler(ModeleFictif(apports[:1], sections[:1], temps, formes[:1]),
              apports[:1], sections[:1], [(temps, hydrogramme(temps, 1e4))],
              Configuration(nb_max_essais=2), journal=lambda *a, **k: None)
 controler("un echec sans plancher n'herite pas de la phrase",
-          "NE POUVAIT PAS DESCENDRE" not in _rk3.apports[0].motif,
+          "sans cet apport" not in _rk3.apports[0].motif,
           _rk3.apports[0].motif[:80])
 # LE CAS SYMETRIQUE : un calage ordinaire ne doit RIEN annoncer, sans quoi
 # l'alerte devient un bruit de fond qu'on cesse de lire.

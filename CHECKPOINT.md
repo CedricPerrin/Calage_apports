@@ -1,5 +1,19 @@
 # CHECKPOINT — Calage des apports (ISL Ingénierie)
 
+## 2 janvier 2027 (le motif d'un calage arrêté en rouge, même branche)
+
+Audit du jour : 99 mots, et « le modèle répond de façon trop non linéaire » sur une rivière linéaire.
+
+- Trois phrases : ce qui manque (volume, pointe, forme de l'essai retenu), ce qui a été essayé, le
+  geste en dernier. `calage._motiver_essais_epuises`, `_retenir_apport`, `GESTE_DECALAGE`.
+- Le geste ne nomme une cause que si elle est mesurée : le volume déjà là sans l'apport, ou la pointe
+  qui montait encore (et qu'un nombre d'essais raisonnable y suffirait). Sinon : « À vérifier d'abord :
+  Δt ». Un calcul rejeté garde sa cause seule.
+- Les alertes du diagnostic ne sont plus recopiées dans le motif : `avancement.md` les porte.
+- Ni le calcul, ni le nombre d'essais, ni le verdict ne changent : seuls 27 textes de
+  `reference_journal_caler.json` et 2 de `reference_livrables_chaine.json` sont retouchés.
+- À refaire à la fusion : la note méthodologique (`contenu.py` est à jour, pas le .docx).
+
 ## 2 janvier 2027 (un second décalage en dernier recours, branche `second-decalage-en-repli`)
 
 Demande de Cédric : « Peux-tu coder le Delta T en valise de repli ? ». Ni fusionné, ni version, ni

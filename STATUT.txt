@@ -2376,8 +2376,7 @@ tolerances ont ete declarees NON CONFORMES apres 26 h de calcul (section
      refus le moins cher du projet. Il porte sur la POINTE ;
   3. DEUX ESSAIS CONSECUTIFS qui s'eloignent de la concordance ;
   4. NB_MAX_ESSAIS epuise (defaut 6). Le motif dit alors si la pointe
-     PROGRESSAIT ENCORE au dernier essai, et de combien d'essais on estime
-     etre loin ;
+     montait encore, et combien d'essais de plus suffiraient ;
   5. LA CORRECTION N'A PLUS D'EFFET (variation < 1e-6) sans concordance.
 
 L'OBJECTIF DEGRADE D'UN CRAN (16/11/2026, decision utilisateur). Apres un

@@ -402,16 +402,16 @@ CONTENU = [
          "au moins autant que la cible. Un apport ne peut qu'ajouter du débit "
          "— revoir les apports amont, ou la cible. Le refus le moins cher de "
          "la chaîne."],
-        ["Éloignement", "deux essais consécutifs s'écartent de la concordance : "
-         "le modèle répond de façon trop non linéaire."],
+        ["Éloignement", "deux essais consécutifs s'écartent de la concordance. "
+         "Vérifier d'abord Δt."],
         ["Correction sans effet", "l'apport ne bouge plus alors que la "
          "concordance n'est pas atteinte. Vérifier l'implantation de la ligne "
          "d'injection."],
         ["Qualité numérique", "bilan de masse hors du seuil : le calcul est "
          "rejeté et n'entre pas dans l'historique."],
         ["Essais épuisés", "garde-fou de dernier recours. Le motif indique si "
-         "la pointe PROGRESSAIT ENCORE, et de combien d'essais on estime être "
-         "loin — relever le plafond avant de mettre en cause la méthode."],
+         "la pointe montait encore, et combien d'essais de plus il faudrait : "
+         "relever alors le plafond."],
     ]),
     ("p", "Dans tous les cas, c'est le MEILLEUR essai qui est remis en place, "
           "jamais le dernier. Il est choisi sur (admissibilité, erreur "
