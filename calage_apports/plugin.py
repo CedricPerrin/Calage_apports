@@ -962,10 +962,14 @@ sur le volume et 5&nbsp;points de moins sur la forme — ±10&nbsp;% et
 92&nbsp;% avec les valeurs par défaut. La pointe garde sa tolérance. Parmi
 les essais de l'apport, l'essai le plus proche qui le tient est retenu : il
 est remis en place, marqué <b>⚠ en orange</b> dans le Suivi, et le calage
-continue. Si aucun essai ne le tient, le calage s'arrête sur cet apport,
-comme avant. Dans <b>Paramètres</b>, la case <i>Accepter un objectif
-dégradé</i> le refuse : décochée, un apport qui ne tient pas l'objectif
-arrête le calage.</p>
+continue. Dans <b>Paramètres</b>, la case <i>Accepter un objectif
+dégradé</i> le refuse.</p>
+<p><b>Dernier recours.</b> Si l'apport ne tient toujours pas, il est recherché
+une dernière fois, avec autant d'essais au plus et un autre Δt : celui qui
+donne l'apport le moins heurté. L'apport est aussi injecté plus tôt, du temps
+qu'il met à atteindre la section. La section est jugée comme d'habitude. Si
+cela échoue, le calage s'arrête sur cet apport. Un apport déjà vert ou orange
+n'est jamais recalculé ainsi.</p>
 <p>Les deux premières tolérances se règlent dans <b>Paramètres</b> ; à défaut
 elles valent 5&nbsp;% sur le volume et 2&nbsp;% sur la pointe. Une bande large
 n'est pas neutre : un essai peut s'y arrêter alors que la méthode irait plus
@@ -3429,7 +3433,8 @@ class DialogueParametrage(QDialog):
         essais = self.spin_nb_max_essais.value()
         if not self.case_degrader.isChecked():
             self.label_degradation.setText(
-                f"Après {essais} essais sans tenir l’objectif, le calage "
+                f"Après {essais} essais sans tenir l’objectif, le calage en "
+                f"refait {essais} au plus avec un autre décalage, puis "
                 "s’arrête sur l’apport, en rouge.")
             return
 
@@ -3441,7 +3446,8 @@ class DialogueParametrage(QDialog):
             f"forme d’au moins 92 %, pointe inchangée "
             f"(±{pct(self.spin_tol_pic.value())} %). L’essai le plus proche "
             "qui le tient est retenu : l’apport passe en orange et le calage "
-            "continue. Aucun essai ne le tient : arrêt en rouge.")
+            f"continue. Aucun essai ne le tient : {essais} essais de plus au "
+            "maximum avec un autre décalage, puis arrêt en rouge.")
 
     def _champ_prefixe_scenario(self):
         """

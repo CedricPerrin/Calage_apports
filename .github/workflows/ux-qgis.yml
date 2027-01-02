@@ -57,6 +57,9 @@ jobs:
       # Objectif dégradé d'un cran, et plan de référence remplacé dès que tout est calé
       # (16/11/2026) : ce que la chaîne DOIT faire, sur le modèle fictif.
       - run: python -m pytest src/test_objectif_degrade.py -q
+      # Second décalage, essayé en dernier recours (02/01/2027) : un apport vert ou orange
+      # ne coûte pas un calcul de plus, un repli en échec rend l'état d'avant.
+      - run: python -m pytest src/test_second_decalage.py -q
       # Débit surtout négatif au calcul de référence (16/12/2026) : le calage s'arrête avant le
       # premier essai et attend la réponse ; « continuer » ne refait pas le calcul de référence.
       - run: python -m pytest src/test_question_sens.py -q

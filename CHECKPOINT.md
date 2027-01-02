@@ -1,5 +1,32 @@
 # CHECKPOINT — Calage des apports (ISL Ingénierie)
 
+## 2 janvier 2027 (un second décalage en dernier recours, branche `second-decalage-en-repli`)
+
+Demande de Cédric : « Peux-tu coder le Delta T en valise de repli ? ». Ni fusionné, ni version, ni
+archive, ni HEC-RAS réel.
+
+- **Quand.** Recherche arrêtée sur l'objectif (arrêts 3, 4 et 5 du § 2.4 de STATUT) et objectif
+  dégradé non tenu. Jamais après un calcul rejeté, une section illisible ou une section déjà trop
+  forte. `calage._essayer_second_decalage`, appelée par `caler()` juste avant le verdict.
+- **Quoi.** `second_decalage` : à ±12 h du premier Δt, celui qui donne l'apport le moins heurté,
+  parmi ceux où la crue reste dans la simulation et où la section ne reçoit pas déjà trop.
+  `transit_mesure` : le trajet de l'apport à la section, lu sur le premier essai ; la correction est
+  avancée d'autant (`_avancer`). Au plus `nb_max_essais` essais de plus.
+- **Ce qui ne change pas.** 46 scénarios figés sur 55 sont identiques au bit près, les neuf autres
+  le sont jusqu'à la ligne « Dernière tentative ». Sur 1 780 calages inventés (rivière linéaire de
+  Hayami et rivière 1D inertielle, cibles jumelles, décalées ou d'un autre modèle), les 1 384 qui
+  aboutissaient gardent les mêmes apports et le même nombre de calculs.
+- **Ce que ça rattrape.** 396 s'arrêtaient ; 275 vont au bout, 239 conformes, pour 2,7 à 5,2 calculs
+  de plus par calage arrêté. Un seul des deux leviers fait nettement moins bien (sur 307 arrêts :
+  138 avec le seul Δt, 76 avec le seul trajet, 208 avec les deux, 185 avec Δt = 0 et le trajet).
+- **Références retouchées, pas refigées** : neuf scénarios de `reference_journal_caler.json`, le cas
+  `calage/apport_echoue` de `reference_livrables_chaine.json`.
+- L'alerte « apport plus fort que la cible » tient compte du trajet : sinon elle sortait à chaque
+  repli, l'apport partant avant la cible.
+
+À faire : l'essayer sur un vrai calage en rouge ; à la fusion, dire le dernier recours au § 1.5 de la
+note méthodologique (`.docx`), qui ne le connaît pas.
+
 ## 26 décembre 2026 (sept majeurs d'un second audit, branche `correctifs-majeurs-2026-12-26`)
 
 Un commit par constat, chacun avec son test. Ni fusionné, ni version, ni archive. Un second lecteur a

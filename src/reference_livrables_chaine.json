@@ -20604,15 +20604,15 @@
   "calage/apport_echoue": {
    "calage": {
     "conforme": false,
-    "motif": "apport A1 non cale : 2 essais sans concordance simultanee : volume 97.2 %, pointe 94.9 %, forme 100.0 % de la cible. La pointe PROGRESSAIT ENCORE de +17.99 point au dernier essai ; il lui manquait 3.1 point(s), soit environ 0 essai(s) de plus. Augmenter Nb_max_iterations_par_apport avant de mettre en cause la methode.. Les apports suivants ne sont pas traites : la resolution sequentielle suppose l'amont fige.",
-    "essais": [2],
+    "motif": "apport A1 non cale : 2 essais sans concordance simultanee : volume 97.2 %, pointe 94.9 %, forme 100.0 % de la cible. La pointe PROGRESSAIT ENCORE de +17.99 point au dernier essai ; il lui manquait 3.1 point(s), soit environ 0 essai(s) de plus. Augmenter Nb_max_iterations_par_apport avant de mettre en cause la methode. Une dernière tentative (correction avancée de 0.36 h, le trajet de l'apport à la section) ne tient pas l'objectif non plus, après 2 essai(s).. Les apports suivants ne sont pas traites : la resolution sequentielle suppose l'amont fige.",
+    "essais": [4],
     "retard_axe_h": "f:0x0.0p+0"
    },
    "iterations": {
     "feuilles": [
      {
       "nom": "A1",
-      "dimensions": "A1:N409",
+      "dimensions": "A1:V411",
       "figees": null,
       "filtre": null,
       "fusions": [],
@@ -20630,7 +20630,15 @@
        "K": 17.0,
        "L": 17.0,
        "M": 17.0,
-       "N": 17.0
+       "N": 17.0,
+       "O": 17.0,
+       "P": 17.0,
+       "Q": 17.0,
+       "R": 17.0,
+       "S": 17.0,
+       "T": 17.0,
+       "U": 17.0,
+       "V": 17.0
       },
       "conditionnelles": [],
       "validations": 0,
@@ -20640,154 +20648,157 @@
          [1, "Apport « A1 » → section « S1 »"],
          [
           2,
-          "échoué — 2 essai(s) — 2 essais sans concordance simultanee : volume 97.2 %, pointe 94.9 %, forme 100.0 % de la cible. La pointe PROGRESSAIT ENCORE de +17.99 point au dernier essai ; il lui manquait 3.1 point(s), soit environ 0 essai(s) de plus. Augmenter Nb_max_iterations_par_apport avant de mettre en cause la methode."
+          "échoué — 4 essai(s) — 2 essais sans concordance simultanee : volume 97.2 %, pointe 94.9 %, forme 100.0 % de la cible. La pointe PROGRESSAIT ENCORE de +17.99 point au dernier essai ; il lui manquait 3.1 point(s), soit environ 0 essai(s) de plus. Augmenter Nb_max_iterations_par_apport avant de mettre en cause la methode. Une dernière tentative (correction avancée de 0.36 h, le trajet de l'apport à la section) ne tient pas l'objectif non plus, après 2 essai(s)."
          ],
          [
           3,
           "Lecture en escalier : apport du bloc suivant = max(apport du bloc + écart du bloc, 0), ligne à ligne. L'écart vaut « cible décalée − section », la cible étant décalée du Δt annoncé en tête de sa colonne — même formule que la correction elle-même."
          ],
          [4, "Essai"],
-         [9, "Temps (h)"]
+         [11, "Temps (h)"]
         ],
-        "lignes_nombres": [[5, 6], [10, 409]],
+        "lignes_nombres": [[5, 8], [12, 411]],
         "nombres": {
-         "n": 402,
+         "n": 404,
          "trous": [],
-         "sha": "8a1afeb7fab3a27915872f84",
+         "sha": "c7792a894a74069922f5c2c8",
          "stats": [
           "f:0x1.0000000000000p+0",
           "f:0x1.2000000000000p+5",
           "f:0x1.47ae147ae147bp-7",
           "f:0x1.2000000000000p+5",
-          "f:0x1.c250000000000p+12",
-          "f:0x1.d9814a8f5c28fp+20",
-          "f:0x1.5206bf259189fp+17"
+          "f:0x1.c2c0000000000p+12",
+          "f:0x1.dd071a8f5c28fp+20",
+          "f:0x1.52133f25918a0p+17"
          ]
         },
-        "types": [[1, 4, "str"], [5, 6, "int"], [9, 9, "str"], [10, 408, "float"], [409, 409, "int"]],
+        "types": [[1, 4, "str"], [5, 8, "int"], [11, 11, "str"], [12, 410, "float"], [411, 411, "int"]],
         "styles": [
          [1, 1, ["General", true, 13.0, null, null, null, null]],
          [2, 3, ["General", false, 11.0, null, null, null, null]],
          [4, 4, ["General", true, null, null, null, null, null]],
-         [5, 6, ["General", false, 11.0, null, null, null, null]],
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 409, ["General", false, 11.0, null, null, null, null]]
+         [5, 8, ["General", false, 11.0, null, null, null, null]],
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "B": {
-        "textes": [[4, "Volume (% cible)"], [9, "Cible (m³/s)"]],
-        "lignes_nombres": [[5, 6], [10, 409]],
+        "textes": [[4, "Volume (% cible)"], [11, "Cible (m³/s)"]],
+        "lignes_nombres": [[5, 8], [12, 411]],
         "nombres": {
-         "n": 402,
+         "n": 404,
          "trous": [],
-         "sha": "e2e5ca7c067dd1c665a3a28f",
+         "sha": "1539aec2018785db327dbea5",
          "stats": [
           "f:0x1.4b08e8a71de6ap+6",
           "f:0x1.13404ea4a8c15p-6",
           "f:0x1.a36e2eb1c432dp-14",
-          "f:0x1.84ad0e5604189p+6",
-          "f:0x1.0a39666666666p+12",
-          "f:0x1.9885ea7bb2fecp+18",
-          "f:0x1.c690d60d0c82fp+16"
+          "f:0x1.84c44d013a92ap+6",
+          "f:0x1.1578cfaacd9e8p+12",
+          "f:0x1.a11d04240b780p+18",
+          "f:0x1.031d1789f6230p+17"
          ]
         },
-        "types": [[4, 4, "str"], [5, 6, "float"], [9, 9, "str"], [10, 409, "float"]],
+        "types": [[4, 4, "str"], [5, 8, "float"], [11, 11, "str"], [12, 411, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
-         [5, 6, ["General", false, 11.0, null, null, null, null]],
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 409, ["General", false, 11.0, null, null, null, null]]
+         [5, 8, ["General", false, 11.0, null, null, null, null]],
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "C": {
-        "textes": [[4, "Pointe (% cible)"], [9, "Résiduel (apports à zéro) — section"]],
-        "lignes_nombres": [[5, 6], [10, 409]],
+        "textes": [[4, "Pointe (% cible)"], [11, "Résiduel (apports à zéro) — section"]],
+        "lignes_nombres": [[5, 8], [12, 411]],
         "nombres": {
-         "n": 402,
+         "n": 404,
          "trous": [],
-         "sha": "05d51ed51979570d54374475",
+         "sha": "ce20612ea016a54323a9a210",
          "stats": [
           "f:0x1.33b141205bc02p+6",
           "f:0x0.0p+0",
           "f:0x0.0p+0",
           "f:0x1.7bab020c49ba6p+6",
-          "f:0x1.57ae219652bd4p+7",
-          "f:0x1.0ac1d14e3bcd4p+8",
-          "f:0x1.d273339d6d0ddp+13"
+          "f:0x1.577013a92a306p+8",
+          "f:0x1.b61cc63f14121p+9",
+          "f:0x1.d1bb5fa49c820p+14"
          ]
         },
-        "types": [[4, 4, "str"], [5, 6, "float"], [9, 9, "str"], [10, 409, "int"]],
+        "types": [[4, 4, "str"], [5, 8, "float"], [11, 11, "str"], [12, 411, "int"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
-         [5, 6, ["General", false, 11.0, null, null, null, null]],
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 409, ["General", false, 11.0, null, null, null, null]]
+         [5, 8, ["General", false, 11.0, null, null, null, null]],
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "D": {
-        "textes": [[4, "Forme (%)"], [9, "Résiduel (apports à zéro) — cible décalée de -0.00 h"]],
-        "lignes_nombres": [[5, 6], [10, 409]],
+        "textes": [[4, "Forme (%)"], [11, "Résiduel (apports à zéro) — cible décalée de -0.00 h"]],
+        "lignes_nombres": [[5, 8], [12, 411]],
         "nombres": {
-         "n": 402,
+         "n": 404,
          "trous": [],
-         "sha": "111a44fc6d02a73219be658d",
+         "sha": "60870d10825b1292f44fe6c3",
          "stats": [
           "f:0x1.8f228240b7803p+6",
           "f:0x1.13404ea4a8c15p-6",
           "f:0x1.a36e2eb1c432dp-14",
-          "f:0x1.8fd25460aa64cp+6",
-          "f:0x1.0b7661e4f7660p+12",
-          "f:0x1.988b90be0ded3p+18",
-          "f:0x1.d4d9e34f09a87p+16"
+          "f:0x1.8fe28240b7803p+6",
+          "f:0x1.17f2ce703afb7p+12",
+          "f:0x1.a13238710cb29p+18",
+          "f:0x1.11669d03452eep+17"
          ]
         },
-        "types": [[4, 4, "str"], [5, 6, "float"], [9, 9, "str"], [10, 409, "float"]],
+        "types": [[4, 4, "str"], [5, 8, "float"], [11, 11, "str"], [12, 411, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
-         [5, 6, ["General", false, 11.0, null, null, null, null]],
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 409, ["General", false, 11.0, null, null, null, null]]
+         [5, 8, ["General", false, 11.0, null, null, null, null]],
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "E": {
-        "textes": [[4, "Décalage diagnostic (h)"], [9, "Résiduel (apports à zéro) — écart (cible décalée − section)"]],
-        "lignes_nombres": [[5, 6], [10, 409]],
+        "textes": [
+         [4, "Décalage diagnostic (h)"],
+         [11, "Résiduel (apports à zéro) — écart (cible décalée − section)"]
+        ],
+        "lignes_nombres": [[5, 8], [12, 411]],
         "nombres": {
-         "n": 402,
+         "n": 404,
          "trous": [],
-         "sha": "2d24f6d8b6a4673012a8ac8d",
+         "sha": "483fa40b2fede892c1e79fce",
          "stats": [
           "f:0x1.3333333333333p-2",
           "f:0x1.13404ea4a8c15p-6",
-          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x0.0p+0",
           "f:0x1.14e90ff972474p+5",
-          "f:0x1.fe01e9e1b089bp+11",
-          "f:0x1.9840c44b5dcc6p+18",
+          "f:0x1.fe01e9e1b089ap+11",
+          "f:0x1.a03898bfb15b5p+18",
           "f:0x1.86ee1e809bf1bp+16"
          ]
         },
-        "types": [[4, 4, "str"], [5, 6, "float"], [9, 9, "str"], [10, 409, "float"]],
+        "types": [[4, 4, "str"], [5, 6, "float"], [7, 8, "int"], [11, 11, "str"], [12, 411, "float"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
-         [5, 6, ["General", false, 11.0, null, null, null, null]],
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 409, ["General", false, 11.0, null, null, null, null]]
+         [5, 8, ["General", false, 11.0, null, null, null, null]],
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "F": {
-        "textes": [[4, "Décalage appliqué (h)"], [9, "Résiduel (apports à zéro) — apport injecté (aucun)"]],
-        "lignes_nombres": [[5, 6]],
-        "nombres": ["f:0x0.0p+0", "f:0x0.0p+0"],
-        "types": [[4, 4, "str"], [5, 6, "int"], [9, 9, "str"]],
+        "textes": [[4, "Décalage appliqué (h)"], [11, "Résiduel (apports à zéro) — apport injecté (aucun)"]],
+        "lignes_nombres": [[5, 8]],
+        "nombres": ["f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0", "f:0x0.0p+0"],
+        "types": [[4, 4, "str"], [5, 8, "int"], [11, 11, "str"]],
         "styles": [
          [4, 4, ["General", true, null, null, null, null, null]],
-         [5, 6, ["General", false, 11.0, null, null, null, null]],
-         [9, 9, ["General", true, null, null, null, null, null]]
+         [5, 8, ["General", false, 11.0, null, null, null, null]],
+         [11, 11, ["General", true, null, null, null, null, null]]
         ]
        },
        "G": {
-        "textes": [[9, "Essai 1 — section"]],
-        "lignes_nombres": [[10, 304]],
+        "textes": [[11, "Essai 1 — section"]],
+        "lignes_nombres": [[12, 306]],
         "nombres": {
          "n": 295,
          "trous": [],
@@ -20802,15 +20813,15 @@
           "f:0x1.fbaba9b00d796p+15"
          ]
         },
-        "types": [[9, 9, "str"], [10, 304, "float"]],
+        "types": [[11, 11, "str"], [12, 306, "float"]],
         "styles": [
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 304, ["General", false, 11.0, null, null, null, null]]
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 306, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "H": {
-        "textes": [[9, "Essai 1 — cible décalée de -0.00 h"]],
-        "lignes_nombres": [[10, 409]],
+        "textes": [[11, "Essai 1 — cible décalée de -0.00 h"]],
+        "lignes_nombres": [[12, 411]],
         "nombres": {
          "n": 400,
          "trous": [],
@@ -20825,15 +20836,15 @@
           "f:0x1.86ee04e702581p+16"
          ]
         },
-        "types": [[9, 9, "str"], [10, 409, "float"]],
+        "types": [[11, 11, "str"], [12, 411, "float"]],
         "styles": [
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 409, ["General", false, 11.0, null, null, null, null]]
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "I": {
-        "textes": [[9, "Essai 1 — écart (cible décalée − section)"]],
-        "lignes_nombres": [[10, 304]],
+        "textes": [[11, "Essai 1 — écart (cible décalée − section)"]],
+        "lignes_nombres": [[12, 306]],
         "nombres": {
          "n": 295,
          "trous": [],
@@ -20848,15 +20859,15 @@
           "f:0x1.1273343f4f763p+12"
          ]
         },
-        "types": [[9, 9, "str"], [10, 14, "int"], [15, 304, "float"]],
+        "types": [[11, 11, "str"], [12, 16, "int"], [17, 306, "float"]],
         "styles": [
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 304, ["General", false, 11.0, null, null, null, null]]
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 306, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "J": {
-        "textes": [[9, "Essai 1 — apport injecté"]],
-        "lignes_nombres": [[10, 409]],
+        "textes": [[11, "Essai 1 — apport injecté"]],
+        "lignes_nombres": [[12, 411]],
         "nombres": {
          "n": 400,
          "trous": [],
@@ -20871,15 +20882,15 @@
           "f:0x1.86ee04e702581p+16"
          ]
         },
-        "types": [[9, 9, "str"], [10, 409, "float"]],
+        "types": [[11, 11, "str"], [12, 411, "float"]],
         "styles": [
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 409, ["General", false, 11.0, null, null, null, null]]
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "K": {
-        "textes": [[9, "Essai 2 — section"]],
-        "lignes_nombres": [[10, 304]],
+        "textes": [[11, "Essai 2 — section"]],
+        "lignes_nombres": [[12, 306]],
         "nombres": {
          "n": 295,
          "trous": [],
@@ -20894,15 +20905,15 @@
           "f:0x1.6d72e1311a544p+16"
          ]
         },
-        "types": [[9, 9, "str"], [10, 304, "float"]],
+        "types": [[11, 11, "str"], [12, 306, "float"]],
         "styles": [
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 304, ["General", false, 11.0, null, null, null, null]]
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 306, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "L": {
-        "textes": [[9, "Essai 2 — cible décalée de -0.00 h"]],
-        "lignes_nombres": [[10, 409]],
+        "textes": [[11, "Essai 2 — cible décalée de -0.00 h"]],
+        "lignes_nombres": [[12, 411]],
         "nombres": {
          "n": 400,
          "trous": [],
@@ -20917,15 +20928,15 @@
           "f:0x1.86ee04e702581p+16"
          ]
         },
-        "types": [[9, 9, "str"], [10, 409, "float"]],
+        "types": [[11, 11, "str"], [12, 411, "float"]],
         "styles": [
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 409, ["General", false, 11.0, null, null, null, null]]
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "M": {
-        "textes": [[9, "Essai 2 — écart (cible décalée − section)"]],
-        "lignes_nombres": [[10, 304]],
+        "textes": [[11, "Essai 2 — écart (cible décalée − section)"]],
+        "lignes_nombres": [[12, 306]],
         "nombres": {
          "n": 295,
          "trous": [],
@@ -20940,15 +20951,15 @@
           "f:0x1.a1e5f6f10d9edp+7"
          ]
         },
-        "types": [[9, 9, "str"], [10, 14, "int"], [15, 304, "float"]],
+        "types": [[11, 11, "str"], [12, 16, "int"], [17, 306, "float"]],
         "styles": [
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 304, ["General", false, 11.0, null, null, null, null]]
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 306, ["General", false, 11.0, null, null, null, null]]
         ]
        },
        "N": {
-        "textes": [[9, "Essai 2 — apport injecté"]],
-        "lignes_nombres": [[10, 409]],
+        "textes": [[11, "Essai 2 — apport injecté"]],
+        "lignes_nombres": [[12, 411]],
         "nombres": {
          "n": 400,
          "trous": [],
@@ -20963,10 +20974,194 @@
           "f:0x1.1928fd63c74fcp+17"
          ]
         },
-        "types": [[9, 9, "str"], [10, 409, "float"]],
+        "types": [[11, 11, "str"], [12, 411, "float"]],
         "styles": [
-         [9, 9, ["General", true, null, null, null, null, null]],
-         [10, 409, ["General", false, 11.0, null, null, null, null]]
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
+        ]
+       },
+       "O": {
+        "textes": [[11, "Essai 3 — section"]],
+        "lignes_nombres": [[12, 306]],
+        "nombres": {
+         "n": 295,
+         "trous": [],
+         "sha": "346b83f03c7c6f22b41efbf2",
+         "stats": [
+          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x1.97c1bda5119cep-2",
+          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x1.aa04189374bc7p+4",
+          "f:0x1.a51e72b020c4ap+11",
+          "f:0x1.5077d617c1bdap+18",
+          "f:0x1.fbad0c57cf1eep+15"
+         ]
+        },
+        "types": [[11, 11, "str"], [12, 306, "float"]],
+        "styles": [
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 306, ["General", false, 11.0, null, null, null, null]]
+        ]
+       },
+       "P": {
+        "textes": [[11, "Essai 3 — cible décalée de -0.00 h"]],
+        "lignes_nombres": [[12, 411]],
+        "nombres": {
+         "n": 400,
+         "trous": [],
+         "sha": "c49d4f07253113219bebfdd0",
+         "stats": [
+          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x1.13404ea4a8c15p-6",
+          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x1.14e90ff972474p+5",
+          "f:0x1.fdf51d14e3bcdp+11",
+          "f:0x1.9048cfd70a3d6p+18",
+          "f:0x1.86ee04e702581p+16"
+         ]
+        },
+        "types": [[11, 11, "str"], [12, 411, "float"]],
+        "styles": [
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
+        ]
+       },
+       "Q": {
+        "textes": [[11, "Essai 3 — écart (cible décalée − section)"]],
+        "lignes_nombres": [[12, 306]],
+        "nombres": {
+         "n": 295,
+         "trous": [],
+         "sha": "f7d716c8581ff9cee7394f28",
+         "stats": [
+          "f:0x0.0p+0",
+          "f:0x1.6f0068db8bac7p-10",
+          "f:0x0.0p+0",
+          "f:0x1.ff381d7dbf488p+2",
+          "f:0x1.5cfec56d5cfabp+9",
+          "f:0x1.de5330cb295eap+15",
+          "f:0x1.f2d6b01b70f4bp+11"
+         ]
+        },
+        "types": [[11, 11, "str"], [12, 17, "int"], [18, 142, "float"], [143, 143, "int"], [144, 306, "float"]],
+        "styles": [
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 306, ["General", false, 11.0, null, null, null, null]]
+        ]
+       },
+       "R": {
+        "textes": [[11, "Essai 3 — apport injecté"]],
+        "lignes_nombres": [[12, 411]],
+        "nombres": {
+         "n": 400,
+         "trous": [],
+         "sha": "9d7b7316485e8aa83518e430",
+         "stats": [
+          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x0.0p+0",
+          "f:0x0.0p+0",
+          "f:0x1.14e90ff972474p+5",
+          "f:0x1.fdf519ce075f7p+11",
+          "f:0x1.805926f837b4ap+18",
+          "f:0x1.86ee04e701ac4p+16"
+         ]
+        },
+        "types": [[11, 11, "str"], [12, 407, "float"], [408, 411, "int"]],
+        "styles": [
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
+        ]
+       },
+       "S": {
+        "textes": [[11, "Essai 4 — section"]],
+        "lignes_nombres": [[12, 306]],
+        "nombres": {
+         "n": 295,
+         "trous": [],
+         "sha": "ad432150b593886f5039c1d5",
+         "stats": [
+          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x1.99652bd3c3611p-2",
+          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x1.0629c779a6b51p+5",
+          "f:0x1.ee265460aa64dp+11",
+          "f:0x1.83a2b43126e97p+18",
+          "f:0x1.6b946ce16387bp+16"
+         ]
+        },
+        "types": [[11, 11, "str"], [12, 306, "float"]],
+        "styles": [
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 306, ["General", false, 11.0, null, null, null, null]]
+        ]
+       },
+       "T": {
+        "textes": [[11, "Essai 4 — cible décalée de -0.00 h"]],
+        "lignes_nombres": [[12, 411]],
+        "nombres": {
+         "n": 400,
+         "trous": [],
+         "sha": "c49d4f07253113219bebfdd0",
+         "stats": [
+          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x1.13404ea4a8c15p-6",
+          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x1.14e90ff972474p+5",
+          "f:0x1.fdf51d14e3bcdp+11",
+          "f:0x1.9048cfd70a3d6p+18",
+          "f:0x1.86ee04e702581p+16"
+         ]
+        },
+        "types": [[11, 11, "str"], [12, 411, "float"]],
+        "styles": [
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
+        ]
+       },
+       "U": {
+        "textes": [[11, "Essai 4 — écart (cible décalée − section)"]],
+        "lignes_nombres": [[12, 306]],
+        "nombres": {
+         "n": 295,
+         "trous": [],
+         "sha": "453a2c86d39655a58b50d536",
+         "stats": [
+          "f:0x0.0p+0",
+          "f:-0x1.3a92a30553261p-12",
+          "f:-0x1.30be0ded288cep-5",
+          "f:0x1.d7e28240b7803p+0",
+          "f:0x1.d8a4c2f837b4bp+6",
+          "f:0x1.2aefee978d4fep+13",
+          "f:0x1.3ab808032eb39p+7"
+         ]
+        },
+        "types": [[11, 11, "str"], [12, 18, "int"], [19, 306, "float"]],
+        "styles": [
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 306, ["General", false, 11.0, null, null, null, null]]
+        ]
+       },
+       "V": {
+        "textes": [[11, "Essai 4 — apport injecté"]],
+        "lignes_nombres": [[12, 411]],
+        "nombres": {
+         "n": 400,
+         "trous": [],
+         "sha": "78fe32e7d3e99ab12e779fd9",
+         "stats": [
+          "f:0x1.a36e2eb1c432dp-14",
+          "f:0x0.0p+0",
+          "f:0x0.0p+0",
+          "f:0x1.54cfdf3b645a2p+5",
+          "f:0x1.2a9a65fd8adacp+12",
+          "f:0x1.b96993c504817p+18",
+          "f:0x1.1798270a1973fp+17"
+         ]
+        },
+        "types": [[11, 11, "str"], [12, 407, "float"], [408, 411, "int"]],
+        "styles": [
+         [11, 11, ["General", true, null, null, null, null, null]],
+         [12, 411, ["General", false, 11.0, null, null, null, null]]
         ]
        }
       },
@@ -20978,13 +21173,15 @@
         "y": "Débit (m³/s)",
         "axe_y": [100, "max"],
         "series": [
-         ["'A1'!$D$10:$D$409", "'A1'!$A$10:$A$409", "'A1'!D9"],
-         ["'A1'!$C$10:$C$409", "'A1'!$A$10:$A$409", "'A1'!C9"],
-         ["'A1'!$G$10:$G$409", "'A1'!$A$10:$A$409", "'A1'!G9"],
-         ["'A1'!$K$10:$K$409", "'A1'!$A$10:$A$409", "'A1'!K9"]
+         ["'A1'!$D$12:$D$411", "'A1'!$A$12:$A$411", "'A1'!D11"],
+         ["'A1'!$C$12:$C$411", "'A1'!$A$12:$A$411", "'A1'!C11"],
+         ["'A1'!$G$12:$G$411", "'A1'!$A$12:$A$411", "'A1'!G11"],
+         ["'A1'!$K$12:$K$411", "'A1'!$A$12:$A$411", "'A1'!K11"],
+         ["'A1'!$O$12:$O$411", "'A1'!$A$12:$A$411", "'A1'!O11"],
+         ["'A1'!$S$12:$S$411", "'A1'!$A$12:$A$411", "'A1'!S11"]
         ],
         "taille": [26, 11],
-        "ancre": "A412",
+        "ancre": "A414",
         "combines": [
          {
           "type": "LineChart",
@@ -20993,9 +21190,11 @@
           "y": "Écart cible décalée − section (m³/s)",
           "axe_y": [200, null],
           "series": [
-           ["'A1'!$E$10:$E$409", "'A1'!$A$10:$A$409", "'A1'!E9"],
-           ["'A1'!$I$10:$I$409", "'A1'!$A$10:$A$409", "'A1'!I9"],
-           ["'A1'!$M$10:$M$409", "'A1'!$A$10:$A$409", "'A1'!M9"]
+           ["'A1'!$E$12:$E$411", "'A1'!$A$12:$A$411", "'A1'!E11"],
+           ["'A1'!$I$12:$I$411", "'A1'!$A$12:$A$411", "'A1'!I11"],
+           ["'A1'!$M$12:$M$411", "'A1'!$A$12:$A$411", "'A1'!M11"],
+           ["'A1'!$Q$12:$Q$411", "'A1'!$A$12:$A$411", "'A1'!Q11"],
+           ["'A1'!$U$12:$U$411", "'A1'!$A$12:$A$411", "'A1'!U11"]
           ]
          }
         ]
@@ -21007,11 +21206,13 @@
         "y": "Débit injecté (m³/s)",
         "axe_y": [100, null],
         "series": [
-         ["'A1'!$J$10:$J$409", "'A1'!$A$10:$A$409", "'A1'!J9"],
-         ["'A1'!$N$10:$N$409", "'A1'!$A$10:$A$409", "'A1'!N9"]
+         ["'A1'!$J$12:$J$411", "'A1'!$A$12:$A$411", "'A1'!J11"],
+         ["'A1'!$N$12:$N$411", "'A1'!$A$12:$A$411", "'A1'!N11"],
+         ["'A1'!$R$12:$R$411", "'A1'!$A$12:$A$411", "'A1'!R11"],
+         ["'A1'!$V$12:$V$411", "'A1'!$A$12:$A$411", "'A1'!V11"]
         ],
         "taille": [26, 11],
-        "ancre": "A435",
+        "ancre": "A437",
         "combines": []
        }
       ]

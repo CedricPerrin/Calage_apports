@@ -22,6 +22,13 @@ qu'ils ont appris.
 1. ETAT COURANT
 ================================================================================
 
+APRES LA 0.9.40 — 2 JANVIER 2027, UN SECOND DECALAGE EN DERNIER RECOURS, sur la
+branche second-decalage-en-repli, pas fusionnee, sans montee de version ni
+archive. Demande de Cedric (« coder le Delta T en valise de repli »). Regle en
+2.4, mesures dans CHECKPOINT.md. Un apport vert ou orange ne change pas et ne
+coute aucun calcul de plus ; un apport en rouge est recherche une fois de plus
+avant l'arret. JAMAIS ESSAYE SUR UN CALCUL HEC-RAS REEL.
+
 APRES LA 0.9.40 — 26 DECEMBRE 2026, SEPT MAJEURS D'UN SECOND AUDIT, sur la
 branche correctifs-majeurs-2026-12-26, pas fusionnee, sans montee de version ni
 archive. Detail et hypotheses dans CHECKPOINT.md. JAMAIS ESSAYE SUR
@@ -1927,7 +1934,8 @@ Dt EST MESURE UNE SEULE FOIS PAR APPORT, pic contre pic, sur le calcul de
 reference (apports a zero), puis FIGE pour tous les essais de cet apport.
 C'est le geste manuel : lire l'heure du pic une fois, ne plus y revenir. Le
 meme Dt sert a l'estimation initiale et a chaque correction — la MEME
-fonction (calage.ecart_a_la_cible) aux deux endroits.
+fonction (calage.ecart_a_la_cible) aux deux endroits. Seule exception, le
+dernier recours du 2.4 : un apport en rouge est recherche avec un autre Dt.
 
 LE SENS DU DECALAGE N'EST PAS INTERCHANGEABLE : on decale la CIBLE de -Dt,
 JAMAIS le calcul de +Dt. Les deux ecritures donnent deux courbes differentes,
@@ -2394,6 +2402,19 @@ meilleur, remis en place) est rejuge par calage.concordance_degradee :
   le retour de lsso du 12/11 demandait de relacher la forme « apres 2 ou 3
   essais ». Ne pas arreter la recherche des qu'un essai tient le cran. Un
   arret anticipe (arrets 3 et 5) se degrade aussi (« Degrader aussi »).
+  SI LE CRAN N'EST PAS TENU NON PLUS, UN DERNIER RECOURS (02/01/2027, decision
+  de Cedric : « coder le Delta T en valise de repli »). L'apport est recherche
+  UNE fois de plus, Nb_max_iterations_par_apport essais au plus, avec :
+    - un autre Dt (calage.second_decalage) : a 12 h au plus du premier, celui
+      qui donne l'apport le moins heurte ;
+    - une correction avancee du trajet de l'apport a la section, mesure sur le
+      premier essai (calage.transit_mesure).
+  Le Dt pic contre pic RESTE LA REGLE : ce second Dt n'est jamais essaye sur
+  un apport vert ou orange, et l'apport n'en devient pas un resultat — seule
+  la section est jugee. Retenu, il est dit dans la synthese. En echec, l'etat
+  d'avant est rendu. Pas d'essai si la simulation ne couvre pas la fin de la
+  crue ainsi decalee. NE PAS EN FAIRE LA REGLE D'OFFICE : ecarte par Cedric le
+  meme jour, l'apport n'etant qu'une commande.
   REFUSABLE depuis la 0.9.40 : « Degrader_objectif = non » (case de l'etape
   Parametres) met le cran a 0, et l'apport manque arrete le calage.
   SI L'ESSAI RETENU RATE LE CRAN, TOUS LES ESSAIS SONT CHERCHES (decision de

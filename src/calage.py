@@ -67,7 +67,7 @@ Usage :  python calage.py        (calage complet sur un modele fictif)
 
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -766,6 +766,81 @@ def ecart_a_la_cible(temps_cible, debit_cible, temps_calcule, debit_calcule,
     return np.where(dans_cible & dans_calc, cible_decalee - calc_aligne, 0.0)
 
 
+# LARGEUR DE LA RECHERCHE DU SECOND DECALAGE, de part et d'autre du premier.
+# Mesure le 02/01/2027 sur 300 rivieres inventees par cas : 6, 8 ou 12 h
+# rattrapent les memes calages a deux pres ; sans borne, davantage
+# d'apports retenus mais moins de calages conformes a la fin.
+RECHERCHE_SECOND_DECALAGE_H = 12.0
+TRANSIT_MAX_H = 6.0
+
+
+def second_decalage(temps_cible, debit_cible, temps_calcule, debit_calcule,
+                    premier_h):
+    """
+    LE DECALAGE QUI DONNE L'APPORT LE MOINS HEURTE, ou None si aucun ne
+    convient. Ne sert qu'en repli : voir _essayer_second_decalage.
+
+    Le Dt pic contre pic suppose que l'apport ne deplace pas la pointe de la
+    section. Un affluent qui culmine bien avant ou bien apres la riviere la
+    deplace : le decalage lu melange alors l'ecart d'horloge et l'effet de
+    l'affluent, et l'ecart a combler porte une aiguille et un creux qu'aucun
+    essai ne resorbe. Au bon decalage, l'ecart est une crue simple.
+
+    On essaie chaque pas de temps, jusqu'a RECHERCHE_SECOND_DECALAGE_H de part
+    et d'autre du premier. Sont ecartes ceux qui poussent la crue cible hors
+    de la simulation (5 % de son volume : une crue coupee parait, a tort,
+    moins heurtee) et ceux ou la section recoit deja plus que la cible. Entre
+    decalages equivalents, le plus proche du premier.
+    """
+    t = np.asarray(temps_cible, dtype=float)
+    cible = np.asarray(debit_cible, dtype=float)
+    crue, rien = cible - cible.min(), np.zeros(len(temps_calcule))
+    pas = float(np.median(np.diff(t)))
+    n = int(round(RECHERCHE_SECOND_DECALAGE_H / pas))
+    decalages = pas * (round(premier_h / pas) + np.arange(-n, n + 1))
+    exces, heurt, gardee = np.empty((3, decalages.size))
+    for k, d in enumerate(decalages):
+        ecart = ecart_a_la_cible(t, cible, temps_calcule, debit_calcule, d)
+        manque = np.maximum(ecart, 0.0)
+        exces[k] = (manque - ecart).sum() / cible.sum()
+        heurt[k] = np.abs(np.diff(manque, prepend=0.0, append=0.0)).sum()
+        gardee[k] = ecart_a_la_cible(t, crue, temps_calcule, rien, d).sum()
+    retenus = gardee >= gardee.max() - 0.05 * crue.sum()
+    plancher = exces[retenus].min()
+    if plancher > 0.05:
+        return None
+    retenus &= exces <= max(0.005, plancher + 0.001)
+    retenus &= heurt <= 1.01 * heurt[retenus].min() + 1e-4 * cible.max()
+    return float(min(decalages[retenus], key=lambda d: abs(d - premier_h)))
+
+
+def transit_mesure(etat):
+    """
+    Heures entre l'apport injecte et ce qu'il AJOUTE a la section, lues sur le
+    premier essai : le retard qui les correle le mieux. 0 si la section n'a
+    pas repondu.
+    """
+    essai = etat.essais_diagnostiques[0]
+    _, _, temps, debit = essai["series"]
+    t = np.asarray(etat.temps_cible, dtype=float)
+    vu = t <= min(temps[-1], etat.temps_residuel[-1])
+    ajoute = (np.interp(t, temps, debit)
+              - np.interp(t, etat.temps_residuel, etat.residuel))[vu]
+    apport = np.asarray(essai["apport"], dtype=float)[vu]
+    if apport.size < 4 or min(np.ptp(apport), np.ptp(ajoute)) <= 1e-9:
+        return 0.0
+    pas = float(np.median(np.diff(t)))
+    apport, ajoute = apport - apport.mean(), ajoute - ajoute.mean()
+
+    def accord(k):
+        a, b = apport[:apport.size - k], ajoute[k:]
+        return float(a @ b) / max(float(np.linalg.norm(a)
+                                        * np.linalg.norm(b)), 1e-12)
+
+    return pas * max(range(min(int(round(TRANSIT_MAX_H / pas)),
+                               apport.size - 3) + 1), key=accord)
+
+
 def avance_hors_simulation(temps_cible, debit_cible, decalage_h, debut_h,
                            seuil_pic=0.01):
     """
@@ -1110,6 +1185,7 @@ class _EtatApport:
     residuel: object = None         # None = la section n'a pas pu etre lue
     manquant: object = None         # cible(t - Dt) - residuel(t)
     decalage_zero: float = None     # Dt : mesure une fois, puis fige
+    transit: float = 0.0            # avance de la correction, h ; 0 hors repli
     fin_evenement: float = None     # heure de fin, si le residuel est coupe
     bornes_fenetre: tuple = None    # fenetre jugee ; None = toute la serie
     cliquet: float = None           # rapport de volume minimal atteignable
@@ -1264,6 +1340,9 @@ def caler(modele, apports, sections, cibles, config=None, suivi=None,
         _essayer_apport(modele, etat, config, suivi, resultat, dire)
         _restituer_meilleur(modele, etat, dire)
         _degrader_objectif(modele, etat, config, suivi, resultat, dire)
+        etat, duree_en_vigueur = _essayer_second_decalage(
+            modele, etat, config, durees_simulees, duree_en_vigueur,
+            points_axe, suivi, resultat, dire)
 
         # --- verdict de l'apport : un echec arrete la sequence ------------
         valide = _retenir_apport(etat, config, suivi, resultat)
@@ -1731,96 +1810,104 @@ def _estimer_apport(modele, etat, config, points_axe, suivi, resultat, dire):
         etat.cliquet = 1.0
         etat.part_apport = None
     else:
-        # Meme raisonnement que pour les corrections suivantes : le
-        # residuel arrive decale, et le soustraire tel quel melerait un
-        # dephasage au deficit reel. Dt vient d'etre mesure et fige, plus haut.
-        etat.manquant = ecart_a_la_cible(etat.temps_cible, etat.debit_cible,
-                                         etat.temps_residuel, etat.residuel,
-                                         etat.decalage_zero)
-        dire(f"    la section recoit deja "
-             f"{float(np.max(etat.residuel)):.1f} m3/s sans cet apport, "
-             f"pour une cible a {float(np.max(etat.debit_cible)):.1f} "
-             f"(decalage retenu {etat.decalage_zero:+.2f} h)")
-        # CE QUE LE RETARD DE L'AXE N'A PAS COUVERT : il a ete mesure a
-        # apports nuls, et Δt se remesure ici, l'amont cale.
-        avance = avance_hors_simulation(
-            etat.temps_cible, etat.debit_cible,
-            etat.decalage_zero, etat.temps_residuel[0])
-        if avance > 1e-6:
-            dire(f"    ATTENTION — la cible decalee commence "
-                 f"{avance:.2f} h avant le debut de la simulation : sa "
-                 f"montee de crue ne peut pas etre injectee.")
-
-        # L'APPORT EST-IL SEULEMENT IDENTIFIABLE A CETTE TOLERANCE ? La
-        # regle, sa mesure (08/08/2026 : 2 % de part, +200 % sur l'apport,
-        # section a 100,5 %) et son texte vivent dans
-        # criteres.reserve_identifiabilite. Ici on mesure la PART, on
-        # l'annonce au journal avant tout essai, et on la passe a chaque
-        # diagnostic : c'est lui qui la porte jusqu'au classeur, a la
-        # note de synthese et au suivi (07/09/2026).
-        pic_cible = float(np.max(etat.debit_cible))
-        pic_residuel = float(np.max(etat.residuel))
-        etat.part_apport = ((pic_cible - pic_residuel) / pic_cible
-                            if pic_cible else 0.0)
-        _reserve = reserve_identifiabilite(etat.part_apport,
-                                           config.tolerance_volume)
-        if _reserve:
-            dire(f"    ATTENTION — {_reserve}")
-
-        # FENETRE DE L'EVENEMENT PRINCIPAL — voir fenetre_injection() et
-        # Configuration. Restreint le jugement et la presentation des
-        # resultats, pas l'apport injecte.
-        if _fenetre_demandee(config):
-            etat.bornes_fenetre = _fenetre_de_l_apport(
-                etat.temps_cible, etat.manquant, etat.debit_cible, config)
-            if config.fenetre_marge_h:
-                t_min, t_max = (float(etat.temps_cible[0]),
-                                float(etat.temps_cible[-1]))
-                etat.bornes_fenetre = (
-                    max(etat.bornes_fenetre[0] - config.fenetre_marge_h,
-                        t_min),
-                    min(etat.bornes_fenetre[1] + config.fenetre_marge_h,
-                        t_max))
-            dire(f"    hydrogramme principal "
-                 f"{etat.bornes_fenetre[0]:.2f} h -> "
-                 f"{etat.bornes_fenetre[1]:.2f} h — seule cette fenetre est "
-                 f"jugee et presentee ; l'apport reste calcule sur toute "
-                 f"la serie")
-        else:
-            etat.bornes_fenetre = None
-
-        # POUR LA COHERENCE DU DECALAGE LE LONG DE L'AXE, jugee a la fin
-        # du calage : le Dt RETENU et la fenetre jugee, tels que la
-        # correction les emploie — voir _coherence_points.
-        if etat.bornes_fenetre is not None:
-            points_axe.append((
-                float(etat.temps_cible[int(np.nanargmax(etat.debit_cible))]),
-                float(etat.decalage_zero),
-                float(etat.bornes_fenetre[1]) - float(etat.bornes_fenetre[0])))
-
-        # LE CLIQUET : JUSQU'OU CE CALAGE PEUT-IL DESCENDRE ?
-        #
-        # Apres la fenetre, parce qu'il se mesure la ou le volume se juge.
-        # Ne coute aucun calcul : tout est deja en main a l'iteration 0.
-        #
-        # ALERTE, PUIS CONTINUE — meme regle que pour un apport peu
-        # identifiable. La section restera peut-etre conforme en pointe et
-        # en forme, et c'est a l'operateur de decider si un volume plancher
-        # a 107 % lui convient. Ce qui n'etait pas admissible, c'est de le
-        # lui apprendre apres six essais et autant de simulations.
-        etat.cliquet = cliquet_volume(
-            etat.temps_cible, etat.debit_cible, etat.manquant,
-            etat.decalage_zero, etat.bornes_fenetre)
-        if etat.cliquet > 1.0 + config.tolerance_volume:
-            dire(f"    ATTENTION — VOLUME PLANCHER : la section donne "
-                 f"deja plus que la cible sur une partie de la fenetre, "
-                 f"et un apport ne sait qu'ajouter du debit. Le rapport "
-                 f"de volume ne descendra pas au-dessous d'environ "
-                 f"{100 * etat.cliquet:.1f} %, pour une tolerance de "
-                 f"{100 * config.tolerance_volume:.1f} %. Aucun essai n'y "
-                 f"changera rien : c'est le residuel qu'il faut reprendre "
-                 f"— apports amont deja cales, ou la cible elle-meme.")
+        _mesurer_manque(etat, config, points_axe, dire)
     return prolongee
+
+
+def _mesurer_manque(etat, config, points_axe, dire):
+    """
+    Ce qui manque a la section, apport a zero, au decalage etat.decalage_zero,
+    et ce qui s'en deduit : la part de l'apport, la fenetre jugee, le cliquet.
+    """
+    # Meme raisonnement que pour les corrections suivantes : le
+    # residuel arrive decale, et le soustraire tel quel melerait un
+    # dephasage au deficit reel. Dt vient d'etre mesure et fige, plus haut.
+    etat.manquant = ecart_a_la_cible(etat.temps_cible, etat.debit_cible,
+                                     etat.temps_residuel, etat.residuel,
+                                     etat.decalage_zero)
+    dire(f"    la section recoit deja "
+         f"{float(np.max(etat.residuel)):.1f} m3/s sans cet apport, "
+         f"pour une cible a {float(np.max(etat.debit_cible)):.1f} "
+         f"(decalage retenu {etat.decalage_zero:+.2f} h)")
+    # CE QUE LE RETARD DE L'AXE N'A PAS COUVERT : il a ete mesure a
+    # apports nuls, et Δt se remesure ici, l'amont cale.
+    avance = avance_hors_simulation(
+        etat.temps_cible, etat.debit_cible,
+        etat.decalage_zero, etat.temps_residuel[0])
+    if avance > 1e-6:
+        dire(f"    ATTENTION — la cible decalee commence "
+             f"{avance:.2f} h avant le debut de la simulation : sa "
+             f"montee de crue ne peut pas etre injectee.")
+
+    # L'APPORT EST-IL SEULEMENT IDENTIFIABLE A CETTE TOLERANCE ? La
+    # regle, sa mesure (08/08/2026 : 2 % de part, +200 % sur l'apport,
+    # section a 100,5 %) et son texte vivent dans
+    # criteres.reserve_identifiabilite. Ici on mesure la PART, on
+    # l'annonce au journal avant tout essai, et on la passe a chaque
+    # diagnostic : c'est lui qui la porte jusqu'au classeur, a la
+    # note de synthese et au suivi (07/09/2026).
+    pic_cible = float(np.max(etat.debit_cible))
+    pic_residuel = float(np.max(etat.residuel))
+    etat.part_apport = ((pic_cible - pic_residuel) / pic_cible
+                        if pic_cible else 0.0)
+    _reserve = reserve_identifiabilite(etat.part_apport,
+                                       config.tolerance_volume)
+    if _reserve:
+        dire(f"    ATTENTION — {_reserve}")
+
+    # FENETRE DE L'EVENEMENT PRINCIPAL — voir fenetre_injection() et
+    # Configuration. Restreint le jugement et la presentation des
+    # resultats, pas l'apport injecte.
+    if _fenetre_demandee(config):
+        etat.bornes_fenetre = _fenetre_de_l_apport(
+            etat.temps_cible, etat.manquant, etat.debit_cible, config)
+        if config.fenetre_marge_h:
+            t_min, t_max = (float(etat.temps_cible[0]),
+                            float(etat.temps_cible[-1]))
+            etat.bornes_fenetre = (
+                max(etat.bornes_fenetre[0] - config.fenetre_marge_h,
+                    t_min),
+                min(etat.bornes_fenetre[1] + config.fenetre_marge_h,
+                    t_max))
+        dire(f"    hydrogramme principal "
+             f"{etat.bornes_fenetre[0]:.2f} h -> "
+             f"{etat.bornes_fenetre[1]:.2f} h — seule cette fenetre est "
+             f"jugee et presentee ; l'apport reste calcule sur toute "
+             f"la serie")
+    else:
+        etat.bornes_fenetre = None
+
+    # POUR LA COHERENCE DU DECALAGE LE LONG DE L'AXE, jugee a la fin
+    # du calage : le Dt RETENU et la fenetre jugee, tels que la
+    # correction les emploie — voir _coherence_points.
+    if etat.bornes_fenetre is not None:
+        points_axe.append((
+            float(etat.temps_cible[int(np.nanargmax(etat.debit_cible))]),
+            float(etat.decalage_zero),
+            float(etat.bornes_fenetre[1]) - float(etat.bornes_fenetre[0])))
+
+    # LE CLIQUET : JUSQU'OU CE CALAGE PEUT-IL DESCENDRE ?
+    #
+    # Apres la fenetre, parce qu'il se mesure la ou le volume se juge.
+    # Ne coute aucun calcul : tout est deja en main a l'iteration 0.
+    #
+    # ALERTE, PUIS CONTINUE — meme regle que pour un apport peu
+    # identifiable. La section restera peut-etre conforme en pointe et
+    # en forme, et c'est a l'operateur de decider si un volume plancher
+    # a 107 % lui convient. Ce qui n'etait pas admissible, c'est de le
+    # lui apprendre apres six essais et autant de simulations.
+    etat.cliquet = cliquet_volume(
+        etat.temps_cible, etat.debit_cible, etat.manquant,
+        etat.decalage_zero, etat.bornes_fenetre)
+    if etat.cliquet > 1.0 + config.tolerance_volume:
+        dire(f"    ATTENTION — VOLUME PLANCHER : la section donne "
+             f"deja plus que la cible sur une partie de la fenetre, "
+             f"et un apport ne sait qu'ajouter du debit. Le rapport "
+             f"de volume ne descendra pas au-dessous d'environ "
+             f"{100 * etat.cliquet:.1f} %, pour une tolerance de "
+             f"{100 * config.tolerance_volume:.1f} %. Aucun essai n'y "
+             f"changera rien : c'est le residuel qu'il faut reprendre "
+             f"— apports amont deja cales, ou la cible elle-meme.")
 
 
 def _ajuster_duree_simulee(modele, durees_simulees, i, duree_en_vigueur,
@@ -1902,7 +1989,7 @@ def _essayer_apport(modele, etat, config, suivi, resultat, dire):
             f"levier. Verifier les apports amont deja cales, ou la cible "
             f"elle-meme.")
     elif etat.manquant is not None:
-        etat.courant = np.maximum(etat.manquant, 0.0)
+        etat.courant = np.maximum(_avancer(etat, etat.manquant), 0.0)
         etat.volume_initial = max(
             _volume(etat.temps_cible, etat.courant), 1e-9)
 
@@ -2030,7 +2117,7 @@ def _essayer_apport(modele, etat, config, suivi, resultat, dire):
                                   etat.temps_calcule, etat.debit_calcule,
                                   etat.decalage_zero)
         precedent = etat.courant
-        etat.courant = corriger_apport(etat.courant, manque)
+        etat.courant = corriger_apport(etat.courant, _avancer(etat, manque))
         dire(f"      correction au pic "
              f"{float(np.max(etat.courant - precedent)):+.1f} m3/s")
         if float(np.max(np.abs(etat.courant - precedent))) <= 1e-6:
@@ -2042,6 +2129,17 @@ def _essayer_apport(modele, etat, config, suivi, resultat, dire):
                 f"{100 * etat.diag.rapport_pic:.1f} %) : le modele ne repond "
                 f"plus a cet apport.")
             break
+
+
+def _avancer(etat, manque):
+    """
+    Le manque lu a la section, ramene a l'heure ou il faut l'injecter. Sans
+    transit — la regle de la note methodologique — il revient tel quel.
+    """
+    if not etat.transit:
+        return manque
+    t = np.asarray(etat.temps_cible, dtype=float)
+    return np.interp(t + etat.transit, t, manque, right=0.0)
 
 
 def _fenetre_non_simulee(etat):
@@ -2224,6 +2322,95 @@ def _degrader_objectif(modele, etat, config, suivi, resultat, dire):
          f"calage continue.")
 
 
+def _essayer_second_decalage(modele, etat, config, durees_simulees,
+                             duree_en_vigueur, points_axe, suivi, resultat,
+                             dire):
+    """
+    DERNIER RECOURS, demande de Cedric du 02/01/2027 : « coder le Delta T en
+    valise de repli ». Quand la recherche s'est arretee sur l'objectif et que
+    l'objectif degrade n'est pas tenu non plus, l'apport est recherche UNE
+    fois de plus, avec un autre decalage (second_decalage) et une correction
+    avancee du transit (transit_mesure).
+
+    LE Dt PIC CONTRE PIC RESTE LA REGLE. Un apport vert ou orange n'arrive
+    jamais ici : ni son resultat ni son nombre de calculs ne changent. L'apport
+    n'est qu'une commande ; seule compte la section, jugee comme toujours.
+
+    Rend l'etat a retenir et la duree simulee en vigueur. UN REPLI QUI ECHOUE
+    REND L'ETAT D'AVANT, l'essai d'avant remis dans le modele : seuls le motif
+    et le compte des essais disent qu'il a eu lieu.
+    """
+    if etat.issue != "arret" or not etat.objectif_manque:
+        return etat, duree_en_vigueur
+    autre = _sans_interrompre(second_decalage, etat.temps_cible,
+                              etat.debit_cible, etat.temps_residuel,
+                              etat.residuel, etat.decalage_zero)
+    if autre is None:
+        return etat, duree_en_vigueur
+    second = _EtatApport(
+        etat.i, etat.apport, etat.section, etat.temps_cible, etat.debit_cible,
+        temps_residuel=etat.temps_residuel, residuel=etat.residuel,
+        decalage_zero=autre,
+        transit=_sans_interrompre(transit_mesure, etat) or 0.0,
+        essais=etat.essais, historique_rapport=etat.historique_rapport)
+    changements = []
+    pas = float(np.median(np.diff(etat.temps_cible)))
+    if abs(autre - etat.decalage_zero) >= 0.5 * pas:
+        changements.append(f"décalage de {autre:+.2f} h au lieu de "
+                           f"{etat.decalage_zero:+.2f} h")
+    if second.transit:
+        changements.append(f"correction avancée de {second.transit:.2f} h, le "
+                           f"trajet de l'apport à la section")
+    if not changements:
+        return etat, duree_en_vigueur
+    en_mots = ", ".join(changements)
+    # LA FIN DE CRUE NE SE PERD PAS EN CHEMIN. Le residuel vient d'un calcul
+    # que l'on ne peut plus prolonger (voir _prolonger_residuel) : s'il
+    # s'arrete avant la fin de l'evenement ainsi decale, l'apport serait cale
+    # sans elle, verdict conforme.
+    if (_fin_de_l_evenement(second, config) is not None
+            and _fin_de_l_evenement(etat, config) is None):
+        dire(f"    pas de dernière tentative ({en_mots}) : simulation trop "
+             f"courte pour la fin de la crue")
+        return etat, duree_en_vigueur
+
+    dire(f"    AVERTISSEMENT : objectif non tenu pour {etat.apport}. Dernière "
+         f"tentative, {config.nb_max_essais} essais au plus : {en_mots}.")
+    points = []
+    _mesurer_manque(second, config, points, dire)
+    if durees_simulees[etat.i] is not None and second.bornes_fenetre:
+        durees_simulees[etat.i] = max(
+            durees_simulees[etat.i],
+            second.bornes_fenetre[1] + config.marge_duree_h)
+        duree_en_vigueur = _ajuster_duree_simulee(
+            modele, durees_simulees, etat.i, duree_en_vigueur, config, dire)
+    _essayer_apport(
+        modele, second,
+        replace(config, nb_max_essais=etat.essais + config.nb_max_essais),
+        suivi, resultat, dire)
+    _restituer_meilleur(modele, second, dire)
+    _degrader_objectif(modele, second, config, suivi, resultat, dire)
+    second.debut_apport = etat.debut_apport
+
+    if second.issue == "arret":
+        dire(f"    la dernière tentative ne tient pas l'objectif non plus : "
+             f"retour à l'essai {etat.essai_en_place}")
+        _remettre_essai(modele, etat, next(
+            e for e in etat.essais_diagnostiques
+            if e["essai"] == etat.essai_en_place))
+        etat.motif = (f"{etat.motif.rstrip(' .')}. Une dernière tentative "
+                      f"({en_mots}) ne tient pas l'objectif non plus, après "
+                      f"{second.essais - etat.essais} essai(s).")
+        etat.essais = second.essais
+        return etat, duree_en_vigueur
+    if points:
+        points_axe[-1:] = points
+    resultat.alertes_chaine.append(
+        f"apport « {etat.apport} » calé à la dernière tentative : {en_mots}. "
+        f"Avec le seul décalage pic contre pic, l'objectif n'était pas tenu.")
+    return second, duree_en_vigueur
+
+
 def _objectif_degrade_en_mots(config):
     """« volume a 10 % pres, forme des 92 %, pointe inchangee »."""
     cran = config.degradation_objectif
@@ -2308,8 +2495,8 @@ def _retenir_apport(etat, config, suivi, resultat):
 
 def _signaler_apport_fort(etat, config, resultat, dire):
     """
-    L'apport retenu depasse-t-il la cible de sa section, decalee de -Dt ? Le
-    dit, et ne change rien.
+    L'apport retenu depasse-t-il la cible de sa section, decalee de -Dt (et
+    avancee du transit, en repli) ? Le dit, et ne change rien.
 
     PAS DE PLAFOND, UNE ALERTE. Decision de Cedric du 24/12/2026. Le classeur
     manuel borne l'apport par la cible decalee des sa premiere correction
@@ -2325,7 +2512,7 @@ def _signaler_apport_fort(etat, config, resultat, dire):
     if apport is None:
         return
     t = np.asarray(etat.temps_cible, dtype=float)
-    cible = np.interp(t - float(etat.decalage_zero or 0.0), t,
+    cible = np.interp(t + etat.transit - float(etat.decalage_zero or 0.0), t,
                       np.asarray(etat.debit_cible, dtype=float))
     exces = np.asarray(apport, dtype=float) - cible
     k = int(np.argmax(exces))

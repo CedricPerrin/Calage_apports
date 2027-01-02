@@ -3201,6 +3201,12 @@ verifier("objectif degrade : la ligne et l'aide disent que l'essai le plus proch
          and "le plus proche qui le tient" in mod_plugin.AIDE_HTML
          and "meilleur essai est rejugé" not in mod_plugin.AIDE_HTML,
          _ligne_deg())
+# LE SECOND DECALAGE EN REPLI (02/01/2027, demande de Cedric) : il coute des
+# calculs, l'ecran et l'aide le disent avant le lancement.
+verifier("second decalage : la ligne et l'aide annoncent la derniere recherche avant l'arret",
+         "6 essais de plus au maximum avec un autre décalage" in _ligne_deg()
+         and "une dernière fois" in mod_plugin.AIDE_HTML,
+         _ligne_deg())
 _def.spin_nb_max_essais.setValue(8)
 _def.spin_tol_volume.setValue(5.5)
 verifier("objectif degrade : la ligne suit le maximum d'essais et l'ecart de volume",
@@ -3209,8 +3215,9 @@ verifier("objectif degrade : la ligne suit le maximum d'essais et l'ecart de vol
 _cliquer_defauts(_def, mod_plugin.ONGLET_OBJECTIFS)
 _def.case_degrader.setChecked(False)
 verifier("objectif degrade : decochee, la ligne dit l'arret en rouge, la marque s'allume, le lancement ecrit non",
-         _ligne_deg() == "Après 6 essais sans tenir l’objectif, le calage "
-         "s’arrête sur l’apport, en rouge."
+         _ligne_deg() == "Après 6 essais sans tenir l’objectif, le calage en "
+         "refait 6 au plus avec un autre décalage, puis s’arrête sur "
+         "l’apport, en rouge."
          and _allumees(_def) == ["Degrader_objectif"]
          and _texte_marque(_def, "Degrader_objectif") == "! défaut : oui"
          and _def._reglages_de_lancement()["degrader_objectif"] is False
