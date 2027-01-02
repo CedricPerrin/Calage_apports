@@ -72,7 +72,8 @@ from pathlib import Path
 
 import numpy as np
 
-from criteres import (COUVERTURE_MIN, diagnostiquer, reserve_identifiabilite,
+from criteres import (COUVERTURE_MIN, diagnostiquer, pas_serie_h,
+                      reechantillonner, reserve_identifiabilite,
                       trapeze)
 
 # NOMS DES ETAPES DU CALAGE. Ils ne servent pas qu'a l'affichage : le modele
@@ -792,10 +793,11 @@ def second_decalage(temps_cible, debit_cible, temps_calcule, debit_calcule,
     moins heurtee) et ceux ou la section recoit deja plus que la cible. Entre
     decalages equivalents, le plus proche du premier.
     """
-    t = np.asarray(temps_cible, dtype=float)
-    cible = np.asarray(debit_cible, dtype=float)
+    # AU PAS REGULIER : les sommes ci-dessous ne sont pas ponderees par le pas,
+    # et la chaine accepte une cible dont le pas change.
+    pas = pas_serie_h(temps_cible)
+    t, cible = reechantillonner(temps_cible, debit_cible, pas)
     crue, rien = cible - cible.min(), np.zeros(len(temps_calcule))
-    pas = float(np.median(np.diff(t)))
     n = int(round(RECHERCHE_SECOND_DECALAGE_H / pas))
     decalages = pas * (round(premier_h / pas) + np.arange(-n, n + 1))
     exces, heurt, gardee = np.empty((3, decalages.size))
@@ -822,14 +824,14 @@ def transit_mesure(etat):
     """
     essai = etat.essais_diagnostiques[0]
     _, _, temps, debit = essai["series"]
-    t = np.asarray(etat.temps_cible, dtype=float)
+    pas = pas_serie_h(etat.temps_cible)
+    t, apport = reechantillonner(etat.temps_cible, essai["apport"], pas)
     vu = t <= min(temps[-1], etat.temps_residuel[-1])
     ajoute = (np.interp(t, temps, debit)
               - np.interp(t, etat.temps_residuel, etat.residuel))[vu]
-    apport = np.asarray(essai["apport"], dtype=float)[vu]
+    apport = apport[vu]
     if apport.size < 4 or min(np.ptp(apport), np.ptp(ajoute)) <= 1e-9:
         return 0.0
-    pas = float(np.median(np.diff(t)))
     apport, ajoute = apport - apport.mean(), ajoute - ajoute.mean()
 
     def accord(k):
@@ -2296,6 +2298,8 @@ def _degrader_objectif(modele, etat, config, suivi, resultat, dire):
             etat.motif += (f" Le recalcul de l'essai {etat.essai_en_place}, "
                            f"qui tenait l'objectif degrade, est rejete : "
                            f"{motif_qualite}")
+            # C'est le calcul qui a echoue : aucun autre decalage n'y fera rien.
+            etat.objectif_manque = False
             return
         etat.temps_calcule, etat.debit_calcule = modele.lire_section(
             etat.section)
@@ -2354,8 +2358,8 @@ def _essayer_second_decalage(modele, etat, config, durees_simulees,
         transit=_sans_interrompre(transit_mesure, etat) or 0.0,
         essais=etat.essais, historique_rapport=etat.historique_rapport)
     changements = []
-    pas = float(np.median(np.diff(etat.temps_cible)))
-    if abs(autre - etat.decalage_zero) >= 0.5 * pas:
+    if (abs(autre - etat.decalage_zero)
+            >= 0.5 * pas_serie_h(etat.temps_cible)):
         changements.append(f"décalage de {autre:+.2f} h au lieu de "
                            f"{etat.decalage_zero:+.2f} h")
     if second.transit:
@@ -2373,34 +2377,58 @@ def _essayer_second_decalage(modele, etat, config, durees_simulees,
         dire(f"    pas de dernière tentative ({en_mots}) : simulation trop "
              f"courte pour la fin de la crue")
         return etat, duree_en_vigueur
+    points, lignes = [], []
+    _mesurer_manque(second, config, points, lignes.append)
+    # UN APPORT NE SAIT QU'AJOUTER DU DEBIT, et la pointe ne se relache pas
+    # dans l'objectif degrade : trop haute sans lui, elle le restera.
+    sans_apport = diagnostiquer(
+        etat.temps_cible, etat.debit_cible, etat.temps_residuel, etat.residuel,
+        tolerance_volume=config.tolerance_volume,
+        tolerance_pic=config.tolerance_pic, r_min=config.r_min,
+        fenetre=second.bornes_fenetre, decalage_fenetre_h=autre)
+    if sans_apport.rapport_pic > 1.0 + config.tolerance_pic:
+        dire(f"    pas de dernière tentative ({en_mots}) : sans cet apport, la "
+             f"section est déjà à {100 * sans_apport.rapport_pic:.1f} % de la "
+             f"pointe cible")
+        return etat, duree_en_vigueur
 
     dire(f"    AVERTISSEMENT : objectif non tenu pour {etat.apport}. Dernière "
          f"tentative, {config.nb_max_essais} essais au plus : {en_mots}.")
-    points = []
-    _mesurer_manque(second, config, points, dire)
+    for ligne in lignes:
+        dire(ligne)
     if durees_simulees[etat.i] is not None and second.bornes_fenetre:
         durees_simulees[etat.i] = max(
             durees_simulees[etat.i],
             second.bornes_fenetre[1] + config.marge_duree_h)
         duree_en_vigueur = _ajuster_duree_simulee(
             modele, durees_simulees, etat.i, duree_en_vigueur, config, dire)
-    _essayer_apport(
-        modele, second,
-        replace(config, nb_max_essais=etat.essais + config.nb_max_essais),
-        suivi, resultat, dire)
-    _restituer_meilleur(modele, second, dire)
-    _degrader_objectif(modele, second, config, suivi, resultat, dire)
+    try:
+        _essayer_apport(
+            modele, second,
+            replace(config, nb_max_essais=etat.essais + config.nb_max_essais),
+            suivi, resultat, dire)
+        _restituer_meilleur(modele, second, dire)
+        _degrader_objectif(modele, second, config, suivi, resultat, dire)
+    except Exception as erreur:                             # noqa: BLE001
+        # L'ETAT D'AVANT EST ACQUIS : une panne ici ne le fait pas perdre.
+        second.issue, second.objectif_manque = "arret", False
+        second.motif = f"{type(erreur).__name__}: {erreur}"
+        dire(f"    AVERTISSEMENT : {second.motif}")
     second.debut_apport = etat.debut_apport
 
     if second.issue == "arret":
-        dire(f"    la dernière tentative ne tient pas l'objectif non plus : "
-             f"retour à l'essai {etat.essai_en_place}")
+        verdict, cause = (
+            ("ne tient pas l'objectif non plus",
+             f", après {second.essais - etat.essais} essai(s)")
+            if second.objectif_manque
+            else ("n'a pas abouti", f" : {second.motif.strip(' .')}"))
+        dire(f"    la dernière tentative {verdict} : retour à l'essai "
+             f"{etat.essai_en_place}")
         _remettre_essai(modele, etat, next(
             e for e in etat.essais_diagnostiques
             if e["essai"] == etat.essai_en_place))
         etat.motif = (f"{etat.motif.rstrip(' .')}. Une dernière tentative "
-                      f"({en_mots}) ne tient pas l'objectif non plus, après "
-                      f"{second.essais - etat.essais} essai(s).")
+                      f"({en_mots}) {verdict}{cause}.")
         etat.essais = second.essais
         return etat, duree_en_vigueur
     if points:

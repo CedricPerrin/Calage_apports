@@ -2413,7 +2413,8 @@ meilleur, remis en place) est rejuge par calage.concordance_degradee :
   un apport vert ou orange, et l'apport n'en devient pas un resultat — seule
   la section est jugee. Retenu, il est dit dans la synthese. En echec, l'etat
   d'avant est rendu. Pas d'essai si la simulation ne couvre pas la fin de la
-  crue ainsi decalee. NE PAS EN FAIRE LA REGLE D'OFFICE : ecarte par Cedric le
+  crue ainsi decalee, ni si la section depasse deja la pointe cible sans
+  l'apport. NE PAS EN FAIRE LA REGLE D'OFFICE : ecarte par Cedric le
   meme jour, l'apport n'etant qu'une commande.
   REFUSABLE depuis la 0.9.40 : « Degrader_objectif = non » (case de l'etape
   Parametres) met le cran a 0, et l'apport manque arrete le calage.

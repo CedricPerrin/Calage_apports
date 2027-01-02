@@ -16,13 +16,27 @@ archive, ni HEC-RAS réel.
   le sont jusqu'à la ligne « Dernière tentative ». Sur 1 780 calages inventés (rivière linéaire de
   Hayami et rivière 1D inertielle, cibles jumelles, décalées ou d'un autre modèle), les 1 384 qui
   aboutissaient gardent les mêmes apports et le même nombre de calculs.
-- **Ce que ça rattrape.** 396 s'arrêtaient ; 275 vont au bout, 239 conformes, pour 2,7 à 5,2 calculs
+- **Ce que ça rattrape.** 396 s'arrêtaient ; 275 vont au bout, 239 conformes, pour 2,0 à 5,2 calculs
   de plus par calage arrêté. Un seul des deux leviers fait nettement moins bien (sur 307 arrêts :
   138 avec le seul Δt, 76 avec le seul trajet, 208 avec les deux, 185 avec Δt = 0 et le trajet).
 - **Références retouchées, pas refigées** : neuf scénarios de `reference_journal_caler.json`, le cas
   `calage/apport_echoue` de `reference_livrables_chaine.json`.
 - L'alerte « apport plus fort que la cible » tient compte du trajet : sinon elle sortait à chaque
   repli, l'apport partant avant la cible.
+
+Relecture indépendante le même jour, corrigée avec ses tests :
+
+- pas de dernière tentative quand la section dépasse déjà la pointe cible sans l'apport : il ne sait
+  qu'ajouter du débit (106 calculs perdus sur 148 dans 1 500 tirages du relecteur) ;
+- pas non plus après un recalcul rejeté de l'essai orange ;
+- une panne pendant la tentative rend l'état d'avant, et le motif donne sa cause ;
+- cible au pas irrégulier : les deux mesures se font au pas médian ;
+- `reconstruire_livrables` lit une fenêtre et un Δt par apport, même après une tentative ;
+- les trois tests « ne le cherche pas » ne pouvaient pas échouer.
+
+Limites connues : au premier essai de la tentative, la règle écrite en A3 de `iterations.xlsx` ne
+s'applique pas (l'apport repart de zéro) ; après un échec, les courbes du Suivi restent celles du
+dernier essai ; un trajet de plus de 6 h n'est pas mesuré.
 
 À faire : l'essayer sur un vrai calage en rouge ; à la fusion, dire le dernier recours au § 1.5 de la
 note méthodologique (`.docx`), qui ne le connaît pas.

@@ -106,12 +106,20 @@ def fenetres_et_decalages_du_journal(chemin_journal):
     recalculer aujourd'hui donnerait une AUTRE fenetre — la chaine a change
     depuis — et le rapport reconstruit ne decrirait plus le calage qui a
     tourne, mais celui qui aurait tourne. On relit, on ne refait pas.
+
+    UNE SEULE MESURE PAR APPORT. Un apport repris a la derniere tentative
+    (calage._essayer_second_decalage) en porte deux : la seconde vaut si elle
+    a abouti, la premiere sinon.
     """
     texte = Path(chemin_journal).read_text(encoding="utf-8", errors="replace")
-    fenetres = [(float(a), float(b)) for a, b in re.findall(
-        r"hydrogramme principal ([\d.]+) h -> ([\d.]+) h", texte)]
-    decalages = [float(d) for d in re.findall(
-        r"decalage retenu ([+-][\d.]+) h", texte)]
+    fenetres, decalages = [], []
+    for bloc in re.split(r"=== Apport \d+/\d+", texte):
+        retenue = (0 if re.search(r"la dernière tentative n(e tient|'a) pas",
+                                  bloc) else -1)
+        f = re.findall(r"hydrogramme principal ([\d.]+) h -> ([\d.]+) h", bloc)
+        d = re.findall(r"decalage retenu ([+-][\d.]+) h", bloc)
+        fenetres += [(float(a), float(b)) for a, b in f[retenue:][:1]]
+        decalages += [float(x) for x in d[retenue:][:1]]
     return fenetres, decalages
 
 

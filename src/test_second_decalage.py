@@ -130,9 +130,13 @@ def test_les_essais_se_comptent_a_la_suite():
 
 @pytest.fixture
 def repli_interdit(monkeypatch):
-    def leve(*a, **k):
-        raise AssertionError("second decalage cherche sans raison")
-    monkeypatch.setattr(cg, "second_decalage", leve)
+    """Les appels sont NOTES : une exception levee ici serait avalee par
+    _sans_interrompre, et le test ne pourrait pas echouer."""
+    appels = []
+    monkeypatch.setattr(cg, "second_decalage",
+                        lambda *a, **k: appels.append(a))
+    yield
+    assert not appels, "second decalage cherche sans raison"
 
 
 def test_un_apport_vert_ne_le_cherche_pas(repli_interdit):
@@ -151,6 +155,58 @@ def test_un_calcul_rejete_ne_le_cherche_pas(repli_interdit):
     _, resultat, _ = _caler(_modele(seuil_instabilite=0.5,
                                        bilan_masse_instable=9.0))
     assert "qualite numerique" in resultat.apports[0].motif
+
+
+class _ModeleEnPanne(cg.ModeleFictif):
+    """Un calcul rejete, ou une section illisible, a partir du n-ieme."""
+    rejete = illisible = 99
+
+    def calculer(self):
+        calcul = super().calculer()
+        if self.nb_calculs == self.rejete:
+            calcul.reussi, calcul.message = False, "HEC-RAS ferme"
+        return calcul
+
+    def lire_section(self, nom):
+        if self.nb_calculs >= self.illisible:
+            raise RuntimeError("section illisible")
+        return super().lire_section(nom)
+
+
+def _en_panne(affluent=AFFLUENT, riviere=RIVIERE, transit=2.0, **pannes):
+    modele = _ModeleEnPanne(["A1"], ["S1"], T, [affluent.copy()],
+                            debit_base=riviere, retard_h=transit)
+    for nom, valeur in pannes.items():
+        setattr(modele, nom, valeur)
+    return modele
+
+
+def test_un_recalcul_rejete_ne_le_cherche_pas(repli_interdit):
+    """L'essai orange est remis en place, son recalcul est rejete : c'est le
+    calcul qui a echoue, pas l'objectif."""
+    cas = dict(affluent=_crue(40.0, 4.5, 20.0), riviere=_crue(100.0, 10.0, 2.0),
+               transit=1.0)
+    temoin, _, journal = _caler(_modele(**cas), _cible(**cas))
+    assert "recalcul de cet essai" in journal
+    n = next(n for n in range(3, temoin.nb_calculs + 1)
+             if "est rejete" in _caler(
+                 _en_panne(**cas, rejete=n),
+                 _cible(**cas))[1].apports[0].motif)
+    modele, resultat, _ = _caler(_en_panne(**cas, rejete=n), _cible(**cas))
+    assert modele.nb_calculs == n
+    assert resultat.apports[0].motif.endswith("HEC-RAS ferme")
+
+
+def test_une_pointe_deja_trop_haute_ne_coute_aucun_calcul():
+    """Un apport ne sait qu'ajouter du debit : quand la section depasse deja la
+    pointe cible, aucun decalage n'y changera rien."""
+    modele, resultat, journal = _caler(cible=(T, _crue(90.0, 9.0, 1.0)))
+    assert not resultat.apports[0].valide
+    assert modele.nb_calculs == 1 + resultat.apports[0].essais
+    assert resultat.apports[0].essais <= cg.Configuration().nb_max_essais
+    assert "pas de dernière tentative" in journal
+    assert "de la pointe cible" in journal
+    assert journal.count("hydrogramme principal") == 1
 
 
 def test_rien_d_autre_a_essayer_ne_coute_aucun_calcul(monkeypatch):
@@ -210,9 +266,48 @@ def test_un_repli_en_echec_rend_l_etat_d_avant(monkeypatch):
     assert a.motif.startswith(s.motif.rstrip(" .") + ". Une dernière tentative")
 
 
-def test_le_repli_a_son_propre_nombre_d_essais():
+def test_le_repli_a_son_propre_nombre_d_essais(monkeypatch):
+    """Quatre essais avec le premier Dt, puis jusqu'a quatre de plus."""
+    monkeypatch.setattr(cg, "second_decalage", lambda *a: None)
+    sans = _jouer_hors_d_atteinte()[1].apports[0].essais
+    monkeypatch.undo()
     modele, resultat, _ = _jouer_hors_d_atteinte()
-    assert resultat.apports[0].essais == modele.nb_calculs - 1 <= 8
+    assert resultat.apports[0].essais == modele.nb_calculs - 1
+    assert sans + 2 <= resultat.apports[0].essais <= sans + 4
+
+
+@pytest.mark.parametrize("panne", ["rejete", "illisible"])
+def test_une_panne_pendant_le_repli_rend_l_etat_d_avant(monkeypatch, panne):
+    """HEC-RAS qui echoue au premier calcul du repli : la cause est dite, le
+    calage s'arrete proprement, le premier essai retenu est remis."""
+    monkeypatch.setattr(cg, "second_decalage", lambda *a: None)
+    temoin, sans, _ = _caler()
+    monkeypatch.undo()
+    n = temoin.nb_calculs + 1
+    modele, avec, _ = _caler(_en_panne(**{panne: n}))
+    a, s = avec.apports[0], sans.apports[0]
+    assert not a.valide and modele.nb_calculs == n
+    assert a.decalage_fenetre_h == s.decalage_fenetre_h
+    np.testing.assert_array_equal(modele.formes["A1"], temoin.formes["A1"])
+    assert a.motif.startswith(s.motif.rstrip(" ."))
+    assert {"rejete": "HEC-RAS ferme",
+            "illisible": "section illisible"}[panne] in a.motif
+    assert "0 essai" not in a.motif
+
+
+def test_le_journal_d_un_repli_se_relit_apport_par_apport(tmp_path):
+    """reconstruire_livrables lit UNE fenetre et UN Dt par apport : ceux de
+    l'essai retenu, que le repli aboutisse ou non."""
+    from reconstruire_livrables import fenetres_et_decalages_du_journal
+    for jeu in (_caler, _jouer_hors_d_atteinte):
+        _, resultat, journal = jeu()
+        assert journal.count("hydrogramme principal") == 2
+        fichier = tmp_path / "journal.txt"
+        fichier.write_text(journal, encoding="utf-8")
+        fenetres, decalages = fenetres_et_decalages_du_journal(fichier)
+        apport = resultat.apports[0]
+        assert fenetres == [pytest.approx(apport.fenetre_principale, abs=.01)]
+        assert decalages == [pytest.approx(apport.decalage_fenetre_h, abs=.01)]
 
 
 def test_l_echec_n_est_dit_qu_une_fois_au_suivi():
@@ -249,6 +344,30 @@ def test_second_decalage_ne_propose_rien_sous_une_section_trop_forte():
     assert cg.second_decalage(T, RIVIERE, T, 1.5 * RIVIERE, 0.0) is None
 
 
+def _lache(t, *series):
+    """Les memes series, au pas de 0,1 h jusqu'a 20 h puis de 0,5 h."""
+    garde = (t <= 20.0) | (np.arange(t.size) % 5 == 0)
+    return [s[garde] for s in (t, *series)]
+
+
+def test_second_decalage_sur_une_cible_au_pas_irregulier():
+    """La chaine accepte une cible dont le pas change : seul le pas median est
+    controle."""
+    riviere, affluent = _crue(100.0, 16.0, 8.0), _crue(60.0, 13.0, 40.0)
+    t, cible = _lache(T, riviere + affluent)
+    pics = cg.decalage_minimisant_ecart(T, riviere + affluent, T, riviere)
+    assert cg.second_decalage(t, cible, T, riviere, pics) == pytest.approx(
+        0.0, abs=0.35)
+
+
+def test_transit_mesure_sur_une_cible_au_pas_irregulier():
+    affluent = _crue(20.0, 24.0, 40.0)            # dans la partie lache
+    t, apport = _lache(T, affluent)
+    etat = _etat(apport, np.interp(T - 2.0, T, affluent))
+    etat.temps_cible = t
+    assert cg.transit_mesure(etat) == pytest.approx(2.0, abs=0.11)
+
+
 def _etat(apport, ajoute, section=RIVIERE):
     return SimpleNamespace(
         temps_cible=T, temps_residuel=T, residuel=section,
@@ -269,8 +388,45 @@ def test_transit_mesure_rend_zero_sans_reponse_de_la_section():
 # La duree simulee suit le second decalage
 # ---------------------------------------------------------------------------
 
-def test_la_duree_simulee_couvre_la_fenetre_du_second_decalage():
-    modele, resultat, _ = _caler()
-    fin = resultat.apports[0].fenetre_principale[1]
-    duree = modele.duree_max or T[-1]
-    assert duree >= min(fin + cg.Configuration().marge_duree_h, T[-1]) - 0.11
+def test_ce_que_l_apport_suivant_recoit_est_le_second_decalage(monkeypatch):
+    """Deux apports, le premier repris avec le second Dt. Sa fenetre finit plus
+    tard (12 h, puis 33 h) : la duree simulee suit et le reste pour le suivant.
+    Le Dt juge le long de l'axe est celui qui a servi."""
+    demandees, axe = [], []
+    duree, coherence = cg._ajuster_duree_simulee, cg._coherence_points
+
+    def notee(modele, durees, i, en_vigueur, config, dire):
+        demandees.append((i, durees[i], en_vigueur))
+        return duree(modele, durees, i, en_vigueur, config, dire)
+
+    def jugee(points, *a, **k):
+        axe.extend(points)
+        return coherence(points, *a, **k)
+
+    monkeypatch.setattr(cg, "_ajuster_duree_simulee", notee)
+    monkeypatch.setattr(cg, "_coherence_points", jugee)
+
+    def modele():
+        return cg.ModeleFictif(
+            ["A1", "A2"], ["S1", "S2"], T,
+            [_crue(20.0, 6.0, 40.0), _crue(20.0, 12.0, 40.0)],
+            debit_base=RIVIERE, retard_h=2.0)
+
+    but = modele()
+    for nom in ("A1", "A2"):
+        but.appliquer_facteur(nom, 1.0)
+    cibles = [but.lire_section(s) for s in ("S1", "S2")]
+    m = modele()
+    monkeypatch.setattr(cg.time, "time", lambda: float(m.nb_calculs))
+    resultat = cg.caler(m, ["A1", "A2"], ["S1", "S2"], cibles,
+                        cg.Configuration(marge_duree_h=0.5),
+                        journal=lambda ligne: None)
+    assert resultat.conforme and resultat.alertes_chaine
+    un = resultat.apports[0]
+    fin = un.fenetre_principale[1]
+    assert [i for i, *_ in demandees][:3] == [0, 0, 1]
+    assert demandees[1][1] >= fin + 0.5 > demandees[0][1] + 10.0
+    assert demandees[2][2] == pytest.approx(demandees[1][1], abs=0.11)
+    assert [p[1] for p in axe] == [a.decalage_fenetre_h
+                                   for a in resultat.apports]
+    assert un.duree_s == un.essais          # une horloge qui compte les calculs
